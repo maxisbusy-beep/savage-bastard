@@ -20,10 +20,11 @@ const LINES = {
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
-let scale = 1;
+let scale = 1, UI = 1; // UI > 1 = bigger text on small screens (phones)
 function resize() {
   const dpr = window.devicePixelRatio || 1;
   scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+  UI = scale < 0.75 ? 1.35 : 1;
   cv.style.width = (W * scale) + 'px';
   cv.style.height = (H * scale) + 'px';
   cv.width = Math.round(W * scale * dpr);
@@ -87,13 +88,14 @@ function rrect(x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 function bigText(text, x, y, size, fill = '#f5d27a', stroke = INK) {
+  if (size < 50) size = Math.min(50, size * UI);
   ctx.font = `bold ${size}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.lineWidth = size / 6; ctx.strokeStyle = stroke; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y);
   ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
 function bubble(text, x, y, maxW = 360, tailDown = true) {
-  ctx.font = 'bold 26px Georgia, serif';
-  const lines = wrap(text, maxW - 30); const h = lines.length * 32 + 24;
+  const fs = Math.round(26 * UI); maxW *= UI; ctx.font = `bold ${fs}px Georgia, serif`;
+  const lines = wrap(text, maxW - 30); const h = lines.length * (fs + 6) + 24;
   const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 36);
   const bx = clamp(x - w / 2, 10, W - w - 10), by = tailDown ? y - h - 20 : y + 20;
   ctx.fillStyle = '#fff8e6'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
@@ -103,14 +105,14 @@ function bubble(text, x, y, maxW = 360, tailDown = true) {
   else { ctx.moveTo(x - 12, by + 2); ctx.lineTo(x, y); ctx.lineTo(x + 12, by + 2); }
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 12 + i * 32));
+  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 12 + i * (fs + 6)));
 }
 function button(b, label, sub, enabled = true) {
   ctx.fillStyle = enabled ? '#f5d27a' : '#8a7a5a'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
   rrect(b.x, b.y, b.w, b.h, 18); ctx.fill(); ctx.stroke();
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 34px Georgia, serif'; ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 - (sub ? 14 : 0));
-  if (sub) { ctx.font = 'italic 22px Georgia, serif'; ctx.fillText(sub, b.x + b.w / 2, b.y + b.h / 2 + 22); }
+  if (sub) { ctx.font = `italic ${Math.round(22 * UI)}px Georgia, serif`; ctx.fillText(sub, b.x + b.w / 2, b.y + b.h / 2 + 22); }
 }
 const inside = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 function waxBadge(x, y) {
@@ -330,12 +332,12 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   if (!ptr || ptr.swiped || e.pointerId !== ptr.id) return;
   const p = toGame(e), dx = p.x - ptr.sx;
-  if (Math.abs(dx) > 55) { ptr.swiped = true; scene && scene.swipe && scene.swipe(dx > 0 ? 1 : -1); }
+  if (Math.abs(dx) * scale > 35) { ptr.swiped = true; scene && scene.swipe && scene.swipe(dx > 0 ? 1 : -1); }
 });
 cv.addEventListener('pointerup', e => {
   if (!ptr || e.pointerId !== ptr.id) return;
   const p = toGame(e);
-  if (!ptr.swiped) { const dx = p.x - ptr.sx; if (Math.abs(dx) > 55) scene && scene.swipe && scene.swipe(dx > 0 ? 1 : -1); else scene && scene.tap && scene.tap(p.x, p.y); }
+  if (!ptr.swiped) { const dx = p.x - ptr.sx; if (Math.abs(dx) * scale > 35) scene && scene.swipe && scene.swipe(dx > 0 ? 1 : -1); else scene && scene.tap && scene.tap(p.x, p.y); }
   ptr = null;
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -350,14 +352,15 @@ function Talk(lines, bg, next) {
     draw() {
       bg(t);
       const l = lines[i];
-      ctx.fillStyle = 'rgba(26,15,8,0.88)'; rrect(60, H - 200, W - 120, 170, 20); ctx.fill();
+      const fs = Math.round(30 * UI), bh = UI > 1 ? 250 : 170, top = H - bh - 30;
+      ctx.fillStyle = 'rgba(26,15,8,0.88)'; rrect(40, top, W - 80, bh, 20); ctx.fill();
       ctx.strokeStyle = '#f5d27a'; ctx.lineWidth = 4; ctx.stroke();
       ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-      if (l.who) { ctx.fillStyle = '#f5d27a'; ctx.font = 'bold 28px Georgia'; ctx.fillText(l.who, 95, H - 185); }
-      ctx.fillStyle = '#fff8e6'; ctx.font = (l.who ? '' : 'italic ') + '30px Georgia';
-      wrap(l.text, W - 200).forEach((ln, k) => ctx.fillText(ln, 95, H - 145 + k * 38));
-      ctx.fillStyle = 'rgba(245,210,122,' + (0.5 + Math.sin(t * 5) * 0.5) + ')'; ctx.font = 'bold 22px Georgia'; ctx.textAlign = 'right';
-      ctx.fillText('tap ▶', W - 90, H - 62);
+      if (l.who) { ctx.fillStyle = '#f5d27a'; ctx.font = `bold ${Math.round(28 * UI)}px Georgia`; ctx.fillText(l.who, 75, top + 14); }
+      ctx.fillStyle = '#fff8e6'; ctx.font = (l.who ? '' : 'italic ') + fs + 'px Georgia';
+      wrap(l.text, W - 160).forEach((ln, k) => ctx.fillText(ln, 75, top + 20 + (l.who ? fs + 10 : 0) + k * (fs + 8)));
+      ctx.fillStyle = 'rgba(245,210,122,' + (0.5 + Math.sin(t * 5) * 0.5) + ')'; ctx.font = `bold ${Math.round(22 * UI)}px Georgia`; ctx.textAlign = 'right';
+      ctx.fillText('tap ▶', W - 70, H - 62);
     },
     tap() { if (t < 0.25) return; i++; t = 0; if (i >= lines.length) next(); },
   };
@@ -376,7 +379,7 @@ function Title() {
       ctx.globalAlpha = 1;
     },
     tap() {
-      try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
+      try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
       go(Menu());
     },
   };
@@ -400,7 +403,7 @@ function Menu() {
       button(bTitle, 'Title');
       drawMustache(W / 2, 640, 0.9, { t, fuzz: !save.lakeDone });
       waxBadge(W - 200, 60); bigText('× ' + save.wax, W - 120, 62, 40);
-      if (save.bestDraw) { ctx.font = 'italic 24px Georgia'; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('Fastest draw: ' + save.bestDraw.toFixed(2) + 's', W / 2, 440); }
+      if (save.bestDraw) { ctx.font = `italic ${Math.round(24 * UI)}px Georgia`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('Fastest draw: ' + save.bestDraw.toFixed(2) + 's', W / 2, 440); }
     },
     tap(x, y) {
       if (inside(bLake, x, y)) go(Lake());
