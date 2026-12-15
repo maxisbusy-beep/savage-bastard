@@ -15,6 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
+const VERSION = 'v6 soap';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -348,6 +349,7 @@ function Title() {
       ctx.globalAlpha = 0.6 + Math.sin(t * 3) * 0.4;
       bigText('Tap to ride', W / 2, 40, 40);
       ctx.globalAlpha = 1;
+      ctx.font = '16px Georgia'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.textAlign = 'right'; ctx.fillText(VERSION, W - 10, H - 10);
     },
     tap() {
       try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}

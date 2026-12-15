@@ -18,7 +18,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="turn">Turn your tablet sideways, partner.</div>
-<script src="game.js"></script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}</script>
+<script src="game.js?v=6"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update());let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!done){done=true;location.reload();}});}</script>
 </body>
 </html>
