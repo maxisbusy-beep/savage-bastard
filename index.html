@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3b1f0e">
+<meta name="mobile-web-app-capable" content="yes">
+<title>The Savage Bastard</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  html,body{margin:0;height:100%;background:#1a0f08;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
+  #turn{display:none;position:fixed;inset:0;background:#1a0f08;color:#f5d27a;font:bold 28px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}
+  @media (orientation:portrait){#turn{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="turn">Turn your tablet sideways, partner.</div>
+<script src="game.js"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js')}</script>
+</body>
+</html>
