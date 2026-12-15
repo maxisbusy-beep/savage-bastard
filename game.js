@@ -355,7 +355,7 @@ function drawMustache(x, y, s = 1, o = {}) {
 // Jerry Mark for the boxing match. (x, y) = his belt buckle.
 function drawJerry(x, y, s = 1, o = {}) {
   if (!ready('jerry')) return drawJerryVec(x, y, s, o);
-  const t = o.t || 0, pose = o.pose || 'idle', h = 1050 * s;
+  const t = o.t || 0, pose = o.pose || 'idle', h = 1050 * s * 752 / 700;
   let rot = Math.sin(t * 2) * 0.03, dx = 0, dy = Math.sin(t * 5) * 8, sc = 1, filter;
   if (pose === 'guard') { sc = 0.94; dy -= 20; filter = 'brightness(0.85)'; }
   if (pose === 'windL') { rot = 0.16; dx = 60; sc = 0.95; }
@@ -365,7 +365,7 @@ function drawJerry(x, y, s = 1, o = {}) {
   if (pose === 'hit') { dx = Math.sin(t * 70) * 14; filter = 'brightness(1.7)'; }
   if (pose === 'dizzy') rot = Math.sin(t * 7) * 0.14;
   if (pose === 'ko') { rot = -0.5; dy = 140; filter = 'grayscale(0.3)'; }
-  sprite(IMG.jerry, x + dx, y + dy, h, { ax: 0.55, ay: 0.41, rot, sx: sc, sy: sc, filter });
+  sprite(IMG.jerry, x + dx, y + dy, h, { ax: 0.55, ay: 0.456, rot, sx: sc, sy: sc, filter });
   if (pose === 'guard') bigText('GUARD', x, y - h * 0.47, 44, '#9fd3ff');
   if (pose === 'windL' || pose === 'windR') bigText('!', x + (pose === 'windL' ? -260 : 260) * s, y - 330 * s, 90, '#ff4d2e');
   if (pose === 'punchL' || pose === 'punchR') fist(x + (pose === 'punchL' ? -200 : 200) * s, y - 40 * s, 110 * s);
@@ -375,7 +375,7 @@ function drawJerry(x, y, s = 1, o = {}) {
 // Jerry Mark for the duel. (x, y) = his feet.
 function drawJerryDuel(x, y, s, o = {}) {
   if (!ready('jerry')) return drawJerryDuelVec(x, y, s, o);
-  const t = o.t || 0, h = 380 * s;
+  const t = o.t || 0, h = 380 * s * 752 / 700;
   sprite(IMG.jerry, x, y, h, { rot: o.sad ? -0.12 : Math.sin(t * 2) * 0.02 });
   if (o.fumble) {
     ctx.save(); ctx.translate(x - 60 * s + o.fumble * -60, y - h * 0.5 - Math.sin(o.fumble * 3) * 120); ctx.rotate(t * 18);
@@ -517,7 +517,7 @@ function Lake() {
     { who: 'Somebody on the dock', text: 'Jimmy, you got a little dirt on your lip.' },
     { who: 'The Mustache', text: "...That's ME." },
   ];
-  return Talk(intro, t => { lakeBackground(t); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 600, { rot: Math.sin(t * 1.5) * 0.015 }); drawMustache(800, 560, 1.4, { t, fuzz: true }); }, () => go(LakeRun()));
+  return Talk(intro, t => { lakeBackground(t); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 677, { rot: Math.sin(t * 1.5) * 0.015 }); drawMustache(800, 560, 1.4, { t, fuzz: true }); }, () => go(LakeRun()));
 }
 
 function LakeRun() {
@@ -583,7 +583,7 @@ function LakeRun() {
           { who: '', text: `You made it down the dock! ${wax} wax tins collected, +${bonus} bonus.` },
           { who: '', text: "Nobody took that Peach Fuzz seriously. Not yet." },
           { who: 'The Mustache', text: 'Someday this lip is gonna be LEGENDARY.' },
-        ], tt => { lakeBackground(tt, dist); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 600); drawMustache(800, GROUND, 1.4, { t: tt, fuzz: true }); }, () => go(Menu())));
+        ], tt => { lakeBackground(tt, dist); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 677); drawMustache(800, GROUND, 1.4, { t: tt, fuzz: true }); }, () => go(Menu())));
       }
     },
     draw() {
