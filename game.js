@@ -1,5 +1,5 @@
 // =====================================================================
-//  THE SAVAGE BASTARD  -  part 1: Lake Day tutorial + Jerry Mark's Closet
+//  THE SAVAGE BASTARD  -  part 1: Lake Day tutorial + Jerry Mark's Closet (soap toss)
 // =====================================================================
 
 // ---------- LINES: edit these freely, keep the quotes and commas ----------
@@ -13,7 +13,6 @@ const LINES = {
     "I'm just warmin' up!",
   ],
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
-  jerryEarly: ["Ha! Jumpy!", "Golden boy can't wait his turn!", "Easy there, Peach Fuzz!"],
 };
 
 // ---------- setup ----------
@@ -278,112 +277,6 @@ function drawJerryVec(x, y, s = 1, o = {}) {
   ctx.restore();
 }
 
-// Small side-view Jerry for the duel. (x,y) = feet. facing left.
-function drawJerryDuelVec(x, y, s, o = {}) {
-  const t = o.t || 0;
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.strokeStyle = INK; ctx.lineWidth = 5;
-  // legs
-  ctx.fillStyle = '#2f4a73'; rrect(-30, -110, 26, 110, 6); ctx.fill(); ctx.stroke(); rrect(4, -110, 26, 110, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#4a2a12'; rrect(-38, -16, 36, 16, 5); ctx.fill(); ctx.stroke(); rrect(0, -16, 36, 16, 5); ctx.fill(); ctx.stroke();
-  // body
-  ctx.fillStyle = '#b8322a'; rrect(-38, -215, 76, 110, 14); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#3e2412'; ctx.fillRect(-38, -115, 76, 12);
-  // holster
-  ctx.fillStyle = '#6b4220'; rrect(-48, -112, 18, 44, 5); ctx.fill(); ctx.stroke();
-  // head
-  ctx.fillStyle = '#f0c3a0'; ctx.beginPath(); ctx.ellipse(0, -255, 34, 40, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#c8551f'; ctx.beginPath(); ctx.ellipse(4, -284, 30, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
-  // hat
-  if (!o.hatOff) {
-    ctx.fillStyle = '#d8c39a'; ctx.beginPath(); ctx.ellipse(0, -290, 58, 12, 0, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-30, -292); ctx.quadraticCurveTo(-30, -340, 0, -330); ctx.quadraticCurveTo(30, -340, 30, -292); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-14, -258, 5, 0, 7); ctx.fill();
-  ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-28, -236); ctx.quadraticCurveTo(-14, o.sad ? -242 : -228, -2, -238); ctx.stroke();
-  // arm + gun
-  ctx.lineWidth = 5;
-  if (o.fumble) {
-    ctx.beginPath(); ctx.moveTo(-30, -190); ctx.lineTo(-70, -230); ctx.stroke();
-    ctx.save(); ctx.translate(-90 + o.fumble * -60, -300 - Math.sin(o.fumble * 3) * 120); ctx.rotate(t * 18);
-    ctx.fillStyle = '#555'; ctx.fillRect(-30, -6, 44, 12); ctx.fillStyle = '#6b4220'; ctx.fillRect(8, -6, 14, 26); ctx.restore();
-  } else {
-    ctx.beginPath(); ctx.moveTo(-30, -190); ctx.lineTo(-44, -120 + Math.sin(t * 9) * 3); ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// Lava soap: flies in from the left, then bubbles around Jerry's mouth
-function drawSoap(st, mx, my) {
-  if (st < 0.6) {
-    const k = st / 0.6, sx = -80 + (mx + 80) * k, sy = my - 200 + 200 * k - Math.sin(k * Math.PI) * 120;
-    ctx.save(); ctx.translate(sx, sy); ctx.rotate(st * 14);
-    ctx.fillStyle = '#7d8a8c'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(-40, -22, 80, 44, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('LAVA', 0, 1);
-    ctx.restore();
-  } else {
-    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.strokeStyle = '#9fc6d9'; ctx.lineWidth = 3;
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7 + st * 2, r = 30 + (i % 3) * 22, y = my - (st - 0.6) * 40 * (1 + i % 3);
-      ctx.beginPath(); ctx.arc(mx + Math.cos(a) * r, y + Math.sin(a) * 18, 8 + (i % 4) * 4, 0, 7); ctx.fill(); ctx.stroke();
-    }
-  }
-}
-
-// ---- cut-out puppets (fall back to the drawn versions until images load) ----
-function drawMustache(x, y, s = 1, o = {}) {
-  if (!ready('mustache')) return drawMustacheVec(x, y, s, o);
-  const t = o.t || 0, sq = o.squash || 0, h = 165 * s * (o.fuzz ? 0.9 : 1);
-  let rot = 0, by = 0;
-  if (o.walking) { rot = Math.sin(t * 14) * 0.07; by = -Math.abs(Math.sin(t * 14)) * 7 * s; }
-  else rot = Math.sin(t * 2.5) * 0.025;
-  if (o.punch) rot = 0.12;
-  const shake = o.bristle ? Math.sin(t * 80) * 4 : 0;
-  if (o.bristle) { // bristle spikes burst
-    ctx.save(); ctx.strokeStyle = '#3b1f0e'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
-    const cy = y - h * 0.48;
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * h * 0.42, cy + Math.sin(a) * h * 0.32); ctx.lineTo(x + Math.cos(a) * h * 0.62, cy + Math.sin(a) * h * 0.48); ctx.stroke(); }
-    ctx.restore();
-  }
-  sprite(IMG.mustache, x + shake, y + by, h, {
-    rot, flip: o.flip, sx: (1 + sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1), sy: (1 - sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1),
-    filter: o.fuzz ? 'sepia(0.4) brightness(1.55) saturate(0.6)' : undefined, alpha: o.fuzz ? 0.92 : undefined,
-  });
-  if (o.punch) fist(x + h * 0.45, y - h * 0.75, 18 * s);
-}
-
-// Jerry Mark for the boxing match. (x, y) = his belt buckle.
-function drawJerry(x, y, s = 1, o = {}) {
-  if (!ready('jerry')) return drawJerryVec(x, y, s, o);
-  const t = o.t || 0, pose = o.pose || 'idle', h = 1050 * s * 752 / 700;
-  let rot = Math.sin(t * 2) * 0.03, dx = 0, dy = Math.sin(t * 5) * 8, sc = 1, filter;
-  if (pose === 'guard') { sc = 0.94; dy -= 20; filter = 'brightness(0.85)'; }
-  if (pose === 'windL') { rot = 0.16; dx = 60; sc = 0.95; }
-  if (pose === 'windR') { rot = -0.16; dx = -60; sc = 0.95; }
-  if (pose === 'punchL') { rot = -0.12; dx = -110; sc = 1.18; }
-  if (pose === 'punchR') { rot = 0.12; dx = 110; sc = 1.18; }
-  if (pose === 'hit') { dx = Math.sin(t * 70) * 14; filter = 'brightness(1.7)'; }
-  if (pose === 'dizzy') rot = Math.sin(t * 7) * 0.14;
-  if (pose === 'ko') { rot = -0.5; dy = 140; filter = 'grayscale(0.3)'; }
-  sprite(IMG.jerry, x + dx, y + dy, h, { ax: 0.55, ay: 0.456, rot, sx: sc, sy: sc, filter });
-  if (pose === 'guard') bigText('GUARD', x, y - h * 0.47, 44, '#9fd3ff');
-  if (pose === 'windL' || pose === 'windR') bigText('!', x + (pose === 'windL' ? -260 : 260) * s, y - 330 * s, 90, '#ff4d2e');
-  if (pose === 'punchL' || pose === 'punchR') fist(x + (pose === 'punchL' ? -200 : 200) * s, y - 40 * s, 110 * s);
-  if (pose === 'dizzy') { for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; bigText('*', x + 47 * s + Math.cos(a) * 80, y - 440 * s + Math.sin(a) * 20, 44); } }
-}
-
-// Jerry Mark for the duel. (x, y) = his feet.
-function drawJerryDuel(x, y, s, o = {}) {
-  if (!ready('jerry')) return drawJerryDuelVec(x, y, s, o);
-  const t = o.t || 0, h = 380 * s * 752 / 700;
-  sprite(IMG.jerry, x, y, h, { rot: o.sad ? -0.12 : Math.sin(t * 2) * 0.02 });
-  if (o.fumble) {
-    ctx.save(); ctx.translate(x - 60 * s + o.fumble * -60, y - h * 0.5 - Math.sin(o.fumble * 3) * 120); ctx.rotate(t * 18);
-    ctx.fillStyle = '#555'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillRect(-30, -6, 44, 12); ctx.strokeRect(-30, -6, 44, 12);
-    ctx.fillStyle = '#6b4220'; ctx.fillRect(8, -6, 14, 26); ctx.strokeRect(8, -6, 14, 26); ctx.restore();
-  }
-}
-
 // Mustache's "?" save gag
 function savageFlash(timer) {
   if (timer <= 0) return;
@@ -405,13 +298,16 @@ cv.addEventListener('pointerdown', e => {
   scene && scene.down && scene.down(p.x, p.y);
 });
 cv.addEventListener('pointermove', e => {
-  if (!ptr || ptr.swiped || e.pointerId !== ptr.id) return;
+  if (!ptr || e.pointerId !== ptr.id) return;
   const p = toGame(e), dx = p.x - ptr.sx;
+  scene && scene.move && scene.move(p.x, p.y);
+  if (ptr.swiped || scene.move) return;
   if (Math.abs(dx) * scale > 35) { ptr.swiped = true; scene && scene.swipe && scene.swipe(dx > 0 ? 1 : -1); }
 });
 cv.addEventListener('pointerup', e => {
   if (!ptr || e.pointerId !== ptr.id) return;
   const p = toGame(e);
+  if (scene && scene.up) scene.up(p.x, p.y);
   if (!ptr.swiped) { const dx = p.x - ptr.sx; if (Math.abs(dx) * scale > 35) scene && scene.swipe && scene.swipe(dx > 0 ? 1 : -1); else scene && scene.tap && scene.tap(p.x, p.y); }
   ptr = null;
 });
@@ -474,11 +370,10 @@ function Menu() {
       ctx.fillStyle = '#d99a5a'; ctx.fillRect(0, 620, W, 100);
       bigText('Allen Gulch', W / 2, 120, 72);
       button(bLake, 'Lake Day', save.lakeDone ? '✔ done · the tutorial' : 'the tutorial');
-      button(bCloset, "Jerry Mark's Closet", save.closetDone ? '✔ rescued' : 'boxing + quick-draw');
+      button(bCloset, "Jerry Mark's Closet", save.closetDone ? '✔ mouth washed' : 'soap his mouth');
       button(bTitle, 'Title');
       drawMustache(W / 2, 650, 1.5, { t, fuzz: !save.lakeDone });
       waxBadge(W - 200, 60); bigText('× ' + save.wax, W - 120, 62, 40);
-      if (save.bestDraw) { ctx.font = `italic ${Math.round(24 * UI)}px Georgia`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('Fastest draw: ' + save.bestDraw.toFixed(2) + 's', W / 2, 440); }
     },
     tap(x, y) {
       if (inside(bLake, x, y)) go(Lake());
@@ -641,181 +536,148 @@ function wardrobe(open, t) {
   ctx.restore();
 }
 
+// Jerry Mark with his mouth at (mx, my). Image anchor = his mouth.
+const JERRY_MOUTH = { ax: 0.633, ay: 0.202 };
+function drawJerryAt(mx, my, h, o = {}) {
+  if (!ready('jerry')) return drawJerryVec(mx, my + 300, h / 1100, o);
+  const t = o.t || 0;
+  let rot = Math.sin(t * 2) * 0.03, filter;
+  if (o.hit) { rot = Math.sin(t * 40) * 0.05; filter = 'brightness(1.4) hue-rotate(60deg)'; }
+  if (o.lean) rot += o.lean;
+  sprite(IMG.jerry, mx, my, h, { ...JERRY_MOUTH, rot, filter });
+}
+
+// Green bar of soap at (x, y)
+function soapBar(x, y, rot = 0, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  ctx.fillStyle = '#3fae4f'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(-42, -24, 84, 48, 14); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; rrect(-32, -18, 40, 10, 5); ctx.fill();
+  ctx.fillStyle = '#eaffea'; ctx.font = 'bold 18px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SOAP', 0, 4);
+  ctx.restore();
+}
+function suds(x, y, t, n = 10) {
+  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = '#9fc6d9'; ctx.lineWidth = 3;
+  for (let i = 0; i < n; i++) {
+    const a = i * 0.7 + t * 2, r = 30 + (i % 3) * 24, yy = y - t * 40 * (1 + i % 3);
+    ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, yy + Math.sin(a) * 18, 8 + (i % 4) * 5, 0, 7); ctx.fill(); ctx.stroke();
+  }
+}
+
 function ClosetIntro() {
   const lines = [
     { who: '', text: 'At the back of the saloon stands an old wardrobe. Something inside is... polishing?' },
     { who: 'Jerry Mark', text: "Took y'all ten years." },
-    { who: 'Jerry Mark', text: LINES.jerryTaunts[0] },
-    { who: 'Jerry Mark', text: "Nobody walks me outta this closet without goin' a round. Put 'em up!" },
-    { who: '', text: 'TAP to jab. SWIPE left or right to dodge his haymakers.' },
+    { who: 'Jerry Mark', text: "And I got a few things to say about that. You're a B—" },
+    { who: '', text: "Uh oh. Get the green soap! Flick it into his mouth before he finishes a sentence." },
   ];
   let openT = 0;
   return Talk(lines, t => {
     saloonBackground(); openT = Math.min(1, openT + 0.02);
     wardrobe(openT, t);
     ctx.save(); ctx.beginPath(); ctx.rect(W / 2 - 260, 80, 520, 500); ctx.clip();
-    drawJerry(W / 2, 640, 0.95, { t, pose: 'idle' }); ctx.restore();
-  }, () => go(Boxing()));
+    drawJerryAt(W / 2, 290, 950, { t }); ctx.restore();
+    soapBar(W / 2, 650);
+  }, () => go(SoapToss()));
 }
 
-function Boxing() {
-  let t = 0, jHP = 100, pHP = 100;
-  const J = { state: 'idle', timer: 1.5, side: 0, guardHits: 0 };
-  const P = { dodge: 0, dodgeT: 0, jab: 0, shake: 0 };
-  let say = { text: '', t: 0 }, popups = [], flash = 0, saved = false, soap = null, punchesSeen = 0, over = false, overT = 0, retry = false;
-  const talk = (txt) => { say = { text: txt, t: 2.2 }; if (/bastard/i.test(txt) && !over && !soap) soap = { t: 0, hit: false }; };
-  const windTime = () => 0.95 - (1 - jHP / 100) * 0.35;
-  function next() {
-    const r = Math.random();
-    if (r < 0.25) { J.state = 'guard'; J.timer = rand(0.9, 1.5); }
-    else if (r < 0.85) { J.state = 'wind'; J.side = Math.random() < 0.5 ? -1 : 1; J.timer = windTime(); sfx('swish'); }
-    else { J.state = 'idle'; J.timer = rand(0.6, 1.2); if (Math.random() < 0.6) talk(pick(LINES.jerryTaunts)); }
-  }
+function SoapToss() {
+  const GOAL = 5, MAXSAID = 3, HOME = { x: W / 2, y: 640 };
+  let t = 0, round = 0, soaped = 0, said = 0;
+  let line = '', typed = 0, phase = 'wait', phaseT = 0.8, jt = 0, jx = W / 2, jy = 290;
+  let soap = { x: HOME.x, y: HOME.y, vx: 0, vy: 0, state: 'home', rot: 0 }, drag = null, hitT = 0, sudsT = -1, popups = [], over = false, overT = 0;
+  const pool = () => LINES.jerryTaunts.concat(LINES.jerryHurt);
+  function newLine() { line = round === 0 ? "You're a Bastard!" : pick(pool()); typed = 0; phase = 'talk'; }
+  function resetSoap() { soap = { x: HOME.x, y: HOME.y, vx: 0, vy: 0, state: 'home', rot: 0 }; }
+  const talkRate = () => 7 + round * 1.6;          // letters per second
+  const moveAmp = () => Math.min(170, 40 + round * 30);
+  const moveSpd = () => 1.2 + round * 0.35;
   return {
     update(dt) {
-      t += dt; if (flash > 0) flash -= dt; say.t -= dt;
-      P.dodgeT -= dt; if (P.dodgeT <= 0) P.dodge = 0; P.jab -= dt; P.shake = Math.max(0, P.shake - dt * 3);
-      popups.forEach(p => { p.t -= dt; p.y -= 50 * dt; }); popups = popups.filter(p => p.t > 0);
-      if (soap) {
-        soap.t += dt;
-        if (!soap.hit && soap.t >= 0.6) { soap.hit = true; sfx('block'); J.state = 'dizzy'; J.timer = 2.2; popups.push({ x: W / 2, y: 200, txt: 'LANGUAGE!', t: 1.4 }); }
-        if (soap.t > 3) soap = null;
-      }
+      t += dt; jt += dt; popups.forEach(p => { p.t -= dt; p.y -= 50 * dt; }); popups = popups.filter(p => p.t > 0);
+      if (sudsT >= 0) sudsT += dt;
       if (over) { overT += dt; return; }
-      J.timer -= dt;
-      if (J.timer <= 0) {
-        if (J.state === 'wind') {
-          J.state = 'punch'; J.timer = 0.3; punchesSeen++;
-          // Jerry's left fist comes at the left of the screen. Dodge away from it.
-          if (P.dodge === -J.side) { J.state = 'tired'; J.timer = 1.3; popups.push({ x: W / 2, y: 200, txt: 'DODGED! Hit him!', t: 1 }); sfx('swish'); }
-          else { pHP -= 14; P.shake = 1; sfx('punch'); popups.push({ x: W / 2 + J.side * 200, y: 380, txt: 'POW!', t: 0.8 }); if (Math.random() < 0.5) talk(pick(LINES.jerryTaunts)); }
-        } else if (J.state === 'hit' || J.state === 'dizzy') { J.state = 'idle'; J.timer = 0.6; }
-        else next();
+      // Jerry ducks and weaves inside the wardrobe
+      if (phase !== 'soaped') { jx = W / 2 + Math.sin(jt * moveSpd()) * moveAmp(); jy = 290 + Math.sin(jt * moveSpd() * 1.7) * Math.min(50, round * 12); }
+      phaseT -= dt;
+      if (phase === 'wait' && phaseT <= 0) newLine();
+      if (phase === 'talk') {
+        typed += talkRate() * dt;
+        if (typed >= line.length) { // he got it out
+          said++; phase = 'said'; phaseT = 1.6; sfx('hit');
+          popups.push({ x: W / 2, y: 140, txt: 'Too slow!', t: 1.2 });
+          if (said >= MAXSAID) { over = true; }
+        }
       }
-      if (pHP <= 25 && !saved) {
-        saved = true; flash = 1.8; sfx('bang'); pHP += 40; J.state = 'dizzy'; J.timer = 2.5;
-        talk('Who shot at me?!');
+      if ((phase === 'said' || phase === 'soaped') && phaseT <= 0) { round++; phase = 'wait'; phaseT = 0.9; sudsT = -1; if (soap.state !== 'flying') resetSoap(); }
+      // soap flight
+      if (soap.state === 'flying') {
+        soap.vy += 1100 * dt; soap.x += soap.vx * dt; soap.y += soap.vy * dt; soap.rot += dt * 8;
+        if (phase === 'talk' && Math.hypot(soap.x - jx, soap.y - jy) < 60) {
+          soaped++; phase = 'soaped'; phaseT = 1.8; sudsT = 0; soap.state = 'stuck'; sfx('block');
+          popups.push({ x: jx, y: jy - 140, txt: pick(['MMMPH!', 'GLUG!', 'BLECH!', 'Language!']), t: 1.3 });
+          if (soaped >= GOAL) { over = true; sfx('win'); }
+        } else if (soap.y > H + 80 || soap.x < -80 || soap.x > W + 80 || soap.y < -200) { resetSoap(); }
       }
-      if (pHP <= 0) { over = true; retry = true; talk('Golden boy goes DOWN!'); }
-      if (jHP <= 0) { over = true; J.state = 'ko'; sfx('win'); talk('Alright, alright! Fists ain\'t real cowboyin\'.'); }
+      if (soap.state === 'stuck') { soap.x = jx; soap.y = jy; }
     },
     draw() {
-      ctx.save();
-      if (P.shake > 0) ctx.translate(rand(-12, 12) * P.shake, rand(-12, 12) * P.shake);
       saloonBackground(); wardrobe(1, t);
-      const pose = { idle: 'idle', guard: 'guard', wind: J.side < 0 ? 'windL' : 'windR', punch: J.side < 0 ? 'punchL' : 'punchR', tired: 'dizzy', hit: 'hit', dizzy: 'dizzy', ko: 'ko' }[J.state];
-      drawJerry(W / 2, 600, 1, { t, pose });
-      // the Mustache, seen from behind-ish, bottom center
-      const mx = W / 2 + P.dodge * 300;
-      drawMustache(mx, 760, 1.3, { t, punch: P.jab > 0, squash: P.dodge ? 0.3 : 0 });
+      ctx.save(); ctx.beginPath(); ctx.rect(W / 2 - 260, 80, 520, 500); ctx.clip();
+      drawJerryAt(jx, jy, 950, { t, hit: phase === 'soaped' });
       ctx.restore();
-      if (soap) drawSoap(soap.t, W / 2 + 47, 290);
-      popups.forEach(p => bigText(p.txt, p.x, p.y, 44));
-      if (say.t > 0) bubble(say.text, W / 2 + 160, 170, 420, false);
-      // health bars
-      const bar = (x, label, v, col) => {
-        ctx.fillStyle = INK; rrect(x, 24, 420, 34, 10); ctx.fill();
-        ctx.fillStyle = col; rrect(x + 4, 28, Math.max(0, 412 * v / 100), 26, 8); ctx.fill();
-        bigText(label, x + 210, 80, 26);
-      };
-      bar(40, 'The Mustache', pHP, '#7bc043'); bar(W - 460, 'Jerry Mark', jHP, '#e0413a');
-      if (punchesSeen < 2 && J.state === 'wind') bigText(J.side < 0 ? 'Swipe →' : '← Swipe', W / 2, 470, 60);
-      if (t < 3) bigText('TAP to jab · SWIPE to dodge', W / 2, 470, 40);
-      savageFlash(flash);
-      if (over && overT > 1.2) {
+      if (soap.state === 'stuck') soapBar(soap.x, soap.y, 0.2, 0.8); 
+      if (sudsT >= 0) suds(jx, jy, sudsT);
+      // speech bubble
+      if (phase === 'talk' || phase === 'said') bubble(line.slice(0, Math.ceil(typed)) + (phase === 'talk' ? '…' : ''), Math.min(W - 230, jx + 220), jy - 40, 420, true);
+      if (phase === 'soaped') bubble(line.slice(0, Math.max(1, Math.floor(typed))) + '—MMMPH!', Math.min(W - 230, jx + 220), jy - 40, 420, true);
+      if (soap.state !== 'stuck') soapBar(soap.x, soap.y, soap.rot, drag ? 1.15 : 1);
+      if (soap.state === 'home' && !drag && soaped === 0 && said === 0) bigText('Drag the soap and flick it at his mouth!', W / 2, 585, 34);
+      // score
+      for (let i = 0; i < GOAL; i++) soapBar(60 + i * 70, 50, 0, 0.6 * (i < soaped ? 1 : 0.7));
+      ctx.save(); ctx.globalAlpha = 0.5; for (let i = soaped; i < GOAL; i++) { ctx.fillStyle = '#000'; rrect(60 + i * 70 - 26, 36, 52, 29, 8); ctx.fill(); } ctx.restore();
+      bigText('Lines he got out: ' + said + ' / ' + MAXSAID, W - 230, 50, 30);
+      popups.forEach(p => bigText(p.txt, p.x, p.y, 48));
+      if (over && overT > 1) {
         ctx.fillStyle = 'rgba(26,15,8,0.6)'; ctx.fillRect(0, 0, W, H);
-        bigText(retry ? 'Down, but not out!' : 'Jerry Mark is down!', W / 2, 300, 70);
-        bigText(retry ? 'Tap to go again' : 'Tap to continue', W / 2, 420, 40);
+        const won = soaped >= GOAL;
+        bigText(won ? 'Mouth: washed.' : 'He got his say!', W / 2, 300, 70);
+        bigText(won ? 'Tap to continue' : 'Tap to try again', W / 2, 420, 40);
       }
     },
-    tap() {
-      if (over) { if (overT > 1.2) { if (retry) go(Boxing()); else go(DuelIntro()); } return; }
-      if (P.dodge || P.jab > 0) return;
-      P.jab = 0.14;
-      if (J.state === 'guard') { sfx('block'); popups.push({ x: W / 2, y: 250, txt: 'BLOCKED', t: 0.5 }); J.guardHits++; return; }
-      if (J.state === 'punch') return;
-      const dmg = (J.state === 'tired' || J.state === 'dizzy') ? 8 : 4;
-      jHP = Math.max(0, jHP - dmg); sfx('punch');
-      popups.push({ x: W / 2 + rand(-60, 60), y: 260, txt: dmg > 4 ? 'WHAP!' : 'jab', t: 0.5 });
-      if (J.state === 'idle') { J.state = 'hit'; J.timer = 0.25; if (Math.random() < 0.25) talk(pick(LINES.jerryHurt)); }
-    },
-    swipe(dir) {
+    down(x, y) {
       if (over) return;
-      P.dodge = dir; P.dodgeT = 0.5; sfx('swish');
+      if (soap.state === 'home' && Math.hypot(x - soap.x, y - soap.y) < 110) drag = { pts: [{ x, y, t: performance.now() / 1000 }] };
     },
-  };
-}
-
-function duelBackground(t) {
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#ffd27a'); g.addColorStop(1, '#e0843a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.arc(W / 2, 110, 60, 0, 7); ctx.fill();
-  ctx.fillStyle = '#7a4a22';
-  for (const bx of [0, 1060]) { ctx.fillRect(bx, 200, 220, 360); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(bx, 200, 220, 360); }
-  bigText('SALOON', 110, 240, 30); bigText('JAIL', 1170, 240, 30);
-  ctx.fillStyle = '#d99a5a'; ctx.fillRect(0, 560, W, 160);
-  // tumbleweed
-  const tx = ((t * 140) % (W + 300)) - 150;
-  ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(tx, 600 - Math.abs(Math.sin(t * 4)) * 30, 26, 0, 7); ctx.stroke();
-}
-
-function DuelIntro() {
-  return Talk([
-    { who: 'Jerry Mark', text: "Let's settle this proper. Quick-draw. Ten paces." },
-    { who: 'Jerry Mark', text: LINES.jerryTaunts[3] },
-    { who: '', text: "Wait for DRAW!, then TAP as fast as you can. Tap early and you'll hear about it." },
-  ], t => { duelBackground(t); drawMustache(330, 600, 1.2, { t }); drawJerryDuel(950, 600, 1.1, { t }); }, () => go(Duel()));
-}
-
-function Duel() {
-  let t = 0, state = 'wait', waitFor = rand(2, 4.5), drawAt = 0, reaction = null, fumble = 0, say = { text: '', t: 0 }, endT = 0, flash = 0;
-  return {
-    update(dt) {
-      t += dt; say.t -= dt; if (flash > 0) flash -= dt;
-      if (state === 'wait' && t >= waitFor) { state = 'draw'; drawAt = t; sfx('bang'); }
-      if (state === 'draw') { fumble = Math.min(1.5, (t - drawAt) * 1.2); if (t - drawAt > 3) { reaction = null; state = 'won'; flash = 1.5; sfx('bang'); } }
-      if (state === 'won') { endT += dt; fumble = Math.min(1.5, fumble + dt); }
+    move(x, y) {
+      if (!drag) return;
+      soap.x = x; soap.y = y; drag.pts.push({ x, y, t: performance.now() / 1000 }); if (drag.pts.length > 6) drag.pts.shift();
     },
-    draw() {
-      duelBackground(t);
-      drawMustache(330, 600, 1.2, { t, punch: state === 'won' });
-      drawJerryDuel(950, 600, 1.1, { t, fumble: state !== 'wait' ? fumble : 0, hatOff: state === 'won', sad: state === 'won' });
-      if (state === 'won' && reaction !== null) { // muzzle flash line
-        ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 6; ctx.globalAlpha = Math.max(0, 1 - endT * 2); ctx.beginPath(); ctx.moveTo(440, 520); ctx.lineTo(940, 300); ctx.stroke(); ctx.globalAlpha = 1;
-      }
-      if (state === 'wait') bigText(t < 1.2 ? 'Steady...' : 'Wait for it...', W / 2, 330, 60);
-      if (state === 'draw') bigText('DRAW!', W / 2, 330, 150, '#ff4d2e');
-      if (say.t > 0) bubble(say.text, 950, 270, 400, true);
-      if (state === 'won') {
-        bigText(reaction !== null ? `BANG! ${reaction.toFixed(2)}s` : 'Jerry drops his own gun!', W / 2, 260, 64);
-        if (endT > 1.5) bigText('Tap to continue', W / 2, 420, 40);
-      }
-      savageFlash(reaction === null ? flash : 0);
+    up() {
+      if (!drag) return;
+      const pts = drag.pts, a = pts[0], b = pts[pts.length - 1]; drag = null;
+      const dt = Math.max(0.016, (b.t || 0) - (a.t || 0));
+      let vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
+      const sp = Math.hypot(vx, vy);
+      if (pts.length < 2 || sp < 300 || vy > -100) { resetSoap(); return; }
+      const k = Math.min(1, 2300 / sp); vx *= k; vy *= k;
+      soap.vx = vx; soap.vy = vy; soap.state = 'flying'; sfx('swish');
     },
     tap() {
-      if (state === 'wait') { say = { text: pick(LINES.jerryEarly), t: 1.6 }; t = 0; waitFor = rand(2, 4.5); return; }
-      if (state === 'draw') {
-        reaction = t - drawAt; state = 'won'; sfx('bang');
-        if (!save.bestDraw || reaction < save.bestDraw) save.bestDraw = reaction;
-        return;
-      }
-      if (state === 'won' && endT > 1.5) {
-        const first = !save.closetDone;
-        save.wax += 25; save.closetDone = true; persist(); sfx('win');
-        go(Talk([
-          { who: 'Jerry Mark', text: 'I let you win. Everybody saw it. I LET you.' },
-          { who: 'Jerry Mark', text: LINES.jerryTaunts[1] },
-          { who: '', text: 'WHAP! A bar of Lava soap comes flying out of nowhere and lands right in his mouth.' },
-          { who: 'Jerry Mark', text: 'Pfft! Blech! Not the LAVA soap again!' },
-          { who: '', text: first ? 'Jerry Mark joins the posse! +25 wax.' : 'Jerry Mark still insists he let you win. +25 wax.' },
-        ], tt => { duelBackground(tt); drawMustache(330, 600, 1.2, { t: tt }); drawJerryDuel(950, 600, 1.1, { t: tt, hatOff: true }); }, () => go(Menu())));
-      }
+      if (!over || overT <= 1) return;
+      if (soaped < GOAL) { go(SoapToss()); return; }
+      const first = !save.closetDone;
+      save.wax += 25; save.closetDone = true; persist();
+      go(Talk([
+        { who: 'Jerry Mark', text: 'Pfft! Blech! Not the green soap AGAIN!' },
+        { who: 'Jerry Mark', text: "Alright, alright, I'm comin' out. But I LET you do that. Everybody saw it." },
+        { who: '', text: first ? 'Jerry Mark joins the posse, minty fresh! +25 wax.' : 'Jerry Mark still insists he let you. +25 wax.' },
+      ], tt => { saloonBackground(); wardrobe(1, tt); drawJerryAt(W / 2, 290, 950, { t: tt }); suds(W / 2, 290, (tt % 2)); }, () => go(Menu())));
     },
   };
 }
 
 // ---------- main loop ----------
-const jump = { menu: Menu, lakeintro: Lake, lake: LakeRun, closet: ClosetIntro, boxing: Boxing, duel: Duel }[new URLSearchParams(location.search).get('scene')];
+const jump = { menu: Menu, lakeintro: Lake, lake: LakeRun, closet: ClosetIntro, soap: SoapToss }[new URLSearchParams(location.search).get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
