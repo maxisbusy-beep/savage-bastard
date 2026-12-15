@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v6 soap';
+const VERSION = 'v7 soap';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -278,6 +278,28 @@ function drawJerryVec(x, y, s = 1, o = {}) {
   ctx.restore();
 }
 
+// ---- cut-out puppets (fall back to the drawn versions until images load) ----
+function drawMustache(x, y, s = 1, o = {}) {
+  if (!ready('mustache')) return drawMustacheVec(x, y, s, o);
+  const t = o.t || 0, sq = o.squash || 0, h = 165 * s * (o.fuzz ? 0.9 : 1);
+  let rot = 0, by = 0;
+  if (o.walking) { rot = Math.sin(t * 14) * 0.07; by = -Math.abs(Math.sin(t * 14)) * 7 * s; }
+  else rot = Math.sin(t * 2.5) * 0.025;
+  if (o.punch) rot = 0.12;
+  const shake = o.bristle ? Math.sin(t * 80) * 4 : 0;
+  if (o.bristle) { // bristle spikes burst
+    ctx.save(); ctx.strokeStyle = '#3b1f0e'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
+    const cy = y - h * 0.48;
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * h * 0.42, cy + Math.sin(a) * h * 0.32); ctx.lineTo(x + Math.cos(a) * h * 0.62, cy + Math.sin(a) * h * 0.48); ctx.stroke(); }
+    ctx.restore();
+  }
+  sprite(IMG.mustache, x + shake, y + by, h, {
+    rot, flip: o.flip, sx: (1 + sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1), sy: (1 - sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1),
+    filter: o.fuzz ? 'sepia(0.4) brightness(1.55) saturate(0.6)' : undefined, alpha: o.fuzz ? 0.92 : undefined,
+  });
+  if (o.punch) fist(x + h * 0.45, y - h * 0.75, 18 * s);
+}
+
 // Mustache's "?" save gag
 function savageFlash(timer) {
   if (timer <= 0) return;
@@ -346,6 +368,7 @@ function Title() {
     draw() {
       ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H);
       if (poster.complete && poster.naturalWidth) ctx.drawImage(poster, 0, 0, W, H);
+      else { bigText('THE SAVAGE BASTARD', W / 2, H / 2 - 40, 90); drawMustache(W / 2, H - 120, 1.3, { t }); }
       ctx.globalAlpha = 0.6 + Math.sin(t * 3) * 0.4;
       bigText('Tap to ride', W / 2, 40, 40);
       ctx.globalAlpha = 1;
@@ -664,6 +687,7 @@ function SoapToss() {
       const k = Math.min(1, 2300 / sp); vx *= k; vy *= k;
       soap.vx = vx; soap.vy = vy; soap.state = 'flying'; sfx('swish');
     },
+    debug: () => ({ jx, jy, phase, soaped, said }),
     tap() {
       if (!over || overT <= 1) return;
       if (soaped < GOAL) { go(SoapToss()); return; }

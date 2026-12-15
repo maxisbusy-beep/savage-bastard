@@ -18,7 +18,11 @@
 <body>
 <canvas id="c"></canvas>
 <div id="turn">Turn your tablet sideways, partner.</div>
-<script src="game.js?v=6"></script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update());let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!done){done=true;location.reload();}});}</script>
+<script>
+  // If anything goes wrong, show it on screen instead of a blank page.
+  window.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') return; const d = document.getElementById('turn'); d.style.display = 'flex'; d.style.fontSize = '18px'; d.textContent = 'Oops: ' + (e.message || 'a file did not load') + ' (' + (e.filename || (e.target && e.target.src) || '') + ')'; }, true);
+</script>
+<script src="game.js?v=7"></script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>
