@@ -36,6 +36,27 @@ resize();
 
 const poster = new Image();
 poster.src = 'poster.jpg';
+// Character cut-outs from Max's art
+const IMG = {};
+for (const n of ['jerry', 'mustache', 'youngjimmy']) { IMG[n] = new Image(); IMG[n].src = n + '.webp'; }
+const ready = n => IMG[n].complete && IMG[n].naturalWidth > 0;
+// Draw a cut-out so that its anchor point (ax, ay as fractions of the image) lands on (x, y).
+function sprite(img, x, y, h, o = {}) {
+  const w = h * img.naturalWidth / img.naturalHeight, ax = o.ax ?? 0.5, ay = o.ay ?? 1;
+  ctx.save(); ctx.translate(x, y);
+  if (o.rot) ctx.rotate(o.rot);
+  ctx.scale((o.sx || 1) * (o.flip ? -1 : 1), o.sy || 1);
+  if (o.filter) ctx.filter = o.filter;
+  if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+  ctx.drawImage(img, -w * ax, -h * ay, w, h);
+  ctx.restore();
+}
+function fist(x, y, r) {
+  ctx.save(); ctx.fillStyle = '#f0c3a0'; ctx.strokeStyle = INK; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); ctx.lineWidth = 4;
+  for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x + k * r * 0.35, y - r * 0.7); ctx.lineTo(x + k * r * 0.35, y - r * 0.2); ctx.stroke(); }
+  ctx.restore();
+}
 
 // ---------- save ----------
 const SAVE_KEY = 'savageBastardSave';
@@ -123,7 +144,7 @@ function waxBadge(x, y) {
 
 // ---------- characters ----------
 // The Mustache. (x, y) = point between its boots.
-function drawMustache(x, y, s = 1, o = {}) {
+function drawMustacheVec(x, y, s = 1, o = {}) {
   const t = o.t || 0, fuzz = o.fuzz, sq = o.squash || 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(s * (1 + sq * 0.25), s * (1 - sq * 0.25));
   if (o.flip) ctx.scale(-1, 1);
@@ -182,7 +203,7 @@ function drawMustache(x, y, s = 1, o = {}) {
 }
 
 // Jerry Mark, front view, waist up. (x, y) = belt buckle.
-function drawJerry(x, y, s = 1, o = {}) {
+function drawJerryVec(x, y, s = 1, o = {}) {
   const t = o.t || 0, pose = o.pose || 'idle';
   const bob = pose === 'ko' ? 0 : Math.sin(t * 5) * 6;
   ctx.save(); ctx.translate(x, y + bob); ctx.scale(s, s);
@@ -258,7 +279,7 @@ function drawJerry(x, y, s = 1, o = {}) {
 }
 
 // Small side-view Jerry for the duel. (x,y) = feet. facing left.
-function drawJerryDuel(x, y, s, o = {}) {
+function drawJerryDuelVec(x, y, s, o = {}) {
   const t = o.t || 0;
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   ctx.strokeStyle = INK; ctx.lineWidth = 5;
@@ -306,6 +327,60 @@ function drawSoap(st, mx, my) {
       const a = i * 0.7 + st * 2, r = 30 + (i % 3) * 22, y = my - (st - 0.6) * 40 * (1 + i % 3);
       ctx.beginPath(); ctx.arc(mx + Math.cos(a) * r, y + Math.sin(a) * 18, 8 + (i % 4) * 4, 0, 7); ctx.fill(); ctx.stroke();
     }
+  }
+}
+
+// ---- cut-out puppets (fall back to the drawn versions until images load) ----
+function drawMustache(x, y, s = 1, o = {}) {
+  if (!ready('mustache')) return drawMustacheVec(x, y, s, o);
+  const t = o.t || 0, sq = o.squash || 0, h = 165 * s * (o.fuzz ? 0.9 : 1);
+  let rot = 0, by = 0;
+  if (o.walking) { rot = Math.sin(t * 14) * 0.07; by = -Math.abs(Math.sin(t * 14)) * 7 * s; }
+  else rot = Math.sin(t * 2.5) * 0.025;
+  if (o.punch) rot = 0.12;
+  const shake = o.bristle ? Math.sin(t * 80) * 4 : 0;
+  if (o.bristle) { // bristle spikes burst
+    ctx.save(); ctx.strokeStyle = '#3b1f0e'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
+    const cy = y - h * 0.48;
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * h * 0.42, cy + Math.sin(a) * h * 0.32); ctx.lineTo(x + Math.cos(a) * h * 0.62, cy + Math.sin(a) * h * 0.48); ctx.stroke(); }
+    ctx.restore();
+  }
+  sprite(IMG.mustache, x + shake, y + by, h, {
+    rot, flip: o.flip, sx: (1 + sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1), sy: (1 - sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1),
+    filter: o.fuzz ? 'sepia(0.4) brightness(1.55) saturate(0.6)' : undefined, alpha: o.fuzz ? 0.92 : undefined,
+  });
+  if (o.punch) fist(x + h * 0.45, y - h * 0.75, 18 * s);
+}
+
+// Jerry Mark for the boxing match. (x, y) = his belt buckle.
+function drawJerry(x, y, s = 1, o = {}) {
+  if (!ready('jerry')) return drawJerryVec(x, y, s, o);
+  const t = o.t || 0, pose = o.pose || 'idle', h = 1050 * s;
+  let rot = Math.sin(t * 2) * 0.03, dx = 0, dy = Math.sin(t * 5) * 8, sc = 1, filter;
+  if (pose === 'guard') { sc = 0.94; dy -= 20; filter = 'brightness(0.85)'; }
+  if (pose === 'windL') { rot = 0.16; dx = 60; sc = 0.95; }
+  if (pose === 'windR') { rot = -0.16; dx = -60; sc = 0.95; }
+  if (pose === 'punchL') { rot = -0.12; dx = -110; sc = 1.18; }
+  if (pose === 'punchR') { rot = 0.12; dx = 110; sc = 1.18; }
+  if (pose === 'hit') { dx = Math.sin(t * 70) * 14; filter = 'brightness(1.7)'; }
+  if (pose === 'dizzy') rot = Math.sin(t * 7) * 0.14;
+  if (pose === 'ko') { rot = -0.5; dy = 140; filter = 'grayscale(0.3)'; }
+  sprite(IMG.jerry, x + dx, y + dy, h, { ax: 0.55, ay: 0.41, rot, sx: sc, sy: sc, filter });
+  if (pose === 'guard') bigText('GUARD', x, y - h * 0.47, 44, '#9fd3ff');
+  if (pose === 'windL' || pose === 'windR') bigText('!', x + (pose === 'windL' ? -260 : 260) * s, y - 330 * s, 90, '#ff4d2e');
+  if (pose === 'punchL' || pose === 'punchR') fist(x + (pose === 'punchL' ? -200 : 200) * s, y - 40 * s, 110 * s);
+  if (pose === 'dizzy') { for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; bigText('*', x + 47 * s + Math.cos(a) * 80, y - 440 * s + Math.sin(a) * 20, 44); } }
+}
+
+// Jerry Mark for the duel. (x, y) = his feet.
+function drawJerryDuel(x, y, s, o = {}) {
+  if (!ready('jerry')) return drawJerryDuelVec(x, y, s, o);
+  const t = o.t || 0, h = 380 * s;
+  sprite(IMG.jerry, x, y, h, { rot: o.sad ? -0.12 : Math.sin(t * 2) * 0.02 });
+  if (o.fumble) {
+    ctx.save(); ctx.translate(x - 60 * s + o.fumble * -60, y - h * 0.5 - Math.sin(o.fumble * 3) * 120); ctx.rotate(t * 18);
+    ctx.fillStyle = '#555'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillRect(-30, -6, 44, 12); ctx.strokeRect(-30, -6, 44, 12);
+    ctx.fillStyle = '#6b4220'; ctx.fillRect(8, -6, 14, 26); ctx.strokeRect(8, -6, 14, 26); ctx.restore();
   }
 }
 
@@ -401,7 +476,7 @@ function Menu() {
       button(bLake, 'Lake Day', save.lakeDone ? '✔ done · the tutorial' : 'the tutorial');
       button(bCloset, "Jerry Mark's Closet", save.closetDone ? '✔ rescued' : 'boxing + quick-draw');
       button(bTitle, 'Title');
-      drawMustache(W / 2, 640, 0.9, { t, fuzz: !save.lakeDone });
+      drawMustache(W / 2, 650, 1.5, { t, fuzz: !save.lakeDone });
       waxBadge(W - 200, 60); bigText('× ' + save.wax, W - 120, 62, 40);
       if (save.bestDraw) { ctx.font = `italic ${Math.round(24 * UI)}px Georgia`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.fillText('Fastest draw: ' + save.bestDraw.toFixed(2) + 's', W / 2, 440); }
     },
@@ -442,7 +517,7 @@ function Lake() {
     { who: 'Somebody on the dock', text: 'Jimmy, you got a little dirt on your lip.' },
     { who: 'The Mustache', text: "...That's ME." },
   ];
-  return Talk(intro, t => { lakeBackground(t); drawMustache(400, 560, 1.4, { t, fuzz: true }); }, () => go(LakeRun()));
+  return Talk(intro, t => { lakeBackground(t); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 600, { rot: Math.sin(t * 1.5) * 0.015 }); drawMustache(800, 560, 1.4, { t, fuzz: true }); }, () => go(LakeRun()));
 }
 
 function LakeRun() {
@@ -508,7 +583,7 @@ function LakeRun() {
           { who: '', text: `You made it down the dock! ${wax} wax tins collected, +${bonus} bonus.` },
           { who: '', text: "Nobody took that Peach Fuzz seriously. Not yet." },
           { who: 'The Mustache', text: 'Someday this lip is gonna be LEGENDARY.' },
-        ], tt => { lakeBackground(tt, dist); drawMustache(500, GROUND, 1.4, { t: tt, fuzz: true }); }, () => go(Menu())));
+        ], tt => { lakeBackground(tt, dist); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 600); drawMustache(800, GROUND, 1.4, { t: tt, fuzz: true }); }, () => go(Menu())));
       }
     },
     draw() {
@@ -629,12 +704,12 @@ function Boxing() {
       if (P.shake > 0) ctx.translate(rand(-12, 12) * P.shake, rand(-12, 12) * P.shake);
       saloonBackground(); wardrobe(1, t);
       const pose = { idle: 'idle', guard: 'guard', wind: J.side < 0 ? 'windL' : 'windR', punch: J.side < 0 ? 'punchL' : 'punchR', tired: 'dizzy', hit: 'hit', dizzy: 'dizzy', ko: 'ko' }[J.state];
-      drawJerry(W / 2, 700, 1.05, { t, pose });
+      drawJerry(W / 2, 600, 1, { t, pose });
       // the Mustache, seen from behind-ish, bottom center
       const mx = W / 2 + P.dodge * 300;
       drawMustache(mx, 760, 1.3, { t, punch: P.jab > 0, squash: P.dodge ? 0.3 : 0 });
       ctx.restore();
-      if (soap) drawSoap(soap.t, W / 2, 410);
+      if (soap) drawSoap(soap.t, W / 2 + 47, 290);
       popups.forEach(p => bigText(p.txt, p.x, p.y, 44));
       if (say.t > 0) bubble(say.text, W / 2 + 160, 170, 420, false);
       // health bars
@@ -740,7 +815,7 @@ function Duel() {
 }
 
 // ---------- main loop ----------
-const jump = { menu: Menu, lake: LakeRun, closet: ClosetIntro, boxing: Boxing, duel: Duel }[new URLSearchParams(location.search).get('scene')];
+const jump = { menu: Menu, lakeintro: Lake, lake: LakeRun, closet: ClosetIntro, boxing: Boxing, duel: Duel }[new URLSearchParams(location.search).get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
