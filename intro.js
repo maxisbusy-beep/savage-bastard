@@ -621,6 +621,7 @@ function Intro(next, seek = 0) {
       introPrep();
       prevT = t;
       if (!started) { started = true; audio = IntroAudio(); if (audio) t0 = ac.currentTime - t + 0.05; while (evI < events.length && events[evI].t < t) evI++; }
+      if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
       if (audio && ac.state === 'running') t = ac.currentTime - t0; else { t += dt; if (audio) t0 = ac.currentTime - t; }
       if (!audio && ac) { audio = IntroAudio(); t0 = ac.currentTime - t + 0.05; while (evI < events.length && events[evI].t < t) evI++; }
       if (audio && ac.state === 'running') {
