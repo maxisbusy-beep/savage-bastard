@@ -499,7 +499,7 @@ function Intro(next, seek = 0) {
     // the Mustache leads the way
     const mph = wt * 2 + 0.25, img = INTRO_IMG.stache;
     ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(672, 722, 130, 14, 0, 0, 7); ctx.fill();
-    sprite(img, 672, 728 - Math.abs(Math.sin(Math.PI * mph)) * 16, 330 * grow, { rot: Math.sin(Math.PI * mph) * 0.05 });
+    sprite(img, 672, 740 - Math.abs(Math.sin(Math.PI * mph)) * 10, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.05 });
     // title slams in
     if (lt > 8) {
       const k = (lt - 8) / 0.28, s = 1 + 2.2 * (1 - inEaseOut(k));
