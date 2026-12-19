@@ -3,7 +3,7 @@
   "short_name": "Savage Bastard",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "orientation": "landscape",
   "background_color": "#1a0f08",
   "theme_color": "#3b1f0e",

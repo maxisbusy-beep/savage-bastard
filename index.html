@@ -24,7 +24,7 @@
   window.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') return; const d = document.getElementById('turn'); d.style.display = 'flex'; d.style.fontSize = '18px'; d.textContent = 'Oops: ' + (e.message || 'a file did not load') + ' (' + (e.filename || (e.target && e.target.src) || '') + ')'; }, true);
 </script>
 <script src="intro.js?v=9"></script>
-<script src="game.js?v=8"></script>
+<script src="game.js?v=9"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>
