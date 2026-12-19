@@ -24,7 +24,7 @@ const INTRO_CARDS = {
 // ---------- art ----------
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache']) {
-  const im = new Image(); im.src = 'intro/' + n + '.webp?v=1'; INTRO_IMG[n] = im;
+  const im = new Image(); im.src = 'intro/' + n + '.webp?v=2'; INTRO_IMG[n] = im;
 }
 const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
@@ -39,17 +39,17 @@ const inLerp = (a, b, k) => a + (b - a) * k;
 
 // ---------- the shot list ----------
 // t = when the camera arrives at that spot (seconds); bx = the building's spot in the painting;
-// side = where the character stands on screen (L or R). The name card goes on the other side.
+// dx = how far the person stands from the middle of their building (screen pixels).
 const IN_STOPS = [
-  { t: 8,  key: 'jimmy',  img: 'jimmy',     bx: 272,  side: 'R', h: 690, cut: true },
-  { t: 12, key: 'nancy',  img: 'nancy',     bx: 706,  side: 'L', h: 600 },
-  { t: 16, key: 'angel',  img: 'angel',     bx: 1182, side: 'R', h: 660, cut: true },
-  { t: 20, key: 'jerry',  img: 'jerrymark', bx: 1330, side: 'L', h: 600, z: 0.95 },
-  { t: 24, key: 'janet',  img: 'janet',     bx: 1688, side: 'R', h: 610 },
-  { t: 28, key: 'wes',    img: 'wesgerman', bx: 2200, side: 'L', h: 610 },
-  { t: 32, key: 'dusty',  img: 'dusty',     bx: 2664, side: 'R', h: 650 },
-  { t: 36, key: 'savage', img: null,        bx: 3049, side: 'R' },
-  { t: 40, key: 'stache', img: 'stache',    bx: 3830, side: 'L', h: 430 },
+  { t: 8,  key: 'jimmy',  img: 'jimmy',     bx: 272,  h: 450, cut: true },
+  { t: 12, key: 'nancy',  img: 'nancy',     bx: 706,  h: 430 },
+  { t: 16, key: 'angel',  img: 'angel',     bx: 1182, h: 450, cut: true },
+  { t: 20, key: 'jerry',  img: 'jerrymark', bx: 1300, h: 440, z: 0.95, dx: 110 },
+  { t: 24, key: 'janet',  img: 'janet',     bx: 1688, h: 430 },
+  { t: 28, key: 'wes',    img: 'wesgerman', bx: 2172, h: 430, dx: -60 },
+  { t: 32, key: 'dusty',  img: 'dusty',     bx: 2664, h: 450 },
+  { t: 36, key: 'savage', img: null,        bx: 3049, dx: 190 },
+  { t: 40, key: 'stache', img: 'stache',    bx: 3830, h: 330, dx: -110 },
 ];
 const IN_FINALE = 44, IN_END = 68;
 
@@ -58,10 +58,11 @@ let IN_KEYS = null;
 function introKeys() {
   const k = [{ t: 0, x: 99999, z: H / IN_TH }, { t: 5.4, x: 0, z: H / IN_TH }, { t: 8, x: 0, z: 0.76 }];
   for (const s of IN_STOPS) {
-    const z = s.z || 0.85, off = 0.14 * W / z;
-    const c = inCamClamp(s.side === 'R' ? s.bx + off : s.bx - off, z);
-    s.cam = c; s.sx = s.side === 'R' ? 0.73 * W : 0.27 * W;
-    k.push({ t: s.t + 0.85, x: c.x, z }, { t: s.t + 4, x: c.x + (s.side === 'R' ? 14 : -14), z: z * 1.025 });
+    const z = s.z || 0.85;
+    const c = inCamClamp(s.bx - (0.6 * W - W / 2) / z, z);       // the shop sits a bit right of centre
+    s.cam = c; s.sx = (s.bx - c.x) * z + W / 2 + (s.dx || 0);   // the person stands in front of it
+    s.side = s.sx > W / 2 ? 'R' : 'L';                          // name card goes on the other side
+    k.push({ t: s.t + 0.85, x: c.x, z }, { t: s.t + 4, x: c.x + 12, z: z * 1.02 });
   }
   return k;
 }
@@ -79,29 +80,35 @@ function inCamAt(t) {
 // =====================================================================
 const IN_NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 const inHz = n => { const m = /^([A-G]#?)(\d)$/.exec(n); return 440 * Math.pow(2, (IN_NOTE[m[1]] + 12 * (+m[2] + 1) - 69) / 12); };
-const IN_CHORDS = {
-  Am: ['A2', ['A3', 'C4', 'E4', 'A4']], C: ['C3', ['G3', 'C4', 'E4', 'G4']], G: ['G2', ['G3', 'B3', 'D4', 'G4']],
-  F: ['F2', ['F3', 'A3', 'C4', 'F4']], E: ['E2', ['E3', 'G#3', 'B3', 'E4']], Dm: ['D3', ['A3', 'D4', 'F4', 'A4']],
-  Em: ['E2', ['E3', 'G3', 'B3', 'E4']],
-};
-const IN_A = [['Am', 'E4 . A4 . B4 C5 B4 A4'], ['Am', 'E5 . . . . . _ _'], ['C', 'G4 . C5 . D5 E5 D5 C5'], ['G', 'D5 . . . B4 . _ _'],
-  ['F', 'A4 . C5 . F5 . E5 D5'], ['C', 'E5 . . C5 G4 . _ _'], ['E', 'G#4 . B4 . E5 . D5 B4'], ['Am', 'A4 . . . . . _ _']];
-const IN_B = [['F', 'C5 . . A4 C5 . F5 .'], ['G', 'D5 . . B4 D5 . G5 .'], ['Em', 'E5 . D5 . B4 . G4 .'], ['Am', 'A4 . . . E5 . . .'],
-  ['F', 'F5 . E5 . D5 . C5 .'], ['G', 'D5 . C5 . B4 . G4 .'], ['E', 'B4 . . . G#4 . B4 .'], ['E', 'E5 . . . . . _ _']];
-// each bar: [chord, melody, voice] ; voice: w = whistle, t = trumpet, wt = both, '' = none
+// An original theme in the spirit of a spaghetti western (wailing voice, twangy guitar, whip)
+// crossed with a revenge-movie surf-rock beat (driving drums, horn stabs, a siren swell).
+// Each bar: [chord, guitar line, wailing voice line, section]. Notes are 8 per bar: '.' holds, '_' rests.
+const IN_GTR_A = ['A3 . . E3 A3 B3 C4 .', 'D4 . C4 B3 G3 . . .', 'A3 . . F3 A3 C4 F4 .', 'E4 . . . G#3 . B3 .',
+  'A3 . . E3 A3 B3 C4 E4', 'D4 . . B3 G3 . D4 .', 'C4 . A3 . F3 . A3 .', 'E3 . . . . . _ _'];
+const IN_AND = ['Am', 'G', 'F', 'E', 'Am', 'G', 'F', 'E'];
 const IN_SONG = [
-  ['Am', '', ''], ['Am', '', ''], ['Dm', '', ''], ['E', '', ''],
-  ...IN_A.map(b => [b[0], b[1], 'w']),
-  ...IN_B.map(b => [b[0], b[1], 't']),
-  ['Am', 'A4 . C5 . E5 . A5 .', 't'], ['E', 'G#5 . . . B5 . . .', 't'],
-  ...IN_A.map((b, i) => [b[0], i === 7 ? 'A4 . . . . . . .' : b[1], 'wt']),
+  ['Am', '', '_ _ _ _ E5 . B5 .', 'intro'], ['Am', '', 'A5 . . . . . _ _', 'intro'],
+  ['F', '', '_ _ _ _ E5 . C6 .', 'intro'], ['E', '', 'B5 . . . . . _ _', 'intro'],
+  ...IN_AND.map((c, i) => [c, IN_GTR_A[i], i === 7 ? '_ _ _ _ E5 . B5 .' : '', 'A']),
+  ['Am', '', 'E5 . . . B5 . . .', 'B'], ['Am', '', 'A5 . . . . . _ _', 'B'], ['F', '', 'C6 . . . A5 . . .', 'B'], ['F', '', 'F5 . . . . . _ _', 'B'],
+  ['G', '', 'D6 . . . B5 . . .', 'B'], ['G', '', 'G5 . . . . . _ _', 'B'], ['E', '', 'G#5 . . . B5 . . .', 'B'], ['E', '', 'E5 . . . . . _ _', 'B'],
+  ['Am', '', '', 'build'], ['E', '', '_ _ _ _ E5 . B5 .', 'build'],
+  ...IN_AND.map((c, i) => [i === 7 ? 'Am' : c, i === 7 ? 'A3 . . . . . . .' : IN_GTR_A[i], '', 'fin']),
 ];
+const IN_CHORDS = {
+  Am: ['A2', ['A3', 'C4', 'E4']], G: ['G2', ['G3', 'B3', 'D4']], F: ['F2', ['F3', 'A3', 'C4']], E: ['E2', ['E3', 'G#3', 'B3']],
+};
+const inUp = (n, k) => n.replace(/\d/, d => +d + k);
 
 function IntroAudio() {
   if (!ac) return null;
   const master = ac.createGain(), comp = ac.createDynamicsCompressor(); master.gain.value = 0.85;
   comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
   master.connect(comp); comp.connect(ac.destination);
+  // a springy echo for the guitar and the voice
+  const echo = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), tone = ac.createBiquadFilter();
+  echo.delayTime.value = 0.21; fb.gain.value = 0.33; wet.gain.value = 0.32; tone.type = 'lowpass'; tone.frequency.value = 2400;
+  echo.connect(tone); tone.connect(fb); fb.connect(echo); tone.connect(wet); wet.connect(master);
   const noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
   const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   const env = (g, when, peak, att, dur) => { g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(peak, when + att); g.gain.exponentialRampToValueAtTime(0.0001, when + dur); };
@@ -116,6 +123,53 @@ function IntroAudio() {
     s.connect(fl); fl.connect(g); g.connect(master); env(g, when, peak, Math.min(0.01, dur / 4), dur); s.start(when); s.stop(when + dur + 0.05);
   }
   const V = {
+    twang(f, when, dur, vol = 0.1) {
+      const fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = 'lowpass'; fl.Q.value = 5;
+      fl.frequency.setValueAtTime(4200, when); fl.frequency.exponentialRampToValueAtTime(1300, when + 0.35);
+      fl.connect(g); g.connect(master); g.connect(echo);
+      g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(vol, when + 0.004); g.gain.exponentialRampToValueAtTime(vol * 0.35, when + 0.28);
+      g.gain.setValueAtTime(vol * 0.35, when + Math.max(0.29, dur - 0.04)); g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.08);
+      for (const [type, d] of [['sawtooth', 1], ['square', 1.003]]) {
+        const o = ac.createOscillator(); o.type = type; o.frequency.value = f * d; o.connect(fl);
+        if (dur > 0.6) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5; lg.gain.setValueAtTime(0, when); lg.gain.linearRampToValueAtTime(f * 0.012, when + 0.5); l.connect(lg); lg.connect(o.frequency); l.start(when); l.stop(when + dur + 0.1); }
+        o.start(when); o.stop(when + dur + 0.1);
+      }
+    },
+    wail(f, when, dur, vol = 0.075) {
+      const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 0.92, when); o.frequency.exponentialRampToValueAtTime(f, when + 0.09);
+      if (dur > 0.7) { o.frequency.setValueAtTime(f, when + dur - 0.16); o.frequency.exponentialRampToValueAtTime(f * 0.78, when + dur); }
+      l.frequency.value = 6; lg.gain.setValueAtTime(0, when); lg.gain.linearRampToValueAtTime(f * 0.02, when + 0.35); l.connect(lg); lg.connect(o.frequency);
+      for (const [ff, q] of [[850, 5], [1350, 7], [2700, 9]]) { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; o.connect(bp); bp.connect(g); }
+      g.connect(master); g.connect(echo);
+      g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(vol * 4, when + 0.07);
+      g.gain.setValueAtTime(vol * 4, when + Math.max(0.08, dur - 0.08)); g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.06);
+      o.start(when); l.start(when); o.stop(when + dur + 0.1); l.stop(when + dur + 0.1);
+    },
+    choir(notes, when, dur, vol = 0.022) {
+      const fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = 'lowpass'; fl.frequency.value = 1700; fl.connect(g); g.connect(master);
+      g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(vol, when + 0.4); g.gain.setValueAtTime(vol, when + dur - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.4);
+      for (const n of notes) for (const d of [0.996, 1, 1.004]) { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = inHz(n) * d; o.connect(fl); o.start(when); o.stop(when + dur + 0.5); }
+    },
+    stab(notes, when, vol = 0.045) {
+      const fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = 'lowpass'; fl.Q.value = 2;
+      fl.frequency.setValueAtTime(3200, when); fl.frequency.exponentialRampToValueAtTime(500, when + 0.22); fl.connect(g); g.connect(master);
+      env(g, when, vol, 0.01, 0.26);
+      for (const n of notes) for (const d of [1, 1.006]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = inHz(n) * d; o.connect(fl); o.start(when); o.stop(when + 0.3); }
+    },
+    kick(when, vol = 0.6) { const o = osc('sine', 140, when, 0.32, vol); o.frequency.exponentialRampToValueAtTime(42, when + 0.2); },
+    snr(when, vol = 0.22) { nz(when, 0.16, vol, 'bandpass', 1900, 0.7); const o = osc('triangle', 200, when, 0.1, vol * 0.6); o.frequency.exponentialRampToValueAtTime(150, when + 0.08); },
+    hat(when, vol = 0.03) { nz(when, 0.035, vol, 'highpass', 7000); },
+    pbass(f, when, vol = 0.17) {
+      const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 650; fl.connect(master);
+      osc('square', f, when, 0.2, vol * 0.5, 0.003, fl); osc('triangle', f, when, 0.22, vol, 0.003, fl);
+    },
+    siren(when, dur) {
+      const fl = ac.createBiquadFilter(), g = ac.createGain(); fl.type = 'lowpass'; fl.frequency.value = 1600; fl.connect(g); g.connect(master); g.connect(echo);
+      g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(0.05, when + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+      for (const d of [1, 1.5]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110 * d, when); o.frequency.exponentialRampToValueAtTime(660 * d, when + dur); o.connect(fl); o.start(when); o.stop(when + dur + 0.05); }
+    },
+    gong(when) { for (const [f, v, d] of [[98, 0.2, 3.5], [147, 0.1, 3], [233, 0.07, 2.5], [349, 0.05, 2], [523, 0.03, 1.5]]) osc('sine', f, when, d, v, 0.01); nz(when, 0.3, 0.12, 'lowpass', 900); },
     whistle(f, when, dur) {
       const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(f * 0.96, when); o.frequency.exponentialRampToValueAtTime(f, when + 0.05);
@@ -167,32 +221,44 @@ function IntroAudio() {
 function introEvents() {
   const ev = [];
   const at = (t, f) => ev.push({ t, f });
-  IN_SONG.forEach(([ch, mel, voice], b) => {
-    const t0 = b * 2, [root, notes] = IN_CHORDS[ch], fifth = inHz(root) * 1.5;
-    const finale = b >= 22, last = b === IN_SONG.length - 1;
-    // bass: boom on beats 1 and 3
-    at(t0, (V, w) => V.bass(inHz(root), w, finale ? 0.36 : 0.3));
-    if (!last) at(t0 + 1, (V, w) => V.bass(fifth, w));
-    // guitar: chick on beats 2 and 4 (every beat in the finale)
-    if (b >= 2 && !last) for (const k of finale ? [0, 1, 2, 3] : [1, 3]) at(t0 + k * 0.5, (V, w) => V.strum(notes, w, k % 2 ? 0.045 : 0.035));
-    if (last) at(t0, (V, w) => { V.strum(notes, w, 0.07, 2.6); V.strum(notes.map(n => n.replace(/\d/, d => +d + 1)), w + 0.03, 0.04, 2.6); V.timp(w, 0.7); V.whip(w); });
-    // hooves: clip-clop-clop on every beat
-    if (!last) for (let k = 0; k < 4; k++) {
-      at(t0 + k * 0.5, (V, w) => V.clop(w, true)); at(t0 + k * 0.5 + 0.25, (V, w) => V.clop(w, false)); at(t0 + k * 0.5 + 0.375, (V, w) => V.clop(w, true));
+  const line = (mel, t0, fn) => {
+    const sp = mel.split(' ');
+    sp.forEach((n, i) => {
+      if (n === '.' || n === '_') return;
+      let len = 1; while (sp[i + len] === '.') len++;
+      fn(n, t0 + i * 0.25, len * 0.25 - 0.02);
+    });
+  };
+  IN_SONG.forEach(([ch, gtr, wail, sec], b) => {
+    const t0 = b * 2, [root, notes] = IN_CHORDS[ch], last = b === IN_SONG.length - 1;
+    const rock = sec === 'A' || sec === 'B' || sec === 'fin' || sec === 'build';
+    if (last) {   // the big finish
+      at(t0, (V, w) => { V.gong(w); V.whip(w); V.kick(w, 0.7); V.stab(notes.map(n => inUp(n, 1)), w, 0.07); V.choir([...notes, inUp(notes[0], 1)], w, 3, 0.03); V.twang(inHz('A2'), w, 2.6, 0.12); V.wail(inHz('A5'), w + 0.1, 2.3); });
+      return;
     }
-    if (finale && !last) at(t0, (V, w) => V.timp(w, 0.45));
-    if (b === 20 || b === 21) for (let k = 0; k < 16; k++) at(t0 + k * 0.125, (V, w) => V.snare(w, 0.03 + (b - 20 + k / 16) * 0.06));
-    // melody
-    if (mel) {
-      const s = mel.split(' ');
-      s.forEach((n, i) => {
-        if (n === '.' || n === '_') return;
-        let len = 1; while (s[i + len] === '.') len++;
-        const dur = last ? 2.2 : len * 0.25 - 0.02, f = inHz(n);
-        if (voice.includes('w')) at(t0 + i * 0.25, (V, w) => V.whistle(voice === 'wt' ? f * 2 : f, w, dur));
-        if (voice.includes('t')) at(t0 + i * 0.25, (V, w) => V.trumpet(f, w, dur));
-      });
+    // drums: heartbeat in the intro, a driving beat after
+    if (sec === 'intro') { if (b >= 2) at(t0, (V, w) => V.kick(w, 0.45)); for (let k = 0; k < 4; k++) { at(t0 + k * 0.5, (V, w) => V.clop(w, true)); at(t0 + k * 0.5 + 0.25, (V, w) => V.clop(w, false)); } }
+    if (rock) {
+      for (let k = 0; k < 8; k++) at(t0 + k * 0.25, (V, w) => V.hat(w, k % 2 ? 0.02 : 0.035));
+      at(t0, (V, w) => V.kick(w)); at(t0 + 1, (V, w) => V.kick(w));
+      if (sec === 'fin') at(t0 + 1.25, (V, w) => V.kick(w, 0.45));
+      if (sec !== 'build') { at(t0 + 0.5, (V, w) => V.snr(w)); at(t0 + 1.5, (V, w) => V.snr(w)); }
+      // picked bass: root, root, octave...
+      const r = inHz(root); [1, 1, 2, 1, 1, 1, 2, 1.5].forEach((m, k) => at(t0 + k * 0.25, (V, w) => V.pbass(r * m, w)));
     }
+    if (sec === 'B' || sec === 'fin') { at(t0 + 0.75, (V, w) => V.stab(notes, w)); at(t0 + 1.25, (V, w) => V.stab(notes, w, 0.035)); }
+    if (sec === 'B' && b % 2 === 0) at(t0, (V, w) => V.choir(notes.map(n => inUp(n, 1)), w, 3.8));
+    if (sec === 'fin') at(t0, (V, w) => V.choir(notes.map(n => inUp(n, 1)), w, 1.9, 0.018));
+    if (sec === 'fin' && b === 22) at(t0, (V, w) => { V.whip(w); V.gong(w); });
+    if (sec === 'intro' && b === 0) at(t0, (V, w) => V.twang(inHz('A2'), w, 3.8, 0.09));
+    if (sec === 'intro' && b === 2) at(t0, (V, w) => V.twang(inHz('E2'), w, 3.8, 0.09));
+    if (sec === 'build') {
+      for (let k = 0; k < 16; k++) at(t0 + k * 0.125, (V, w) => { V.snare(w, 0.03 + (b - 20 + k / 16) * 0.07); V.twang(inHz(b === 20 ? 'A3' : 'E3'), w, 0.11, 0.05); });
+      if (b === 20) at(t0, (V, w) => V.siren(w, 4));
+    }
+    if (gtr) line(gtr, t0, (n, tt, d) => at(tt, (V, w) => { V.twang(inHz(n), w, d); if (sec === 'fin') V.twang(inHz(inUp(n, 1)), w, d, 0.05); }));
+    if (sec === 'fin' && gtr) line(gtr, t0, (n, tt, d) => at(tt, (V, w) => V.wail(inHz(inUp(n, 2)), w, d, 0.045)));
+    if (wail) line(wail, t0, (n, tt, d) => at(tt, (V, w) => V.wail(inHz(n), w, d)));
   });
   // sound effects that go with the pictures
   at(0.1, (V, w) => V.wind(w, 5)); at(6, (V, w) => { V.whip(w); V.timp(w, 0.5); });
@@ -306,21 +372,23 @@ function inCard(cx, cy, card, a) {
   ctx.restore();
 }
 
+const IN_BRX = 115, IN_BRY = 26;   // barrel opening size
 function inBarrelBack(x, rimY) {
-  ctx.fillStyle = '#2a170a'; ctx.beginPath(); ctx.ellipse(x, rimY, 150, 34, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2a170a'; ctx.beginPath(); ctx.ellipse(x, rimY, IN_BRX, IN_BRY, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, rimY, IN_BRX, IN_BRY, 0, Math.PI, 0); ctx.stroke(); // back edge
 }
 function inBarrelFront(x, rimY) {
+  const rx = IN_BRX, ry = IN_BRY, bot = H + 40, mid = (bot - rimY);
   ctx.save();
-  const g = ctx.createLinearGradient(x - 170, 0, x + 170, 0); g.addColorStop(0, '#5a3416'); g.addColorStop(0.45, '#a8703a'); g.addColorStop(1, '#4d2c12');
-  ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(x - 150, rimY); ctx.ellipse(x, rimY, 150, 34, 0, Math.PI, 0, true);
-  ctx.bezierCurveTo(x + 190, rimY + 120, x + 190, rimY + 220, x + 160, H + 40); ctx.lineTo(x - 160, H + 40);
-  ctx.bezierCurveTo(x - 190, rimY + 220, x - 190, rimY + 120, x - 150, rimY); ctx.fill(); ctx.stroke();
+  const g = ctx.createLinearGradient(x - rx * 1.2, 0, x + rx * 1.2, 0); g.addColorStop(0, '#5a3416'); g.addColorStop(0.45, '#a8703a'); g.addColorStop(1, '#4d2c12');
+  ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(x - rx, rimY); ctx.ellipse(x, rimY, rx, ry, 0, Math.PI, 0, true);   // front edge of the opening
+  ctx.bezierCurveTo(x + rx * 1.27, rimY + mid * 0.35, x + rx * 1.27, rimY + mid * 0.7, x + rx * 1.07, bot); ctx.lineTo(x - rx * 1.07, bot);
+  ctx.bezierCurveTo(x - rx * 1.27, rimY + mid * 0.7, x - rx * 1.27, rimY + mid * 0.35, x - rx, rimY); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = 'rgba(30,15,5,0.5)'; ctx.lineWidth = 3;
-  for (const k of [-0.6, -0.2, 0.2, 0.6]) { ctx.beginPath(); ctx.moveTo(x + k * 150, rimY + 32 * Math.sqrt(1 - k * k)); ctx.quadraticCurveTo(x + k * 200, rimY + 160, x + k * 165, H + 40); ctx.stroke(); }
-  ctx.strokeStyle = '#3b3b40'; ctx.lineWidth = 14;
-  for (const dy of [40, 200]) { ctx.beginPath(); ctx.ellipse(x, rimY + dy, 158 + dy * 0.12, 36, 0, 0.05, Math.PI - 0.05); ctx.stroke(); }
-  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(x, rimY, 150, 34, 0, 0, 7); ctx.stroke();
+  for (const k of [-0.6, -0.2, 0.2, 0.6]) { ctx.beginPath(); ctx.moveTo(x + k * rx, rimY + ry * Math.sqrt(1 - k * k)); ctx.quadraticCurveTo(x + k * rx * 1.33, rimY + mid * 0.5, x + k * rx * 1.1, bot); ctx.stroke(); }
+  ctx.strokeStyle = '#3b3b40'; ctx.lineWidth = 11;
+  for (const f of [0.18, 0.75]) { const dy = mid * f; ctx.beginPath(); ctx.ellipse(x, rimY + dy, rx * (1.05 + 0.2 * Math.sin(f * Math.PI)), ry * 1.05, 0, 0.05, Math.PI - 0.05); ctx.stroke(); }
   ctx.restore();
 }
 function inWanted(x, y, sway, holed, flash) {
@@ -390,14 +458,14 @@ function Intro(next, seek = 0) {
     let rot = 0;
 
     if (s.key === 'jerry') {
-      const rimY = 478;
-      let off = 430;
-      if (lt > 0.45) off = 430 * (1 - inBack((lt - 0.45) / 0.35));
-      if (lt > 2.45) off = 430 * inEaseIn((lt - 2.45) / 0.15);
-      if (lt > 3.1) off = inLerp(430, 250, inBack((lt - 3.1) / 0.35));
+      const rimY = 548;
+      let off = 340;
+      if (lt > 0.45) off = 340 * (1 - inBack((lt - 0.45) / 0.35));
+      if (lt > 2.45) off = 340 * inEaseIn((lt - 2.45) / 0.15);
+      if (lt > 3.1) off = inLerp(340, 205, inBack((lt - 3.1) / 0.35));
       if (cross(20.5)) drops(x, rimY, 18);
       inBarrelBack(x, rimY);
-      ctx.save(); ctx.beginPath(); ctx.rect(0, -50, W, rimY + 50); ctx.ellipse(x, rimY, 150, 34, 0, 0, 7); ctx.clip();
+      ctx.save(); ctx.beginPath(); ctx.rect(0, -50, W, rimY + 50); ctx.ellipse(x, rimY, IN_BRX, IN_BRY, 0, 0, 7); ctx.clip();
       sprite(img, x, feetY + off, h, { sy, rot: Math.sin(t * 3) * 0.015 });
       ctx.restore();
       inBarrelFront(x, rimY);
@@ -405,13 +473,13 @@ function Intro(next, seek = 0) {
       const k1 = (lt - 2.25) / 0.35;
       if (k1 > 0 && k1 < 1) soapBar(inLerp(W + 80, x + 70, k1), inLerp(260, rimY - 30, k1) - Math.sin(k1 * Math.PI) * 140, k1 * 9, 1.3);
       const k2 = (lt - 2.6) / 0.7;
-      if (k2 > 0 && k2 < 1) soapBar(inLerp(x + 70, x + 520, k2), rimY - 30 - Math.sin(k2 * Math.PI) * 260 + k2 * 300, 9 + k2 * 12, 1.3);
-      inBurst(x + 120, rimY - 120, 'BONK!', (lt - 2.6) / 0.8);
+      if (k2 > 0 && k2 < 1) soapBar(inLerp(x + 70, x - 520, k2), rimY - 30 - Math.sin(k2 * Math.PI) * 260 + k2 * 300, 9 + k2 * 12, 1.3);
+      inBurst(x + 110, rimY - 110, 'BONK!', (lt - 2.6) / 0.8);
       return;
     }
     if (s.key === 'savage') {
       const sway = Math.sin(t * 1.7) * 0.03 + (lt > 2.4 ? Math.sin((lt - 2.4) * 14) * 0.15 * Math.exp(-(lt - 2.4) * 3) : 0);
-      inWanted(x - 10, 150, sway, lt > 2.4, lt > 2.4 && lt < 3.4 ? 1 : 0);
+      inWanted(x - 10, 180, sway, lt > 2.4, lt > 2.4 && lt < 3.4 ? 1 : 0);
       return;
     }
     if (s.key === 'janet' && lt > 1.15 && lt < 2.1) rot = Math.sin((lt - 1.15) * 30) * 0.025 * (2.1 - lt);
@@ -432,7 +500,7 @@ function Intro(next, seek = 0) {
       const k = (lt - 1.45) / 0.15;
       if (k > 0 && k < 1) { ctx.strokeStyle = 'rgba(255,250,220,0.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(inLerp(-40, c.x, k) - 120, c.y - 40 * (1 - k)); ctx.lineTo(inLerp(-40, c.x, k), c.y); ctx.stroke(); }
       if (cross(9.6)) sparks(c.x, c.y, 26);
-      inBurst(c.x - 170, c.y - 150, 'PING!', (lt - 1.6) / 0.9);
+      inBurst(c.x + 190, c.y - 170, 'PING!', (lt - 1.6) / 0.9);
     }
     if (s.key === 'nancy') { const c = at(0.56, 0.09); inStar(c.x + 30, c.y - 4, 34 * Math.sin(clamp((lt - 1.4) / 0.6, 0, 1) * Math.PI), 1); }
     if (s.key === 'angel') {
@@ -453,16 +521,16 @@ function Intro(next, seek = 0) {
     if (s.key === 'dusty') { const c = at(0.37, 0.145); inStar(c.x, c.y, 44 * Math.sin(clamp((lt - 2.2) / 0.6, 0, 1) * Math.PI)); }
     if (s.key === 'stache' && lt > 2.0 && lt < 2.6) {
       ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineCap = 'round';
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r1 = 230 + (lt - 2) * 120, cy = feetY - h * 0.55; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.8); ctx.lineTo(x + Math.cos(a) * (r1 + 40), cy + Math.sin(a) * (r1 + 40) * 0.8); ctx.stroke(); }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r1 = 180 + (lt - 2) * 120, cy = feetY - h * 0.55; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.8); ctx.lineTo(x + Math.cos(a) * (r1 + 40), cy + Math.sin(a) * (r1 + 40) * 0.8); ctx.stroke(); }
     }
   }
   function drawStopCards(s) {
     const lt = t - s.t; if (lt < 0.6 || lt > 4.1) return;
-    const cx = s.side === 'R' ? 0.33 * W : 0.67 * W;
+    const cx = s.side === 'R' ? 0.25 * W : 0.75 * W;
     let a = clamp((lt - 0.75) / 0.45, 0, 1); if (lt > 3.7) a = Math.min(a, 1 - (lt - 3.7) / 0.35);
     if (s.key === 'wes') {
       let a2 = clamp((lt - 1.5) / 0.45, 0, 1); if (lt > 3.7) a2 = Math.min(a2, 1 - (lt - 3.7) / 0.35);
-      inCard(cx, 432, INTRO_CARDS.wes, a); inCard(cx, 572, INTRO_CARDS.german, a2);
+      inCard(cx, 400, INTRO_CARDS.wes, a); inCard(cx, 582, INTRO_CARDS.german, a2);
       return;
     }
     inCard(cx, 560, INTRO_CARDS[s.key], a);
