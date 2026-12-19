@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v14 walks';
+const VERSION = 'v16 main street';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -383,34 +383,8 @@ function Title() {
   };
 }
 
-// ---------- menu (stand-in for Nancy's ranch hub) ----------
-function Menu() {
-  let t = 0;
-  const bLake = { x: 140, y: 250, w: 460, h: 150 }, bJerry = { x: 680, y: 250, w: 460, h: 150 };
-  const bTitle = { x: 30, y: 30, w: 150, h: 60 }, bIntro = { x: 200, y: 30, w: 250, h: 60 };
-  return {
-    update(dt) { t += dt; },
-    draw() {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f2b066'); g.addColorStop(1, '#c46b2e');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#9c4a22'; ctx.beginPath(); ctx.moveTo(0, 560); for (let x = 0; x <= W; x += 80) ctx.lineTo(x, 520 - Math.abs(Math.sin(x * 0.01)) * 70); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-      ctx.fillStyle = '#d99a5a'; ctx.fillRect(0, 620, W, 100);
-      bigText('Allen Gulch', W / 2, 120, 72);
-      button(bLake, 'Lake Day', save.lakeDone ? '✔ done · the tutorial' : 'the tutorial');
-      button(bJerry, 'Jerry Mark', save.jerryDone ? '✔ mouth washed' : 'choose your weapon');
-      button(bTitle, 'Title');
-      button(bIntro, 'Opening ▶');
-      drawMustache(W / 2, 650, 1.5, { t, fuzz: !save.lakeDone });
-      waxBadge(W - 200, 60); bigText('× ' + save.wax, W - 120, 62, 40);
-    },
-    tap(x, y) {
-      if (inside(bLake, x, y)) go(Lake());
-      else if (inside(bJerry, x, y)) { Weapons.used = null; go(JerryOpening()); }
-      else if (inside(bTitle, x, y)) go(Title());
-      else if (inside(bIntro, x, y)) go(Intro(() => go(Menu())));
-    },
-  };
-}
+// ---------- menu: Main Street of Allen Gulch (see town.js) ----------
+function Menu() { return Town(); }
 
 // =====================================================================
 //  LAKE DAY (tutorial)
