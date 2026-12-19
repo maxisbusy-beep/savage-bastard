@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v10 town';
+const VERSION = 'v11 sound';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -315,6 +315,9 @@ function savageFlash(timer) {
 let scene = null;
 let ptr = null;
 function toGame(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
+// Phones only allow sound after a finished tap (finger lifted), so unlock audio on those too.
+function unlockAudio() { try { if (!ac) sfx('none'); if (ac && ac.state !== 'running') ac.resume(); } catch (e) {} }
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlockAudio, true);
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); if (ac && ac.state === 'suspended') ac.resume(); else if (!ac) sfx('none');
   const p = toGame(e); ptr = { sx: p.x, sy: p.y, swiped: false, id: e.pointerId };
