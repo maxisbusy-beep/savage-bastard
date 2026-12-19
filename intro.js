@@ -26,20 +26,20 @@ const INTRO_CARDS = {
 const INTRO_ANIM = {
   janet: { walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_bell', 3, 0.499, 0.998] },
   // pose sheets with no walk yet: seq = [seconds after arriving, frame] pairs
-  jimmy:  { gag: ['jimmy_gag', 3, 0.538, 0.97],  seq: [[0, 0], [1.75, 1], [2.8, 2]] },
-  nancy:  { gag: ['nancy_gag', 3, 0.485, 0.999], seq: [[0, 0], [0.95, 1], [1.4, 2]] },
-  angel:  { gag: ['angel_gag', 3, 0.344, 0.999], seq: [[0, 0], [1.2, 1], [2.6, 2]] },
-  jerry:  { gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
-  wes:    { gag: ['wes_gag', 3, 0.489, 0.921],   seq: [[0, 2], [0.8, 0], [1.1, 1], [1.45, 0], [1.9, 1], [2.25, 0], [2.7, 1], [3.15, 2]] },
-  german: { gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
-  dusty:  { gag: ['dusty_gag', 3, 0.52, 0.986],  seq: [[0, 0], [1.3, 1], [2.7, 2]] },
-  stache: { gag: ['stache_gag', 3, 0.506, 0.999], seq: [[0, 0], [1.0, 1], [1.55, 0], [1.95, 2], [2.9, 0]] },
+  jimmy:  { walk: ['jimmy_walk', 4, 0.51, 0.999], gag: ['jimmy_gag', 3, 0.538, 0.97],  seq: [[0, 0], [1.75, 1], [2.8, 2]] },
+  nancy:  { walk: ['nancy_walk', 4, 0.503, 0.994], gag: ['nancy_gag', 3, 0.485, 0.999], seq: [[0, 0], [0.95, 1], [1.4, 2]] },
+  angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_gag', 3, 0.344, 0.999], seq: [[0, 0], [1.2, 1], [2.6, 2]] },
+  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.992], gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
+  wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_gag', 3, 0.489, 0.921],   seq: [[0, 2], [0.8, 0], [1.1, 1], [1.45, 0], [1.9, 1], [2.25, 0], [2.7, 1], [3.15, 2]] },
+  german: { walk: ['german_walk', 4, 0.503, 0.995], gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
+  dusty:  { walk: ['dusty_walk', 4, 0.5, 0.999], gag: ['dusty_gag', 3, 0.52, 0.986],  seq: [[0, 0], [1.3, 1], [2.7, 2]] },
+  stache: { walk: ['stache_walk', 4, 0.53, 0.98], gag: ['stache_gag', 3, 0.506, 0.999], seq: [[0, 0], [1.0, 1], [1.55, 0], [1.95, 2], [2.9, 0]] },
 };
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...Object.values(INTRO_ANIM).flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
-  const im = new Image(); im.src = 'intro/' + n + '.webp?v=3'; INTRO_IMG[n] = im;
+  const im = new Image(); im.src = 'intro/' + n + '.webp?v=4'; INTRO_IMG[n] = im;
 }
 const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
@@ -534,9 +534,11 @@ function Intro(next, seek = 0) {
     if (s.key === 'wes' && INTRO_ANIM.german) {   // Germán stands beside Wes with his map
       const g = INTRO_ANIM.german;
       ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(x + 150, 714, 90, 14, 0, 0, 7); ctx.fill();
-      inFrame(g.gag, inSeq(g, lt), x + 150, feetY, h * 0.95, { sy });
+      const gw = g.walk && (lt < 0.85 || lt > 3.85);
+      inFrame(gw ? g.walk : g.gag, gw ? Math.floor(t * 6 + 2) : inSeq(g, lt), x + 150, feetY, h * 0.95, { sy });
     }
-    if (anim && anim.seq) inFrame(anim.gag, inSeq(anim, lt), s.key === 'wes' ? x - 90 : x, feetY + yOff, h, { sy: sy2, sx });
+    const walking = lt > 3.85 || (lt < 0.85 && s.key !== 'stache');
+    if (anim && anim.seq) inFrame(anim.walk && walking ? anim.walk : anim.gag, anim.walk && walking ? Math.floor(t * 6) : inSeq(anim, lt), s.key === 'wes' ? x - 90 : x, feetY + yOff, h, { sy: sy2, sx });
     else if (anim) {   // real cartoon frames: walk in and out, then the gag
       if (lt < 0.85 || lt > 3.85) inFrame(anim.walk, Math.floor(t * 6), x, feetY + yOff, h, { sy: sy2, sx });
       else inFrame(anim.gag, lt > 1.1 && lt < 2.25 ? 1 + (Math.floor(lt * 8) % 2) : 0, x, feetY + yOff, h, { sy: sy2, sx });
@@ -586,13 +588,14 @@ function Intro(next, seek = 0) {
 
   // ---------- the final shot: everyone walking together ----------
   const LINEUP = [ // drawn in this order (later ones stand in front)
-    { img: 'wesgerman', x: 172, rel: 0.98, ph: 0.8 },
-    { img: 'jimmy', x: 585, rel: 1.0, ph: 0.0, full: 0.66 },
-    { img: 'dusty', x: 918, rel: 1.07, ph: 0.45 },
-    { img: 'jerrymark', x: 1165, rel: 0.96, ph: 0.7 },
+    { img: 'wesgerman', key: 'wes', x: 105, rel: 0.98, ph: 0.8 },
+    { img: 'wesgerman', key: 'german', x: 262, rel: 0.95, ph: 0.2 },
+    { img: 'jimmy', key: 'jimmy', x: 585, rel: 1.0, ph: 0.0, full: 0.66 },
+    { img: 'dusty', key: 'dusty', x: 918, rel: 1.07, ph: 0.45 },
+    { img: 'jerrymark', key: 'jerry', x: 1165, rel: 0.96, ph: 0.7 },
     { img: 'janet', key: 'janet', x: 390, rel: 0.9, ph: 0.1, d: 8 },
-    { img: 'nancy', x: 758, rel: 0.9, ph: 0.55, d: 8 },
-    { img: 'angel', x: 1060, rel: 0.9, ph: 0.3, full: 0.9, d: 8 },
+    { img: 'nancy', key: 'nancy', x: 758, rel: 0.9, ph: 0.55, d: 8 },
+    { img: 'angel', key: 'angel', x: 1060, rel: 0.9, ph: 0.3, full: 0.9, d: 8 },
   ];
   function drawFinale(fx) {
     const lt = t - IN_FINALE, wt = Math.min(lt, 14);           // walking stops at the freeze frame
@@ -617,7 +620,8 @@ function Intro(next, seek = 0) {
     // the Mustache leads the way
     const mph = wt * 2 + 0.25, img = INTRO_IMG.stache;
     ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(672, 722, 130, 14, 0, 0, 7); ctx.fill();
-    sprite(img, 672, 740 - Math.abs(Math.sin(Math.PI * mph)) * 10, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.05 });
+    if (INTRO_ANIM.stache && INTRO_ANIM.stache.walk) inFrame(INTRO_ANIM.stache.walk, Math.floor(wt * 6), 672, 740, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.03 });
+    else sprite(img, 672, 740 - Math.abs(Math.sin(Math.PI * mph)) * 10, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.05 });
     // title slams in
     if (lt > 8) {
       const k = (lt - 8) / 0.28, s = 1 + 2.2 * (1 - inEaseOut(k));
