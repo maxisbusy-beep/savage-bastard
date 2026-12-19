@@ -33,6 +33,7 @@ const INTRO_ANIM = {
   wes:    { gag: ['wes_gag', 3, 0.489, 0.921],   seq: [[0, 2], [0.8, 0], [1.1, 1], [1.45, 0], [1.9, 1], [2.25, 0], [2.7, 1], [3.15, 2]] },
   german: { gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
   dusty:  { gag: ['dusty_gag', 3, 0.52, 0.986],  seq: [[0, 0], [1.3, 1], [2.7, 2]] },
+  stache: { gag: ['stache_gag', 3, 0.506, 0.999], seq: [[0, 0], [1.0, 1], [1.55, 0], [1.95, 2], [2.9, 0]] },
 };
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
