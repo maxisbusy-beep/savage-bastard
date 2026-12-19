@@ -22,8 +22,13 @@ const INTRO_CARDS = {
 };
 
 // ---------- art ----------
+// Animated characters: frame strips cut from Max's pose sheets. [file, frames, centre x, body height share]
+const INTRO_ANIM = {
+  janet: { walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_bell', 3, 0.499, 0.998] },
+};
 const INTRO_IMG = {};
-for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache']) {
+for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
+  ...Object.values(INTRO_ANIM).flatMap(a => Object.values(a).map(v => v[0]))]) {
   const im = new Image(); im.src = 'intro/' + n + '.webp?v=2'; INTRO_IMG[n] = im;
 }
 const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
@@ -36,6 +41,13 @@ const inEaseOut = x => (x = Math.max(0, Math.min(1, x)), 1 - Math.pow(1 - x, 3))
 const inEaseIn = x => (x = Math.max(0, Math.min(1, x)), x * x * x);
 const inBack = x => { x = Math.max(0, Math.min(1, x)); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const inLerp = (a, b, k) => a + (b - a) * k;
+// draw frame i of an animation strip with its feet at (x, feetY); h = body height on screen
+function inFrame(spec, i, x, feetY, h, o = {}) {
+  const [name, n, ax, pf] = spec, img = INTRO_IMG[name];
+  const cw = img.naturalWidth / n, ch = img.naturalHeight, dh = h / pf, dw = dh * cw / ch;
+  ctx.save(); ctx.translate(x, feetY); if (o.rot) ctx.rotate(o.rot); ctx.scale(o.sx || 1, o.sy || 1);
+  ctx.drawImage(img, (i % n) * cw, 0, cw, ch, -dw * ax, -dh, dw, dh); ctx.restore();
+}
 
 // ---------- the shot list ----------
 // t = when the camera arrives at that spot (seconds); bx = the building's spot in the painting;
@@ -482,7 +494,7 @@ function Intro(next, seek = 0) {
       inWanted(x - 10, 180, sway, lt > 2.4, lt > 2.4 && lt < 3.4 ? 1 : 0);
       return;
     }
-    if (s.key === 'janet' && lt > 1.15 && lt < 2.1) rot = Math.sin((lt - 1.15) * 30) * 0.025 * (2.1 - lt);
+    const anim = INTRO_ANIM[s.key];
     let yOff = 0, sx = 1, sy2 = sy;
     if (s.key === 'stache') {
       if (lt < 1.0) yOff = -900 * (1 - inEaseIn((lt - 0.4) / 0.6));
@@ -492,7 +504,10 @@ function Intro(next, seek = 0) {
     }
     // a little shadow on the ground
     if (!s.cut) { ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(x, 714, w * 0.42 * (yOff < -50 ? 0.5 : 1), 16, 0, 0, 7); ctx.fill(); }
-    sprite(img, x, feetY + yOff, h, { sy: sy2, sx, rot });
+    if (anim) {   // real cartoon frames: walk in and out, then the gag
+      if (lt < 0.85 || lt > 3.85) inFrame(anim.walk, Math.floor(t * 6), x, feetY + yOff, h, { sy: sy2, sx });
+      else inFrame(anim.gag, lt > 1.1 && lt < 2.25 ? 1 + (Math.floor(lt * 8) % 2) : 0, x, feetY + yOff, h, { sy: sy2, sx });
+    } else sprite(img, x, feetY + yOff, h, { sy: sy2, sx, rot });
 
     // character gags
     if (s.key === 'jimmy') {
@@ -542,7 +557,7 @@ function Intro(next, seek = 0) {
     { img: 'jimmy', x: 585, rel: 1.0, ph: 0.0, full: 0.66 },
     { img: 'dusty', x: 918, rel: 1.07, ph: 0.45 },
     { img: 'jerrymark', x: 1165, rel: 0.96, ph: 0.7 },
-    { img: 'janet', x: 390, rel: 0.9, ph: 0.1, d: 8 },
+    { img: 'janet', key: 'janet', x: 390, rel: 0.9, ph: 0.1, d: 8 },
     { img: 'nancy', x: 758, rel: 0.9, ph: 0.55, d: 8 },
     { img: 'angel', x: 1060, rel: 0.9, ph: 0.3, full: 0.9, d: 8 },
   ];
@@ -561,7 +576,9 @@ function Intro(next, seek = 0) {
       const img = INTRO_IMG[c.img]; const ph = wt + c.ph;
       const feet = FEET + (c.d || 0), figH = HU * c.rel, h = figH * (c.full || 1);
       const bob = -Math.abs(Math.sin(Math.PI * 2 * ph)) * 11, rot = Math.sin(Math.PI * 2 * ph * 0.5) * 0.018;
-      sprite(img, c.x, feet - figH + bob, h, { ay: 0, rot });
+      const an = INTRO_ANIM[c.key];
+      if (an) inFrame(an.walk, Math.floor(ph * 4), c.x, feet + bob * 0.4, figH, { rot: rot * 0.3 });
+      else sprite(img, c.x, feet - figH + bob, h, { ay: 0, rot });
     }
     ctx.restore();
     // the Mustache leads the way
