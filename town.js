@@ -1,0 +1,244 @@
+// =====================================================================
+//  THE SAVAGE BASTARD  -  Main Street of Allen Gulch (the map screen)
+//  Swipe to stroll down the street, tap a person to hear them out,
+//  tap a glowing sign to play their game.
+// =====================================================================
+
+// ---------- TOWN LINES: edit freely, keep the quotes and commas ----------
+// What each person says when you tap them (a random one each time).
+const TOWN_LINES = {
+  jimmy:  ["Back in my day this mustache was just peach fuzz. Pull up a chair.", "Can't be shot. Can be bothered.", "Lake Day? Best summer of my life."],
+  nancy:  ["Wipe your boots before you come in my store.", "The Marshal's on the porch. Again.", "Store's closed. Come back when I say so."],
+  angel:  ["Saloon's closed till somebody gets hurt.", "I patch 'em up, then I throw 'em out.", "No credit. No mustache, no credit."],
+  jerry:  ["Hey loser!", "You think you're the golden boy?!", "Come on! I'll wash YOUR mouth out!"],
+  janet:  ["Roast beef's not ready. Neither are you.", "Sit up straight! ...Oh, you're not a student.", "The hat is NOT a hat. It's architecture."],
+  wes:    ["Forge is hot. Come back when it ain't.", "I drifted in. Then I stopped drifting.", "Shoein' horses. Mind the sparks."],
+  german: ["...", "(points at the map)", "(nods wisely)"],
+  dusty:  ["This is not a disguise. Move along.", "Stable's off limits. Cavalry business.", "I am just a regular horse fella."],
+  stache: ["Pick a building, partner.", "I'm growin' on ya.", "Peach Fuzz today. Silver Stache someday."],
+  savage: ["Nobody's seen him in years...", "Reward: ? ? ?", "BANG! ...a shot from nowhere."],
+  lot:    ["This lot's reserved for family. Max is workin' on it.", "Lot for sale. Ask Max."],
+};
+// Which games are open, and who opens them. The rest say "coming soon".
+const TOWN_GAMES = {
+  jimmy: { name: 'Lake Day', start: () => go(Lake()), done: () => save.lakeDone },
+  jerry: { name: 'Hey, Loser!', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
+};
+
+// ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
+// x = where the person stands; h = how tall they are in the painting; b = their building [left, right]
+const TOWN_PEOPLE = [
+  { key: 'jimmy',  name: 'Marshal Jimmy',  x: 290,  h: 500, b: [80, 460] },
+  { key: 'nancy',  name: 'Nancy',          x: 770,  h: 480, b: [470, 940] },
+  { key: 'angel',  name: 'Angel',          x: 1110, h: 490, b: [945, 1330] },
+  { key: 'jerry',  name: 'Jerry Mark',     x: 1395, h: 470, b: [1330, 1460] },
+  { key: 'janet',  name: 'Miss Janet',     x: 1720, h: 480, b: [1460, 1940] },
+  { key: 'wes',    name: 'Wes & Germán',   x: 2085, h: 500, b: [1950, 2190], plateX: 2175 },
+  { key: 'german', name: 'Germán',         x: 2265, h: 470, b: [2190, 2400], noPlate: true },
+  { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, h: 510, b: [2400, 2900] },
+  { key: 'savage', name: 'The Savage Bastard', x: 3260, h: 0, b: [2900, 3660] },
+  { key: 'stache', name: 'The Mustache',   x: 3780, h: 380, b: [3660, 4032] },
+];
+const TOWN_FEET = 910;                 // where everyone's boots touch the street, in the painting
+const TOWN = { camX: null };           // remembers where you were on the street
+
+function Town() {
+  const z = H / IN_TH, halfW = W / 2 / z;
+  const minX = halfW, maxX = IN_TW - halfW;
+  const clampX = x => Math.max(minX, Math.min(maxX, x));
+  let camX = TOWN.camX === null ? minX : clampX(TOWN.camX);
+  let vel = 0, drag = null, t = 0, fadeIn = 1, leaving = null, hintA = TOWN.camX === null ? 1 : 0, dragged = false;
+  let fx = null, tumble = null, nextTumble = 4;
+  const parts = [];
+  const st = {};                        // per person: { gag: seconds since a gag started, say: text, sayT, next: next idle gag }
+  for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
+  const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 };
+
+  const w2s = (x, y) => ({ x: (x - camX) * z + W / 2, y: (y - IN_TH / 2) * z + H / 2 });
+  const s2w = sx => (sx - W / 2) / z + camX;
+
+  function gagFrame(p, s) {
+    const a = INTRO_ANIM[p.key]; if (!a) return 0;
+    if (s.gag < 0) return 0;
+    if (a.seq) return inSeq(a, s.gag);
+    return s.gag > 0.3 && s.gag < 2.2 ? 1 + (Math.floor(s.gag * 8) % 2) : 0;   // Janet rings her bell
+  }
+  function plank(x, y, w, h, glow) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(x + 6, y + 7, w, h, 9); ctx.fill();
+    const pg = ctx.createLinearGradient(0, y, 0, y + h);
+    if (glow) { pg.addColorStop(0, '#ffe08a'); pg.addColorStop(1, '#d99a2b'); } else { pg.addColorStop(0, '#9a6434'); pg.addColorStop(1, '#6b3f1c'); }
+    ctx.fillStyle = pg; rrect(x, y, w, h, 9); ctx.fill();
+    ctx.strokeStyle = glow ? 'rgba(120,60,0,0.25)' : 'rgba(40,20,5,0.35)'; ctx.lineWidth = 2;
+    for (let i = 1; i < 3; i++) { ctx.beginPath(); ctx.moveTo(x + 12, y + i * h / 3); ctx.bezierCurveTo(x + w * 0.3, y + i * h / 3 - 3, x + w * 0.7, y + i * h / 3 + 4, x + w - 12, y + i * h / 3); ctx.stroke(); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(x, y, w, h, 9); ctx.stroke();
+    ctx.fillStyle = '#c9c2b0'; ctx.lineWidth = 2;
+    for (const nx of [x + 11, x + w - 11]) { ctx.beginPath(); ctx.arc(nx, y + h / 2, 4, 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  function woodButton(b, label) {
+    plank(b.x, b.y, b.w, b.h, false);
+    inText(label, b.x + b.w / 2, b.y + b.h / 2 + 2, 28, '#ffe7a8', IN_RYE, 6);
+  }
+  // the name plate at someone's feet; returns its box (screen) for tapping
+  function namePlate(p, sx) {
+    const game = TOWN_GAMES[p.key], s = st[p.key];
+    const ny = H - 92 + Math.sin(s.shake * 40) * s.shake * 6;
+    ctx.font = '27px ' + IN_RYE; const nw = Math.max(150, ctx.measureText(p.name).width + 46);
+    plank(sx - nw / 2, ny, nw, 44, false);
+    inText(p.name, sx, ny + 24, 27, '#ffe7a8', IN_RYE, 6);
+    const ry = ny + 46, label = game ? (game.done() ? '✔ ' : '▶ ') + game.name : 'coming soon';
+    if (game) {
+      const pulse = 1 + Math.sin(t * 4 + p.x) * 0.045;
+      ctx.save(); ctx.translate(sx, ry + 20); ctx.scale(pulse, pulse);
+      ctx.font = '26px ' + IN_RYE; const gw = ctx.measureText(label).width + 50;
+      ctx.shadowColor = 'rgba(255,210,80,0.9)'; ctx.shadowBlur = 18 + Math.sin(t * 4) * 8;
+      plank(-gw / 2, -21, gw, 42, true); ctx.shadowBlur = 0;
+      inText(label, 0, 2, 26, '#fff', IN_RYE, 6);
+      ctx.restore();
+      return { x: sx - nw / 2 - 20, y: ny - 10, w: nw + 40, h: 110 };
+    }
+    ctx.font = `italic bold ${Math.round(19 * UI)}px Georgia, serif`; const cw = ctx.measureText(label).width + 30;
+    ctx.fillStyle = '#f4e4bc'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(sx - cw / 2 - 12, ry); ctx.lineTo(sx + cw / 2 + 12, ry); ctx.lineTo(sx + cw / 2, ry + 15); ctx.lineTo(sx + cw / 2 + 12, ry + 30);
+    ctx.lineTo(sx - cw / 2 - 12, ry + 30); ctx.lineTo(sx - cw / 2, ry + 15); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5a3a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, sx, ry + 16);
+    return { x: sx - nw / 2 - 20, y: ny - 10, w: nw + 40, h: 90 };
+  }
+  function say(p, lineKey) {
+    const s = st[p.key], lines = TOWN_LINES[lineKey || p.key];
+    let line = pick(lines); if (lines.length > 1) while (line === s.say) line = pick(lines);
+    s.say = line; s.sayT = 3.2; s.gag = 0; s.shake = 0.5;
+    if (p.key === 'savage' && !lineKey) { sfx('bang'); s.holed = true; } else sfx('swish');
+    if (p.key === 'wes') for (let i = 0; i < 20; i++) parts.push({ wx: 2268, wy: 735, vx: rand(-300, 300), vy: -rand(150, 500), g: 900, life: 0, max: rand(0.4, 0.9), r: rand(2, 5), kind: 'spark' });
+  }
+  function enter(p) {
+    if (leaving) return;
+    sfx('coin'); const s = st[p.key]; s.gag = 0; s.shake = 0.5;
+    leaving = { p, k: 0, from: camX, to: clampX(p.x) };
+  }
+
+  return {
+    update(dt) {
+      t += dt; fadeIn = Math.max(0, fadeIn - dt * 1.4);
+      if (!fx && INTRO_IMG.town.complete && INTRO_IMG.town.naturalWidth) fx = introPrep();
+      if (leaving) {
+        leaving.k += dt / 0.9; camX = inLerp(leaving.from, leaving.to, inEaseIO(Math.min(1, leaving.k * 1.4)));
+        if (leaving.k >= 1) { TOWN.camX = camX; TOWN_GAMES[leaving.p.key].start(); }
+        return;
+      }
+      if (!drag) { camX += vel * dt; vel *= Math.pow(0.04, dt); if (Math.abs(vel) < 5) vel = 0; }
+      const c = clampX(camX); if (c !== camX) { camX = c; vel = 0; }
+      TOWN.camX = camX;
+      if (dragged) hintA = Math.max(0, hintA - dt * 1.5);
+      for (const p of TOWN_PEOPLE) {
+        const s = st[p.key];
+        if (s.gag >= 0) { s.gag += dt; if (s.gag > 3.4) { s.gag = -1; s.next = rand(5, 14); } }
+        else if ((s.next -= dt) <= 0) s.gag = 0;          // now and then, people do their thing on their own
+        s.sayT = Math.max(0, s.sayT - dt); s.shake = Math.max(0, s.shake - dt);
+      }
+      // tumbleweed
+      nextTumble -= dt;
+      if (!tumble && nextTumble <= 0) tumble = { x: -120, y: H - 140, rot: 0, vx: rand(260, 360), hop: 0 };
+      if (tumble) { tumble.x += tumble.vx * dt; tumble.rot += tumble.vx * dt / 60; tumble.hop += dt * 5; if (tumble.x > W + 150) { tumble = null; nextTumble = rand(9, 16); } }
+      // drifting dust
+      if (Math.random() < dt * 3) parts.push({ wx: s2w(rand(0, W)), wy: rand(860, 1010), vx: rand(20, 60), vy: -rand(5, 20), g: 0, life: 0, max: rand(2, 3.5), r: rand(30, 70), kind: 'dust' });
+      for (const q of parts) { q.life += dt; q.wx += q.vx * dt; q.wy += q.vy * dt; q.vy += q.g * dt; }
+      for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life > parts[i].max) parts.splice(i, 1);
+    },
+    draw() {
+      ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
+      inTown({ x: camX, y: IN_TH / 2, z }, 0);
+      const hits = [];
+      // people (left to right), with shadows
+      for (const p of TOWN_PEOPLE) {
+        const s = st[p.key], f = w2s(p.x, TOWN_FEET), hS = p.h * z;
+        if (f.x < -300 || f.x > W + 300) continue;
+        if (p.key === 'savage') {
+          const sway = Math.sin(t * 1.7) * 0.03 + (s.gag >= 0 ? Math.sin(s.gag * 14) * 0.15 * Math.exp(-s.gag * 3) : 0);
+          ctx.save(); ctx.translate(f.x, f.y - 360); ctx.scale(0.62, 0.62);
+          inWanted(0, 0, sway, s.holed, s.gag >= 0 && s.gag < 1 ? 1 : 0); ctx.restore();
+          hits.push({ p, box: { x: f.x - 100, y: f.y - 370, w: 200, h: 340 } });
+          continue;
+        }
+        const a = INTRO_ANIM[p.key], spec = a && (a.gag);
+        const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
+        ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();
+        if (spec && INTRO_IMG[spec[0]].complete) inFrame(spec, gagFrame(p, s), f.x, f.y, hS, { sy: (1 + bob) * sq });
+        hits.push({ p, box: { x: f.x - hS * 0.25, y: f.y - hS, w: hS * 0.5, h: hS } });
+        // a few comic touches while they do their thing
+        if (p.key === 'wes' && s.gag > 1.1 && s.gag < 1.9) inBurst(f.x + 130, f.y - hS - 20, 'CLANG!', (s.gag - 1.1) / 0.8);
+        if (p.key === 'janet' && s.gag >= 0) inBurst(f.x - 90, f.y - hS - 10, 'DING!', (s.gag - 0.3) / 1.0, '#ffe680');
+        if (p.key === 'jimmy' && s.gag >= 0) inBurst(f.x + 120, f.y - hS - 10, 'PING!', (s.gag - 1.75) / 0.9);
+        if (p.key === 'stache' && s.gag > 1.95 && s.gag < 2.6) {
+          ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
+          for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, r1 = 120 + (s.gag - 1.95) * 90, cy = f.y - hS * 0.55; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(an) * r1, cy + Math.sin(an) * r1 * 0.8); ctx.lineTo(f.x + Math.cos(an) * (r1 + 30), cy + Math.sin(an) * (r1 + 30) * 0.8); ctx.stroke(); }
+        }
+      }
+      // sparks and dust
+      for (const q of parts) {
+        const sp = w2s(q.wx, q.wy), k = q.life / q.max;
+        if (q.kind === 'spark') { ctx.fillStyle = `rgba(255,${180 + Math.random() * 60 | 0},60,${1 - k})`; ctx.beginPath(); ctx.arc(sp.x, sp.y, q.r, 0, 7); ctx.fill(); }
+        else { ctx.fillStyle = `rgba(235,195,140,${0.16 * Math.sin(k * Math.PI)})`; ctx.beginPath(); ctx.arc(sp.x, sp.y, q.r * z, 0, 7); ctx.fill(); }
+      }
+      if (tumble && fx) inTumble(fx, tumble.x, tumble.y - Math.abs(Math.sin(tumble.hop)) * 40, tumble.rot, 110);
+      // name plates on top of everything on the street
+      const plates = [];
+      for (const p of TOWN_PEOPLE) {
+        if (p.noPlate) continue;
+        const f = w2s(p.plateX || p.x, TOWN_FEET); if (f.x < -200 || f.x > W + 200) continue;
+        plates.push({ p, box: namePlate(p, f.x) });
+      }
+      // speech bubbles
+      for (const p of TOWN_PEOPLE) {
+        const s = st[p.key]; if (!s.sayT || !s.say) continue;
+        const f = w2s(p.x, TOWN_FEET), top = p.key === 'savage' ? f.y - 380 : f.y - p.h * z - 10;
+        ctx.save(); ctx.globalAlpha = Math.min(1, s.sayT * 3); bubble(s.say, clamp(f.x, 60, W - 60), Math.max(150, top), 340); ctx.restore();
+      }
+      if (fx) {
+        ctx.drawImage(fx.vig, 0, 0);
+        ctx.save(); ctx.globalAlpha = 0.05; ctx.translate(Math.random() * 160, Math.random() * 160); ctx.fillStyle = fx.grainPat; ctx.fillRect(-160, -160, W + 160, H + 160); ctx.restore();
+      }
+      // edge arrows: there's more street this way
+      for (const dir of [-1, 1]) {
+        const more = dir < 0 ? camX > minX + 5 : camX < maxX - 5; if (!more || leaving) continue;
+        const ax = dir < 0 ? 38 : W - 38, ay = H / 2 - 40, n = Math.sin(t * 4) * 6 * dir;
+        ctx.save(); ctx.translate(ax + n, ay); ctx.scale(dir, 1);
+        ctx.fillStyle = 'rgba(255,231,168,0.92)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(-16, -30); ctx.lineTo(18, 0); ctx.lineTo(-16, 30); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      if (hintA > 0) { ctx.save(); ctx.globalAlpha = hintA * (0.75 + Math.sin(t * 3) * 0.25); inText('←  swipe to stroll  →', W / 2 + 40, 175, 34, '#fff3d0', IN_RYE, 7); ctx.restore(); }
+      woodButton(bOpening, 'Opening ▶'); woodButton(bTitle, 'Title');
+      ctx.font = '14px Georgia'; ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText(VERSION, W - 10, H - 8);
+      this.hits = hits; this.plates = plates;
+      // fades
+      let black = fadeIn;
+      if (leaving) { black = Math.max(0, (leaving.k - 0.45) / 0.55); }
+      if (black > 0) { ctx.fillStyle = `rgba(26,15,8,${Math.min(1, black)})`; ctx.fillRect(0, 0, W, H); }
+      if (!fx) inText('Loading Main Street...', W / 2, H / 2, 40);
+    },
+    down(x, y) { if (leaving) return; drag = { x, last: x, lt: performance.now(), moved: 0 }; vel = 0; },
+    move(x) {
+      if (!drag) return;
+      const dx = x - drag.last, now = performance.now();
+      drag.moved += Math.abs(dx); camX = clampX(camX - dx / z);
+      const dtm = Math.max(1, now - drag.lt); vel = inLerp(vel, -dx / z / (dtm / 1000), 0.5);
+      drag.last = x; drag.lt = now;
+      if (drag.moved > 25) dragged = true;
+    },
+    up() { if (drag && performance.now() - drag.lt > 90) vel = 0; const was = drag; drag = null; this.wasDrag = was && was.moved > 25; },
+    tap(x, y) {
+      if (leaving || this.wasDrag) return;
+      if (inside(bTitle, x, y)) { sfx('swish'); go(Title()); return; }
+      if (inside(bOpening, x, y)) { go(Intro(() => go(Menu()))); return; }
+      // name plates first, then people, then their buildings
+      for (const h of (this.plates || [])) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
+      for (const h of (this.hits || []).slice().reverse()) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
+      const wx = s2w(x);
+      for (const p of TOWN_PEOPLE) if (wx >= p.b[0] && wx < p.b[1] && y > 60) {
+        if (TOWN_GAMES[p.key]) enter(p);
+        else say(p, p.key === 'savage' ? 'lot' : null);
+        return;
+      }
+    },
+  };
+}
