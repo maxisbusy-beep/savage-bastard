@@ -40,7 +40,24 @@ const TOWN_PEOPLE = [
   { key: 'stache', name: 'The Mustache',   x: 3780, h: 380, b: [3660, 4032] },
 ];
 const TOWN_FEET = 910;                 // where everyone's boots touch the street, in the painting
-const TOWN = { camX: null };           // remembers where you were on the street
+const TOWN = { camX: null, music: null };   // remembers where you were on the street
+
+// Quiet background music: the middle of the theme song (from 8s to 40s), looped.
+const TOWN_MUSIC = { from: 8, to: 40, volume: 0.32 };
+function townMusicStart() {
+  if (TOWN.music || !ac || ac.state !== 'running' || !IN_TRACK.buf) return;
+  try {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = IN_TRACK.buf; src.loop = true; src.loopStart = TOWN_MUSIC.from; src.loopEnd = TOWN_MUSIC.to;
+    g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(TOWN_MUSIC.volume, ac.currentTime + 2.5);
+    src.connect(g); g.connect(ac.destination); src.start(0, TOWN_MUSIC.from);
+    TOWN.music = { src, g };
+  } catch (e) {}
+}
+function townMusicStop() {
+  const m = TOWN.music; if (!m) return; TOWN.music = null;
+  try { m.g.gain.cancelScheduledValues(ac.currentTime); m.g.gain.setTargetAtTime(0, ac.currentTime, 0.15); setTimeout(() => { try { m.src.stop(); m.g.disconnect(); } catch (e) {} }, 1200); } catch (e) {}
+}
 
 function Town() {
   const z = H / IN_TH, halfW = W / 2 / z;
@@ -113,12 +130,14 @@ function Town() {
   function enter(p) {
     if (leaving) return;
     sfx('coin'); const s = st[p.key]; s.gag = 0; s.shake = 0.5;
+    townMusicStop();
     leaving = { p, k: 0, from: camX, to: clampX(p.x) };
   }
 
   return {
     update(dt) {
       t += dt; fadeIn = Math.max(0, fadeIn - dt * 1.4);
+      if (!leaving) { introTrackReady(); townMusicStart(); }
       if (!fx && INTRO_IMG.town.complete && INTRO_IMG.town.naturalWidth) fx = introPrep();
       if (leaving) {
         leaving.k += dt / 0.9; camX = inLerp(leaving.from, leaving.to, inEaseIO(Math.min(1, leaving.k * 1.4)));
@@ -228,8 +247,8 @@ function Town() {
     up() { if (drag && performance.now() - drag.lt > 90) vel = 0; const was = drag; drag = null; this.wasDrag = was && was.moved > 25; },
     tap(x, y) {
       if (leaving || this.wasDrag) return;
-      if (inside(bTitle, x, y)) { sfx('swish'); go(Title()); return; }
-      if (inside(bOpening, x, y)) { go(Intro(() => go(Menu()))); return; }
+      if (inside(bTitle, x, y)) { townMusicStop(); sfx('swish'); go(Title()); return; }
+      if (inside(bOpening, x, y)) { townMusicStop(); go(Intro(() => go(Menu()))); return; }
       // name plates first, then people, then their buildings
       for (const h of (this.plates || [])) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
       for (const h of (this.hits || []).slice().reverse()) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
