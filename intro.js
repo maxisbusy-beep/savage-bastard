@@ -67,6 +67,19 @@ const IN_FINALE = 44, IN_END = 68;
 
 function inCamClamp(x, z) { const hw = W / 2 / z; return { x: Math.max(hw, Math.min(IN_TW - hw, x)), y: IN_TH - H / 2 / z, z }; }
 let IN_KEYS = null;
+
+// The theme song is a recording (intro/theme.mp3) played by real sampled instruments.
+// If it can't load, the old built-in synth plays the same tune instead.
+const IN_TRACK = { raw: null, buf: null, failed: false, decoding: false };
+fetch('intro/theme.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
+function introTrackReady() {
+  if (IN_TRACK.buf || IN_TRACK.failed) return true;
+  if (ac && IN_TRACK.raw && !IN_TRACK.decoding) {
+    IN_TRACK.decoding = true;
+    try { ac.decodeAudioData(IN_TRACK.raw.slice(0), b => { IN_TRACK.buf = b; }, () => { IN_TRACK.failed = true; }); } catch (e) { IN_TRACK.failed = true; }
+  }
+  return false;
+}
 function introKeys() {
   const k = [{ t: 0, x: 99999, z: H / IN_TH }, { t: 5.4, x: 0, z: H / IN_TH }, { t: 8, x: 0, z: 0.76 }];
   for (const s of IN_STOPS) {
@@ -432,6 +445,7 @@ function inTumble(fx, x, y, rot, size) {
 function Intro(next, seek = 0) {
   if (!IN_KEYS) IN_KEYS = introKeys();
   let t = seek, started = false, t0 = 0, audio = null, evI = 0, done = false, fade = 0, prevT = seek;
+  let track = null, trackGain = null, waitTrack = 0;
   const events = introEvents();
   const parts = [];       // dust, sparks, drops, crosses
   const skipB = { x: W - 196, y: 20, w: 176, h: 58 };
@@ -439,6 +453,8 @@ function Intro(next, seek = 0) {
 
   function finish() {
     if (done) return; done = true;
+    IN_TRACK.playing = false;
+    if (trackGain) { try { trackGain.gain.setTargetAtTime(0, ac.currentTime, 0.12); setTimeout(() => { try { track.stop(); trackGain.disconnect(); } catch (e) {} }, 900); } catch (e) {} }
     if (audio) { try { audio.master.gain.setTargetAtTime(0, ac.currentTime, 0.08); setTimeout(() => { try { audio.master.disconnect(); } catch (e) {} }, 600); } catch (e) {} }
     next();
   }
@@ -619,12 +635,24 @@ function Intro(next, seek = 0) {
       if (done) return;
       if (introLoaded() < Object.keys(INTRO_IMG).length) return;          // still loading
       introPrep();
+      // give the recorded theme up to 2.5 s to get ready once sound is allowed
+      if (!started && ac && !introTrackReady() && (waitTrack += dt) < 2.5) return;
       prevT = t;
       if (!started) { started = true; audio = IntroAudio(); if (audio) t0 = ac.currentTime - t + 0.05; while (evI < events.length && events[evI].t < t) evI++; }
       if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
       if (audio && ac.state === 'running') t = ac.currentTime - t0; else { t += dt; if (audio) t0 = ac.currentTime - t; }
       if (!audio && ac) { audio = IntroAudio(); t0 = ac.currentTime - t + 0.05; while (evI < events.length && events[evI].t < t) evI++; }
-      if (audio && ac.state === 'running') {
+      introTrackReady();
+      if (audio && ac.state === 'running' && IN_TRACK.buf && !track) {
+        try {
+          track = ac.createBufferSource(); trackGain = ac.createGain(); track.buffer = IN_TRACK.buf; trackGain.gain.value = 0.9;
+          track.connect(trackGain); trackGain.connect(ac.destination);
+          const now = ac.currentTime + 0.02; track.start(now, Math.max(0, now - t0 + 0.05)); IN_TRACK.playing = true;
+        } catch (e) { track = null; }
+      }
+      if (track) {
+        // the recording carries the music and sound effects, so the synth stays quiet
+      } else if (audio && ac.state === 'running' && IN_TRACK.failed) {
         while (evI < events.length && events[evI].t < t + 0.3) {
           const e = events[evI++], when = t0 + e.t;
           if (when > ac.currentTime - 0.05) {

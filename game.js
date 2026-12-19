@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v11 sound';
+const VERSION = 'v12 theme';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
