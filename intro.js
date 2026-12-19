@@ -71,7 +71,7 @@ let IN_KEYS = null;
 // The theme song is a recording (intro/theme.mp3) played by real sampled instruments.
 // If it can't load, the old built-in synth plays the same tune instead.
 const IN_TRACK = { raw: null, buf: null, failed: false, decoding: false };
-fetch('intro/theme.mp3?v=4').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
+fetch('intro/theme.mp3?v=5').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
 function introTrackReady() {
   if (IN_TRACK.buf || IN_TRACK.failed) return true;
   if (ac && IN_TRACK.raw && !IN_TRACK.decoding) {
