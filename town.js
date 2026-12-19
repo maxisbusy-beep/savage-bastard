@@ -209,7 +209,8 @@ function Town() {
       // speech bubbles
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key]; if (!s.sayT || !s.say) continue;
-        const f = w2s(p.x, TOWN_FEET), top = p.key === 'savage' ? f.y - 380 : f.y - p.h * z - 10;
+        const f = w2s(p.x, TOWN_FEET); if (f.x < 0 || f.x > W) continue;
+        const top = p.key === 'savage' ? f.y - 380 : f.y - p.h * z - 10;
         ctx.save(); ctx.globalAlpha = Math.min(1, s.sayT * 3); bubble(s.say, clamp(f.x, 60, W - 60), Math.max(150, top), 340); ctx.restore();
       }
       if (fx) {
