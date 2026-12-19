@@ -5,3 +5,4 @@ Played with recorded instrument samples:
   whistle, strings, timpani, bells, glockenspiel, woodblock.
 - Percussion: FluidR3_GM taiko drum, agogo, woodblock, timpani.
 - Harmonica: Musyng Kite soundfont (CC BY-SA 3.0), same gleitz conversion.
+Babble voice samples (voice/aah.mp3, voice/ooh.mp3): Choir Aahs and Voice Oohs from the FluidR3_GM soundfont (Frank Wen, MIT licence), via gleitz/midi-js-soundfonts.

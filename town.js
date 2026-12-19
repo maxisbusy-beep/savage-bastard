@@ -19,6 +19,33 @@ const TOWN_LINES = {
   savage: ["Nobody's seen him in years...", "Reward: ? ? ?", "BANG! ...a shot from nowhere."],
   lot:    ["This lot's reserved for family. Max is workin' on it.", "Lot for sale. Ask Max."],
 };
+// Each person's catchphrase: said on the first tap, then now and then.
+const TOWN_CATCH = {
+  jimmy:  "Not on my watch, partner.",
+  nancy:  "Because I said so, that's why!",
+  angel:  "Walk it off, cowboy.",
+  jerry:  "Hey loser!",
+  janet:  "Eat your roast beef!",
+  wes:    "Just driftin' through... permanently.",
+  german: "...",
+  dusty:  "Nothin' to see here, citizen.",
+  stache: "Bristle up, buttercup!",
+  savage: "Hasn't been seen in years...",
+};
+// Cartoon babble voices. snd: 'aah' or 'ooh' (real sung voice samples), pitch: 1 = normal, lower = deeper,
+// speed: syllables per second, wobble: how much the pitch jumps around, gruff: muffled/gravelly.
+const TOWN_VOICES = {
+  jimmy:  { snd: 'aah', pitch: 0.62, speed: 6.5, wobble: 0.10, gruff: 1 },
+  nancy:  { snd: 'aah', pitch: 1.05, speed: 8.5, wobble: 0.08 },
+  angel:  { snd: 'ooh', pitch: 1.15, speed: 7.5, wobble: 0.14 },
+  jerry:  { snd: 'aah', pitch: 1.55, speed: 12,  wobble: 0.28 },
+  janet:  { snd: 'ooh', pitch: 1.35, speed: 9,   wobble: 0.22 },
+  wes:    { snd: 'aah', pitch: 0.55, speed: 5,   wobble: 0.06, gruff: 1 },
+  german: { snd: 'ooh', pitch: 0.7,  speed: 3,   wobble: 0.05, max: 1 },
+  dusty:  { snd: 'aah', pitch: 0.75, speed: 7,   wobble: 0.02 },
+  stache: { snd: 'aah', pitch: 0.42, speed: 10,  wobble: 0.18, gruff: 1 },
+};
+
 // Which games are open, and who opens them. The rest say "coming soon".
 const TOWN_GAMES = {
   jimmy: { name: 'Lake Day', start: () => go(Lake()), done: () => save.lakeDone },
@@ -53,6 +80,45 @@ function townMusicStart() {
     src.connect(g); g.connect(ac.destination); src.start(0, TOWN_MUSIC.from);
     TOWN.music = { src, g };
   } catch (e) {}
+}
+const TOWN_VOX = { raw: {}, buf: {} };
+for (const n of ['aah', 'ooh']) fetch('voice/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) TOWN_VOX.raw[n] = b; }).catch(() => {});
+function townVoxReady() {
+  if (!ac) return;
+  for (const n in TOWN_VOX.raw) if (!TOWN_VOX.buf[n] && !TOWN_VOX.raw[n].busy) {
+    TOWN_VOX.raw[n].busy = true;
+    try { ac.decodeAudioData(TOWN_VOX.raw[n].slice(0), b => { TOWN_VOX.buf[n] = b; }, () => {}); } catch (e) {}
+  }
+}
+// babble a line: one sung syllable per word chunk, in that person's voice
+function townBabble(key, text) {
+  const v = TOWN_VOICES[key]; if (!v || !ac || ac.state !== 'running') return;
+  const other = v.snd === 'aah' ? 'ooh' : 'aah', main = TOWN_VOX.buf[v.snd]; if (!main) return;
+  const words = text.replace(/[^A-Za-z' ]/g, ' ').split(/\s+/).filter(Boolean);
+  let n = Math.max(1, Math.min(16, Math.round(words.reduce((a, w) => a + Math.max(1, w.length / 3.2), 0))));
+  if (v.max) n = Math.min(n, v.max);
+  const ask = /\?\s*$/.test(text), shout = /!\s*$/.test(text);
+  const out = ac.createGain(); out.gain.value = v.gruff ? 5 : 3.2;
+  let dest = out;
+  if (v.gruff) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; out.connect(f); f.connect(ac.destination); }
+  else out.connect(ac.destination);
+  let t = ac.currentTime + 0.03;
+  for (let i = 0; i < n; i++) {
+    const len = (0.75 + Math.random() * 0.5) / v.speed, last = i === n - 1;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = (Math.random() < 0.3 && TOWN_VOX.buf[other]) || main;
+    let rate = v.pitch * (1 + (Math.random() * 2 - 1) * v.wobble) * (1 - i / n * 0.08);
+    if (last && ask) rate *= 1.25; if (last && shout) rate *= 1.12;
+    src.playbackRate.setValueAtTime(rate, t);
+    if (v.gruff) src.detune.setValueAtTime(-40, t);
+    const dur = last ? len * 1.6 : len * 0.85;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(shout ? 1 : 0.8, t + 0.015); g.gain.setValueAtTime(shout ? 1 : 0.8, t + dur * 0.6); g.gain.linearRampToValueAtTime(0, t + dur);
+    src.connect(g); g.connect(dest); src.start(t, 0.06, dur + 0.05);
+    t += len + (words.length > 3 && i % 3 === 2 ? 0.05 : 0);
+  }
+  setTimeout(() => { try { out.disconnect(); } catch (e) {} }, (t - ac.currentTime + 1) * 1000);
+  const m = TOWN.music;   // turn the music down while someone talks
+  if (m) { try { m.g.gain.cancelScheduledValues(ac.currentTime); m.g.gain.setTargetAtTime(TOWN_MUSIC.volume * 0.4, ac.currentTime, 0.05); m.g.gain.setTargetAtTime(TOWN_MUSIC.volume, t + 0.2, 0.4); } catch (e) {} }
 }
 function townMusicStop() {
   const m = TOWN.music; if (!m) return; TOWN.music = null;
@@ -123,6 +189,9 @@ function Town() {
   function say(p, lineKey) {
     const s = st[p.key], lines = TOWN_LINES[lineKey || p.key];
     let line = pick(lines); if (lines.length > 1) while (line === s.say) line = pick(lines);
+    if (!lineKey && TOWN_CATCH[p.key] && (!s.taps || Math.random() < 0.34)) line = TOWN_CATCH[p.key];
+    s.taps = (s.taps || 0) + 1;
+    if (!lineKey) townBabble(p.key, line);
     s.say = line; s.sayT = 3.2; s.gag = 0; s.shake = 0.5;
     if (p.key === 'savage' && !lineKey) { sfx('bang'); s.holed = true; } else sfx('swish');
     if (p.key === 'wes') for (let i = 0; i < 20; i++) parts.push({ wx: 2268, wy: 735, vx: rand(-300, 300), vy: -rand(150, 500), g: 900, life: 0, max: rand(0.4, 0.9), r: rand(2, 5), kind: 'spark' });
@@ -130,6 +199,7 @@ function Town() {
   function enter(p) {
     if (leaving) return;
     sfx('coin'); const s = st[p.key]; s.gag = 0; s.shake = 0.5;
+    s.say = TOWN_CATCH[p.key]; s.sayT = 1.2; townBabble(p.key, s.say);
     townMusicStop();
     leaving = { p, k: 0, from: camX, to: clampX(p.x) };
   }
@@ -137,7 +207,7 @@ function Town() {
   return {
     update(dt) {
       t += dt; fadeIn = Math.max(0, fadeIn - dt * 1.4);
-      if (!leaving) { introTrackReady(); townMusicStart(); }
+      if (!leaving) { introTrackReady(); townMusicStart(); townVoxReady(); }
       if (!fx && INTRO_IMG.town.complete && INTRO_IMG.town.naturalWidth) fx = introPrep();
       if (leaving) {
         leaving.k += dt / 0.9; camX = inLerp(leaving.from, leaving.to, inEaseIO(Math.min(1, leaving.k * 1.4)));
