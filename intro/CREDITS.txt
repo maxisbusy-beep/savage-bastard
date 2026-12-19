@@ -2,5 +2,6 @@ Intro theme (intro/theme.mp3): original tune written for this game.
 Played with recorded instrument samples:
 - FluidR3_GM soundfont by Frank Wen (CC BY 3.0), as converted in
   gleitz/midi-js-soundfonts (MIT): guitar, trumpet, choir, brass, bass,
-  whistle, harmonica, strings, timpani, bells, glockenspiel, woodblock.
-- Acoustic drum kit samples from Tonejs/audio (from cwilso/web-audio-samples).
+  whistle, strings, timpani, bells, glockenspiel, woodblock.
+- Percussion: FluidR3_GM taiko drum, agogo, woodblock, timpani.
+- Harmonica: Musyng Kite soundfont (CC BY-SA 3.0), same gleitz conversion.
