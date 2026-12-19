@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v7 soap';
+const VERSION = 'v8 opening';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -376,7 +376,7 @@ function Title() {
     },
     tap() {
       try { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); } catch (e) {}
-      go(Menu());
+      go(Intro(() => go(Menu())));
     },
   };
 }
@@ -385,7 +385,7 @@ function Title() {
 function Menu() {
   let t = 0;
   const bLake = { x: 140, y: 250, w: 460, h: 150 }, bCloset = { x: 680, y: 250, w: 460, h: 150 };
-  const bTitle = { x: 30, y: 30, w: 150, h: 60 };
+  const bTitle = { x: 30, y: 30, w: 150, h: 60 }, bIntro = { x: 200, y: 30, w: 250, h: 60 };
   return {
     update(dt) { t += dt; },
     draw() {
@@ -397,6 +397,7 @@ function Menu() {
       button(bLake, 'Lake Day', save.lakeDone ? '✔ done · the tutorial' : 'the tutorial');
       button(bCloset, "Jerry Mark's Closet", save.closetDone ? '✔ mouth washed' : 'soap his mouth');
       button(bTitle, 'Title');
+      button(bIntro, 'Opening ▶');
       drawMustache(W / 2, 650, 1.5, { t, fuzz: !save.lakeDone });
       waxBadge(W - 200, 60); bigText('× ' + save.wax, W - 120, 62, 40);
     },
@@ -404,6 +405,7 @@ function Menu() {
       if (inside(bLake, x, y)) go(Lake());
       else if (inside(bCloset, x, y)) go(ClosetIntro());
       else if (inside(bTitle, x, y)) go(Title());
+      else if (inside(bIntro, x, y)) go(Intro(() => go(Menu())));
     },
   };
 }
@@ -703,7 +705,8 @@ function SoapToss() {
 }
 
 // ---------- main loop ----------
-const jump = { menu: Menu, lakeintro: Lake, lake: LakeRun, closet: ClosetIntro, soap: SoapToss }[new URLSearchParams(location.search).get('scene')];
+const qs = new URLSearchParams(location.search);
+const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, closet: ClosetIntro, soap: SoapToss }[qs.get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
