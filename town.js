@@ -27,7 +27,7 @@ const TOWN_CATCH = {
   jerry:  "Hey loser!",
   janet:  "Eat your roast beef!",
   wes:    "Just driftin' through... permanently.",
-  german: "...",
+  german: "¿Qué?",
   dusty:  "Nothin' to see here, citizen.",
   stache: "Bristle up, buttercup!",
   savage: "Hasn't been seen in years...",
