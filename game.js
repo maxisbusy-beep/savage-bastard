@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v16 main street';
+const VERSION = 'v17 voices';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
