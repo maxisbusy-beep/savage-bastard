@@ -196,6 +196,29 @@ function hbSlingBack(x, y) {
   ctx.fillStyle = '#4a2c12'; ctx.fillRect(x - 8, y + 90, 16, 18);
 }
 
+// ---------- music: an original cumbia loop (accordion, guacharaca, hand drums) ----------
+const HB_MUSIC = { file: 'music/cumbia.mp3?v=5', volume: 0.3, buf: null, loading: false, src: null, gain: null };
+function hbMusicStart() {
+  if (HB_MUSIC.src || !ac || ac.state !== 'running') { if (!HB_MUSIC.buf && !HB_MUSIC.loading && ac) hbMusicLoad(); return; }
+  if (!HB_MUSIC.buf) { hbMusicLoad(); return; }
+  try {
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = HB_MUSIC.buf; src.loop = true;
+    g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(HB_MUSIC.volume, ac.currentTime + 1.5);
+    src.connect(g); g.connect(ac.destination); src.start();
+    HB_MUSIC.src = src; HB_MUSIC.gain = g;
+  } catch (e) {}
+}
+function hbMusicLoad() {
+  HB_MUSIC.loading = true;
+  fetch(HB_MUSIC.file).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { HB_MUSIC.buf = buf; }).catch(() => {});
+}
+function hbMusicStop() {
+  const { src, gain } = HB_MUSIC; if (!src) return; HB_MUSIC.src = null;
+  try { gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setValueAtTime(gain.gain.value, ac.currentTime); gain.gain.linearRampToValueAtTime(0, ac.currentTime + 0.8); src.stop(ac.currentTime + 0.9); } catch (e) {}
+}
+function hbToTown() { hbMusicStop(); go(Menu()); }
+
 // ---------- the game ----------
 function HappyBirds(levelIdx) {
   const M = Matter, endless = levelIdx >= HB_LEVELS.length;
@@ -338,6 +361,7 @@ function HappyBirds(levelIdx) {
 
   return {
     update(dt) {
+      hbMusicStart();
       t += dt; grace -= dt; stateT -= dt;
       acc += Math.min(dt, 0.05); let n = 0;
       while (acc >= 1 / 60 && n < 4) { M.Engine.update(engine, 1000 / 60); acc -= 1 / 60; n++; }
@@ -427,7 +451,7 @@ function HappyBirds(levelIdx) {
           endButtons = [
             { b: { x: W / 2 - 390, y: 450, w: 240, h: 90 }, label: 'Replay', act: () => go(HappyBirds(levelIdx)) },
             { b: { x: W / 2 - 120, y: 450, w: 240, h: 90 }, label: endless || last ? 'Keep slinging' : 'Next level', sub: endless || last ? 'a new fort' : '', act: () => go(HappyBirds(endless || last ? HB_LEVELS.length : levelIdx + 1)) },
-            { b: { x: W / 2 + 150, y: 450, w: 240, h: 90 }, label: 'Back to town', act: () => go(Menu()) },
+            { b: { x: W / 2 + 150, y: 450, w: 240, h: 90 }, label: 'Back to town', act: hbToTown },
           ];
         } else {
           bigText('The Hog Gang holds the fort!', W / 2, 200, 60);
@@ -435,7 +459,7 @@ function HappyBirds(levelIdx) {
           endButtons = [
             { b: { x: W / 2 - 390, y: 420, w: 240, h: 90 }, label: 'Try again', act: () => go(HappyBirds(levelIdx)) },
             { b: { x: W / 2 - 120, y: 420, w: 240, h: 90 }, label: 'Levels', act: () => go(HappyBirdsMenu()) },
-            { b: { x: W / 2 + 150, y: 420, w: 240, h: 90 }, label: 'Back to town', act: () => go(Menu()) },
+            { b: { x: W / 2 + 150, y: 420, w: 240, h: 90 }, label: 'Back to town', act: hbToTown },
           ];
         }
         for (const e of endButtons) button(e.b, e.label, e.sub);
@@ -501,7 +525,7 @@ function HappyBirdsMenu() {
   let t = 0; const sv = HappyBirdsSave(); const boxes = [];
   const bBack = { x: 24, y: 610, w: 260, h: 84 };
   return {
-    update(dt) { t += dt; },
+    update(dt) { t += dt; hbMusicStart(); },
     draw() {
       hbBackdrop(t);
       ctx.fillStyle = 'rgba(26,15,8,0.25)'; ctx.fillRect(0, 0, W, H);
@@ -529,7 +553,7 @@ function HappyBirdsMenu() {
       button(bBack, 'Back to town');
     },
     tap(x, y) {
-      if (inside(bBack, x, y)) { sfx('swish'); go(Menu()); return; }
+      if (inside(bBack, x, y)) { sfx('swish'); hbToTown(); return; }
       for (const k of boxes) if (inside(k.b, x, y)) { if (k.open) { sfx('coin'); go(HappyBirds(k.i)); } else sfx('block'); return; }
     },
   };
