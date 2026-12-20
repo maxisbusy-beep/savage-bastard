@@ -56,7 +56,8 @@ function inFrame(spec, i, x, feetY, h, o = {}) {
   const [name, n, ax, pf] = spec, img = INTRO_IMG[name];
   const cw = img.naturalWidth / n, ch = img.naturalHeight, dh = h / pf, dw = dh * cw / ch;
   ctx.save(); ctx.translate(x, feetY); if (o.rot) ctx.rotate(o.rot); ctx.scale(o.sx || 1, o.sy || 1);
-  ctx.drawImage(img, (i % n) * cw, 0, cw, ch, -dw * ax, -dh, dw, dh); ctx.restore();
+  const c0 = o.from || 0;   // o.from = only draw the cell from this share of its height down
+  ctx.drawImage(img, (i % n) * cw, c0 * ch, cw, ch * (1 - c0), -dw * ax, -dh * (1 - c0), dw, dh * (1 - c0)); ctx.restore();
 }
 
 // ---------- the shot list ----------
@@ -86,6 +87,10 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 const FP_ANIM = {
   jerry: { work: ['jerry_work', 4, 0.549, 0.995], greet: ['jerry_greet', 4, 0.512, 0.992] },
   wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
+  // Germán sculpts a clay bird (8 frames, once through), then lifts it and waves with it, a beat after Wes
+  german: { work: ['german_work', 8, 0.497, 0.974], greet: ['german_greet', 4, 0.488, 0.996], rate: 3.5, once: true, look: 2.0, waveEnd: 3.9, g0: 1, cover: [7, 0.545] },
+  // Janet carves roast beef; her table stays in front of her while she waves the carving fork
+  janet: { work: ['janet_work', 4, 0.498, 0.999], greet: ['janet_greet', 4, 0.576, 0.997], rate: 4, cover: [3, 0.505] },
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
@@ -708,23 +713,28 @@ function Intro(next, seek = 0) {
     // shadow
     ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.beginPath(); ctx.ellipse(x, feet + 2, h * 0.2, h * 0.025, 0, 0, 7); ctx.fill();
     if (A) {
-      const look = 1.0, waveEnd = 3.2;
-      if (flex && A.flex && lt > flex[0] && lt < flex[1]) inFrameBlend(A.flex, Math.min(A.flex[1] - 1, (lt - flex[0]) * 4), x, feet, h, { sy: breathe });
-      else if (lt < look || lt > waveEnd + 0.35) inFrameBlend(A.work, lt * 5, x, feet, h, { sy: breathe });
-      else if (lt < look + 0.35) inFrameBlend(A.greet, (lt - look) / 0.35, x, feet, h, { sy: breathe });
-      else if (lt < waveEnd) inFrameBlend(A.greet, 2 + (0.5 - 0.5 * Math.cos((lt - look - 0.35) * Math.PI * 3)), x, feet, h, { sy: breathe });
-      else inFrameBlend(A.greet, 1 - (lt - waveEnd) / 0.35, x, feet, h, { sy: breathe });
+      const look = A.look || 1.0, waveEnd = A.waveEnd || 3.2, g0 = A.g0 || 0, o = { sy: breathe };
+      const wf = lt * (A.rate || 5), work = A.once ? Math.min(wf, A.work[1] - 1) : wf;
+      const greeting = !(flex && A.flex && lt > flex[0] && lt < flex[1]) && lt >= look && lt <= waveEnd + 0.35;
+      if (flex && A.flex && lt > flex[0] && lt < flex[1]) inFrameBlend(A.flex, Math.min(A.flex[1] - 1, (lt - flex[0]) * 4), x, feet, h, o);
+      else if (!greeting) inFrameBlend(A.work, work, x, feet, h, o);
+      else if (lt < look + 0.35) inFrameBlend(A.greet, g0 + (1 - g0) * (lt - look) / 0.35, x, feet, h, o);
+      else if (lt < waveEnd) inFrameBlend(A.greet, 2 + (0.5 - 0.5 * Math.cos((lt - look - 0.35) * Math.PI * 3)), x, feet, h, o);
+      else inFrameBlend(A.greet, 1 - (1 - g0) * (lt - waveEnd) / 0.35, x, feet, h, o);
+      // the work table stays in front of them while they wave
+      if (greeting && A.cover) inFrame(A.work, A.cover[0], x, feet, h, { sy: breathe, from: A.cover[1] });
     } else if (an && an.seq && p.key !== 'jerry') {
       inFrame(an.gag, inSeq(an, lt), x, feet, h, { sy: breathe });
     } else if (an && an.walk) {
       inFrame(an.walk, 0, x, feet, h, { sy: breathe, rot: Math.sin(t * 1.6) * 0.01 });
     }
     if (A && A.prop) {   // the anvil stays put while he stops to wave
-      const look = 1.0, back = 3.55;
+      const look = A.look || 1.0, back = (A.waveEnd || 3.2) + 0.35;
       if (lt >= look && lt <= back) { const im = INTRO_IMG[A.prop[0]]; const pw = h * A.prop[1]; ctx.drawImage(im, x - pw / 2, feet - pw * im.naturalHeight / im.naturalWidth, pw, pw * im.naturalHeight / im.naturalWidth); }
     }
     // a little "!" when they notice you
-    if (lt > 0.95 && lt < 1.6) { const k = (lt - 0.95) / 0.65; ctx.globalAlpha = Math.min(1, (1 - k) * 3); inText('!', x + h * 0.16, feet - h * 1.02 - k * 18, Math.round(h * 0.16), '#fff3d0'); ctx.globalAlpha = 1; }
+    const nl = (A && A.look || 1.0) - 0.05;
+    if (lt > nl && lt < nl + 0.65) { const k = (lt - nl) / 0.65; ctx.globalAlpha = Math.min(1, (1 - k) * 3); inText('!', x + h * 0.16, feet - h * 1.02 - k * 18, Math.round(h * 0.16), '#fff3d0'); ctx.globalAlpha = 1; }
     return { x, top: feet - h, h };
   }
   function fpShop(L, ox, lt) {
