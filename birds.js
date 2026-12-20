@@ -9,7 +9,7 @@ const HB_LINES = {
   hogStart: ["Nobody builds forts better than me.", "This fort is tremendous. Everybody says so.", "Fake birds!",
              "We're gonna build a wall. A wooden one.", "I have the best mud. The best.", "Nobody's ever seen a fort like this."],
   hogHit:   ["Sad!", "Wrong!", "Unfair!", "Rigged!", "Huge mistake!", "Not nice!"],
-  hogTap:   ["Tremendous!", "Believe me.", "Nobody knows forts like me. Nobody.", "This is the best fort. Many people are saying it.",
+  hogTap:   ["Quiet, piggy!", "Quiet, piggy!", "Tremendous!", "Believe me.", "Nobody knows forts like me. Nobody.", "This is the best fort. Many people are saying it.",
              "Fake news!", "Very unfair!", "We're gonna win so much!", "Huge!", "I know birds. I have the best birds.",
              "Total disaster!", "Sad!", "You're fired!", "Wrong!", "Make Allen Gulch great again!"],
   germanMiss: ["¿Qué?", "¿Qué?", "Hmm."],
@@ -88,7 +88,7 @@ function hbBird(kind, x, y, r, rot = 0, o = {}) {
   ctx.restore();
 }
 
-// A hog of the Hog Gang: cowboy hat, golden swoop of hair, orange tan, long red tie.
+// A hog of the Hog Gang: orange face, swirly yellow hair, long red tie (no hat).
 function hbHog(x, y, r, rot = 0, o = {}) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   const s = r / 26; ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
@@ -116,11 +116,6 @@ function hbHog(x, y, r, rot = 0, o = {}) {
   ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 3.5, 7, 1.8, 2.8, 0, 0, 7); ctx.fill(); }
   // little pursed mouth
   ctx.fillStyle = '#7a2a1a'; ctx.beginPath(); ctx.ellipse(0, 18, o.talk ? 4 : 3, o.talk ? 4 : 2.2, 0, 0, 7); ctx.fill();
-  // cowboy hat
-  ctx.fillStyle = o.boss ? '#f4f0e6' : '#6b4423';
-  ctx.beginPath(); ctx.ellipse(0, -22, 30, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-15, -23); ctx.quadraticCurveTo(-16, -42, -6, -40); ctx.quadraticCurveTo(0, -36, 6, -40); ctx.quadraticCurveTo(16, -42, 15, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = o.boss ? '#c8202a' : '#3a2412'; ctx.fillRect(-14, -28, 28, 4);
   // the famous swirly yellow hair: side tufts, a big swoop over the forehead and a curl at the front
   ctx.fillStyle = '#ffd62e'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
   for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 22, -20); ctx.quadraticCurveTo(sx * 34, -14, sx * 28, -2); ctx.quadraticCurveTo(sx * 26, -10, sx * 20, -10); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -134,7 +129,7 @@ function hbHog(x, y, r, rot = 0, o = {}) {
   ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath();
   for (let a = 0; a < 9; a += 0.3) ctx.lineTo(26 + Math.cos(a) * (6 - a * 0.6), -12 + Math.sin(a) * (6 - a * 0.6));
   ctx.stroke(); ctx.strokeStyle = INK;
-  if (o.boss) { ctx.fillStyle = '#f5c542'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3 : 7; ctx.lineTo(Math.cos(a) * rr, -32 + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (o.boss) { ctx.fillStyle = '#f5c542'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3 : 7; ctx.lineTo(Math.cos(a) * rr, 27 + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
   // hurt: a bandage
   if (o.hurt) { ctx.fillStyle = '#f4ead2'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.save(); ctx.translate(14, 6); ctx.rotate(0.6); ctx.fillRect(-8, -3, 16, 6); ctx.strokeRect(-8, -3, 16, 6); ctx.restore(); }
   ctx.restore();
