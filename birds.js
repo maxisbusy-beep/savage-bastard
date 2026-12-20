@@ -41,7 +41,26 @@ if (typeof TOWN_VOICES !== 'undefined') {
 }
 
 // ---------- art (stand-ins until Max's art arrives) ----------
-const HB_GERMAN = ['german_greet', 16, 0.499, 0.953];   // his sheet from the intro: holding a clay bird, then waving it
+const HB_GERMAN = ['german_greet', 16, 0.499, 0.953];   // his sheet from the intro: holding a clay bird, then waving it (menu)
+// Max's slingshot sheet: 30 frames, 400 x 444 each, boots centred at (170, 436)
+const HB_SLING = { img: new Image(), n: 30, cw: 400, ch: 444, fx: 170, fy: 436, h: 340 / 414 };
+HB_SLING.img.src = 'birds/german_sling.webp?v=1';
+// what he does, as [frames, frames per second, loop?]
+const HB_ANIM = {
+  load:    [[1, 2, 3, 4, 5, 6, 7, 8, 9], 9, false],   // pulls a clay bird from his poncho, loads it, draws back
+  aim:     [[10, 11, 12, 13, 12, 11], 3, true],
+  release: [[14, 15, 16, 17], 9, false],
+  watch:   [[18], 1, true],                            // hand over his eyes, watching the bird fly
+  miss:    [[25, 26, 27, 28, 27, 28], 5, false],       // ¿Qué?
+  idle:    [[19, 20, 21, 24, 29, 24], 1.5, true],
+  win:     [[26, 27], 3, true],
+};
+function hbGerman(anim, at, x, feetY) {
+  const S = HB_SLING; if (!S.img.complete || !S.img.naturalWidth) return;
+  const [fr, fps, loop] = HB_ANIM[typeof anim === 'number' ? 'watch' : anim]; let i = Math.floor(at * fps); i = loop ? i % fr.length : Math.min(fr.length - 1, i);
+  const f = typeof anim === 'number' ? anim : fr[i], k = S.h;
+  ctx.drawImage(S.img, f * S.cw, 0, S.cw, S.ch, x - S.fx * k, feetY - S.fy * k, S.cw * k, S.ch * k);
+}
 
 function HappyBirdsSave() {
   if (!save.birds) save.birds = { stars: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0] };
@@ -225,11 +244,12 @@ function HappyBirds(levelIdx) {
   const lvl = endless ? hbRandomLevel() : HB_LEVELS[levelIdx];
   const engine = M.Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8 });
   engine.gravity.y = 1;
-  const world = engine.world, G = 650, ANCHOR = { x: 250, y: 482 }, MAXPULL = 135, LAUNCH_K = 0.145, GRAV = 0.001 * (1000 / 60) * (1000 / 60);
+  const world = engine.world, G = 650, GX = 150, K_ = HB_SLING.h, ANCHOR = { x: GX + (283 - 170) * K_, y: G + 4 - (436 - 78) * K_ }, REST = { x: (205 - 283) * K_, y: (98 - 78) * K_ }, MAXPULL = 135, LAUNCH_K = 0.145, GRAV = 0.001 * (1000 / 60) * (1000 / 60);
   M.Composite.add(world, M.Bodies.rectangle(640, G + 60, 4000, 120, { isStatic: true, friction: 0.9, label: 'ground' }));
   const blocks = [], hogs = [], fx = [], pops = [], dizzy = [];
   let t = 0, acc = 0, score = 0, grace = 1.6, queue = lvl.birds.slice(), bird = null, loaded = null, pull = null;
-  let state = 'play', stateT = 0, flightT = 0, still = 0, dashed = false, didDamage = false, hogSay = null, germanSay = null, endT = 0, won = false, waveT = -1;
+  let state = 'play', stateT = 0, flightT = 0, still = 0, dashed = false, didDamage = false, hogSay = null, germanSay = null, endT = 0, won = false, waveT = -1, gAnim = 'load', gT = 0;
+  const gSet = a => { if (gAnim !== a) { gAnim = a; gT = 0; } };
   const totalBirds = queue.length;
 
   // builder for the pieces
@@ -313,7 +333,7 @@ function HappyBirds(levelIdx) {
   });
 
   function loadNext() {
-    loaded = queue.length ? queue.shift() : null; pull = null; dashed = false; didDamage = false;
+    loaded = queue.length ? queue.shift() : null; pull = null; dashed = false; didDamage = false; if (loaded) gSet('load');
     if (loaded && HB_BIRDS[loaded].tip && !HappyBirds.tipped[loaded]) { HappyBirds.tipped[loaded] = true; pops.push({ x: W / 2, y: 110, txt: HB_BIRDS[loaded].tip, t: 3.2, s: 34, fixed: true }); }
   }
   loadNext();
@@ -324,13 +344,14 @@ function HappyBirds(levelIdx) {
     const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }, d = HB_BIRDS[loaded];
     bird = M.Bodies.circle(ANCHOR.x + pull.x, ANCHOR.y + pull.y, d.r, { density: d.density, friction: 0.6, restitution: 0.35, frictionAir: 0 });
     bird.hbBird = loaded; M.Composite.add(world, bird); M.Body.setVelocity(bird, v);
-    loaded = null; pull = null; flightT = 0; still = 0; sfx('swish');
+    loaded = null; pull = null; flightT = 0; still = 0; sfx('swish'); gSet('release');
   }
   function finishBird() {
     if (!bird) return;
     for (let i = 0; i < 8; i++) fx.push({ x: bird.position.x, y: bird.position.y, vx: rand(-3, 3), vy: rand(-4, 0), r: rand(3, 7), t: 0, max: 0.8, kind: 'chip', col: '#e88b3a', rot: 0 });
     M.Composite.remove(world, bird); bird = null;
-    if (!didDamage && hogs.some(h => !h.hb.dead)) { germanSay = { txt: pick(HB_LINES.germanMiss), t: 1.6 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt); }
+    gSet('idle');
+    if (!didDamage && hogs.some(h => !h.hb.dead)) { gSet('miss'); germanSay = { txt: pick(HB_LINES.germanMiss), t: 1.6 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt); }
     stateT = 0.7; state = 'reload';
   }
   function hogsLeft() { return hogs.filter(h => !h.hb.dead).length; }
@@ -352,11 +373,11 @@ function HappyBirds(levelIdx) {
     if (state === 'over') return;
     state = 'over'; endT = 0; won = win;
     if (win) {
-      sfx('win'); const bonus = (queue.length + (loaded ? 1 : 0)) * 10000; score += bonus; waveT = 0;
+      sfx('win'); const bonus = (queue.length + (loaded ? 1 : 0)) * 10000; score += bonus; waveT = 0; gSet('win');
       germanSay = { txt: pick(HB_LINES.germanWin), t: 2.5 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt);
       if (!endless) { const sv = HappyBirdsSave(); sv.stars[levelIdx] = Math.max(sv.stars[levelIdx] || 0, stars()); sv.best[levelIdx] = Math.max(sv.best[levelIdx] || 0, score); if (levelIdx === HB_LEVELS.length - 1) save.birdsDone = true; persist(); }
       else { const sv = HappyBirdsSave(); sv.endless = (sv.endless || 0) + 1; persist(); }
-    } else sfx('hit');
+    } else { sfx('hit'); gSet('miss'); }
   }
 
   return {
@@ -387,23 +408,20 @@ function HappyBirds(levelIdx) {
       if (hogSay) { hogSay.t -= dt; if (hogSay.t <= 0) hogSay = null; }
       if (germanSay) { germanSay.t -= dt; if (germanSay.t <= 0) germanSay = null; }
       if (waveT >= 0) waveT += dt;
+      gT += dt;
+      if (gAnim === 'load' && gT > HB_ANIM.load[0].length / HB_ANIM.load[1]) gSet('aim');
+      if (gAnim === 'release' && gT > 0.5) gSet('watch');
+      if (gAnim === 'miss' && gT > 1.3 && state !== 'over') gSet(loaded ? 'aim' : 'idle');
     },
     draw() {
       hbBackdrop(t);
-      // Germán at the slingshot
-      const gx = 128;
-      if (INTRO_IMG.german_greet && INTRO_IMG.german_greet.complete && INTRO_IMG.german_greet.naturalWidth) {
-        const f = waveT >= 0 ? 5 + Math.floor(waveT * 6) % 11 : 0;
-        ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(gx, G + 2, 60, 9, 0, 0, 7); ctx.fill();
-        inFrame(HB_GERMAN, f, gx, G + 6, 330);
-      }
-      // birds waiting their turn, lined up at his boots
-      queue.forEach((k, i) => hbBird(k, 40 + i * 46 - (i > 3 ? 0 : 0), G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75));
-      hbSlingBack(ANCHOR.x, ANCHOR.y - 6);
-      const bx = loaded ? ANCHOR.x + (pull ? pull.x : 0) : 0, by = loaded ? ANCHOR.y + (pull ? pull.y : 0) : 0;
-      // back band
-      ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-      if (loaded) { ctx.beginPath(); ctx.moveTo(ANCHOR.x + 22, ANCHOR.y - 4); ctx.lineTo(bx + 12, by); ctx.stroke(); }
+      // Germán with his slingshot
+      ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(GX, G + 2, 70, 10, 0, 0, 7); ctx.fill();
+      const ready = loaded && (gAnim === 'aim' || pull);
+      hbGerman(pull ? 12 : gAnim, gT, GX, G + 4);
+      // birds waiting their turn, lined up on the ground beside him
+      queue.forEach((k, i) => hbBird(k, 300 + i * 44, G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75));
+      const pv = pull || REST, bx = ANCHOR.x + pv.x, by = ANCHOR.y + pv.y;
       // blocks and hogs
       for (const b of blocks) if (!b.hb.dead) hbBlock(b);
       for (const h of hogs) if (!h.hb.dead) hbHog(h.position.x, h.position.y, h.hb.r, h.angle, { boss: h.hb.boss, hurt: h.hb.hp < h.hb.max * 0.6, talk: hogSay && hogSay.hog === h && Math.sin(t * 18) > 0 });
@@ -417,12 +435,14 @@ function HappyBirds(levelIdx) {
       // the bird in flight
       if (bird) hbBird(bird.hbBird, bird.position.x, bird.position.y, HB_BIRDS[bird.hbBird].r, bird.angle * 0.3 + Math.atan2(bird.velocity.y, Math.max(0.5, bird.velocity.x)) * 0.6);
       // the bird on the sling + front band
-      if (loaded) {
+      if (ready) {
         if (pull) aimDots();
-        const ang = pull ? Math.atan2(-pull.y, -pull.x) : 0;
-        hbBird(loaded, bx, by, HB_BIRDS[loaded].r, ang * 0.8);
-        ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(ANCHOR.x - 22, ANCHOR.y - 4); ctx.lineTo(bx - 10, by); ctx.stroke();
-        ctx.fillStyle = '#5a3418'; ctx.beginPath(); ctx.ellipse(bx - 6, by, 10, 14, ang, 0, 7); ctx.fill();
+        const ang = Math.atan2(-pv.y, -pv.x), r = HB_BIRDS[loaded].r * 0.8;
+        ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ANCHOR.x + 12, ANCHOR.y - 4); ctx.lineTo(bx, by); ctx.stroke();
+        hbBird(loaded, bx, by, r, ang * 0.8);
+        ctx.beginPath(); ctx.moveTo(ANCHOR.x - 12, ANCHOR.y - 4); ctx.lineTo(bx - 4, by + 2); ctx.stroke();
+        ctx.fillStyle = '#5a3418'; ctx.beginPath(); ctx.ellipse(bx - r * 0.5, by + 2, 6, 10, ang, 0, 7); ctx.fill();
       }
       // dust, chips
       for (const q of fx) {
@@ -432,7 +452,7 @@ function HappyBirds(levelIdx) {
       }
       // talk
       if (hogSay && hogSay.hog && !hogSay.hog.hb.dead) bubble(hogSay.txt, hogSay.hog.position.x, hogSay.hog.position.y - hogSay.hog.hb.r - 34, 330);
-      if (germanSay) bubble(germanSay.txt, gx + 20, G - 340, 260);
+      if (germanSay) bubble(germanSay.txt, GX + 10, G - 345, 260);
       for (const p of pops) { ctx.save(); ctx.globalAlpha = Math.min(1, p.t * 3); bigText(p.txt, p.fixed ? p.x : clamp(p.x, 120, W - 120), p.y - (p.fixed ? 0 : (1.2 - p.t) * 30), p.s, p.fixed ? '#fff3d0' : '#ffe14a'); ctx.restore(); }
       // top bar
       bigText((endless ? 'Keep Slinging' : 'Level ' + (levelIdx + 1) + ': ' + lvl.name), 300, 40, 30);
@@ -465,23 +485,23 @@ function HappyBirds(levelIdx) {
         for (const e of endButtons) button(e.b, e.label, e.sub);
       }
     },
-    debug: () => ({ state, hogs: hogsLeft(), startHogs, blocks: blocks.filter(b => !b.hb.dead).length, queue: queue.length, loaded, bird: !!bird, score, hogPos: hogs.filter(h => !h.hb.dead).map(h => [h.position.x, h.position.y]),
+    debug: () => ({ state, anchor: ANCHOR, gAnim, hogs: hogsLeft(), startHogs, blocks: blocks.filter(b => !b.hb.dead).length, queue: queue.length, loaded, bird: !!bird, score, hogPos: hogs.filter(h => !h.hb.dead).map(h => [h.position.x, h.position.y]),
       moved: blocks.concat(hogs).filter(b => !b.hb.dead && b.hbStart && Math.hypot(b.position.x - b.hbStart.x, b.position.y - b.hbStart.y) > 6).length }),
     shoot(px, py) { if (!loaded || state !== 'play') return false; pull = { x: px, y: py }; launch(); return true; },   // for testing
     down(x, y) {
       if (state === 'over') return;
-      if (loaded && state === 'play' && Math.hypot(x - ANCHOR.x, y - ANCHOR.y) < 110) { pull = { x: 0, y: 0 }; return; }
+      if (loaded && state === 'play' && Math.hypot(x - (ANCHOR.x + REST.x), y - (ANCHOR.y + REST.y)) < 130) { gSet('aim'); pull = { x: REST.x, y: REST.y, sx: x, sy: y, moved: 0 }; return; }
     },
     move(x, y) {
       if (!pull) return;
       let dx = x - ANCHOR.x, dy = y - ANCHOR.y; const d = Math.hypot(dx, dy);
       if (d > MAXPULL) { dx *= MAXPULL / d; dy *= MAXPULL / d; }
       if (!pull.creak || Math.abs(d - pull.creak) > 40) { pull.creak = d; if (d > 30 && d < MAXPULL) sfx('block'); }
-      pull.x = dx; pull.y = dy;
+      pull.x = dx; pull.y = dy; pull.moved = Math.max(pull.moved, Math.hypot(x - pull.sx, y - pull.sy));
     },
     up() {
       if (!pull) return;
-      if (Math.hypot(pull.x, pull.y) < 25) { pull = null; return; }
+      if (Math.hypot(pull.x, pull.y) < 25 || pull.moved < 15) { pull = null; return; }
       launch();
     },
     tap(x, y) {
