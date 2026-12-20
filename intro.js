@@ -90,12 +90,12 @@ const FP_ANIM = {
   // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
             gseq: [[0, 0], [0.25, 4], [0.5, 5], [0.7, 6], [0.9, 7], [1.15, 8], [1.4, 9], [1.65, 10], [1.9, 11], [2.15, 10], [2.4, 9], [2.65, 7], [2.9, 5], [3.1, 0]] },
-  // Janet carves roast beef; her table stays in front of her while she waves the carving fork
-  janet: { work: ['janet_work', 4, 0.498, 0.999], greet: ['janet_greet', 4, 0.576, 0.997], rate: 4, cover: [3, 0.505] },
+  // Janet chops roast beef with a cleaver (16 frames, once through), then waves the cleaver at you; her table stays in front
+  janet: { work: ['janet_work', 16, 0.521, 0.812], greet: ['janet_greet', 4, 0.607, 0.99], rate: 7.5, once: true, snap: true, look: 2.1, waveEnd: 3.6, cover: [14, 0.48] },
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=2'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=3'; INTRO_IMG[v[0]] = im;
 }
 const FP_CARDS = {
   stef: ["Stef's", 'Lederhosen & Dirndls. Back soon.', ''],
@@ -725,7 +725,7 @@ function Intro(next, seek = 0) {
         if (a > 0.02) { ctx.save(); ctx.globalAlpha *= a * a * (3 - 2 * a); inFrame(A.greet, G[k + 1][1], x, feet, h, o); ctx.restore(); }
       }
       else if (flex && A.flex && lt > flex[0] && lt < flex[1]) inFrameBlend(A.flex, Math.min(A.flex[1] - 1, (lt - flex[0]) * 4), x, feet, h, o);
-      else if (!greeting) inFrameBlend(A.work, work, x, feet, h, o);
+      else if (!greeting) { if (A.snap) inFrame(A.work, Math.floor(work), x, feet, h, o); else inFrameBlend(A.work, work, x, feet, h, o); }
       else if (lt < look + 0.35) inFrameBlend(A.greet, g0 + (1 - g0) * (lt - look) / 0.35, x, feet, h, o);
       else if (lt < waveEnd) inFrameBlend(A.greet, 2 + (0.5 - 0.5 * Math.cos((lt - look - 0.35) * Math.PI * 3)), x, feet, h, o);
       else inFrameBlend(A.greet, 1 - (1 - g0) * (lt - waveEnd) / 0.35, x, feet, h, o);
