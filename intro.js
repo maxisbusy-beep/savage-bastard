@@ -10,7 +10,7 @@ const INTRO_CARDS = {
   jimmy:  ['Marshal Jimmy', "Can't be shot. Just disappointed in you.", 'Starring'],
   nancy:  ['Nancy', 'Runs the ranch. Runs the Marshal.', ''],
   angel:  ['Angel', 'Patches you up, then throws you out.', ''],
-  jerry:  ['Jerry Mark', 'Hiding from the soap.', ''],
+  jerry:  ['Jerry Mark', 'Measures once. Cuts twice.', ''],
   janet:  ['Miss Janet', 'Schoolmarm by day. Roast beef by night.', ''],
   wes:    ['The Drifter Wes', 'Settled down. His mustache never did.', ''],
   german: ['& Germán', 'Says nothing. Always right.', ''],
@@ -74,6 +74,54 @@ const IN_STOPS = [
   { t: 40, key: 'stache', img: 'stache',    bx: 3830, h: 330, dx: -110 },
 ];
 const IN_FINALE = 44, IN_END = 68;
+// =====================================================================
+//  FIRST-PERSON WALK (v15): you walk down Main Street and look left and
+//  right at each shop. Owner positions are fractions of the shop picture.
+// =====================================================================
+const FP_IMG = {};
+for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', 'stef', 'jail-store']) {
+  const im = new Image(); im.src = 'intro/fp/' + n + '.webp?v=1'; FP_IMG[n] = im; INTRO_IMG['fp_' + n] = im;
+}
+// new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
+const FP_ANIM = {
+  jerry: { work: ['jerry_work', 4, 0.549, 0.995], greet: ['jerry_greet', 4, 0.512, 0.992] },
+};
+for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=1'; INTRO_IMG[v[0]] = im;
+}
+const FP_CARDS = {
+  stef: ["Stef's", 'Lederhosen & Dirndls. Back soon.', ''],
+};
+const FP_LOOKS = [
+  { img: 'hardware', side: -1, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
+  { img: 'blacksmith', side: 1, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.63, y: 0.84, h: 0.48 }] },
+  { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
+  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.28, y: 0.80, h: 0.48 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
+  { img: 'stef', side: 1, mirror: true, cards: ['stef'], people: [] },
+];
+const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
+const FP_WALK = 1.3, FP_TURN = 0.5, FP_HOLD = 4.0, FP_START = 3.0, FP_VP = [0.484, 0.53];
+// lay the walk out on the clock
+(function () {
+  let tt = FP_START;
+  for (const L of FP_LOOKS) { L.tw = tt; L.tOut = tt + FP_WALK; L.tHold = L.tOut + FP_TURN; L.tBack = L.tHold + (L.hold || FP_HOLD); tt = L.tBack + FP_TURN; }
+  FP_END.tw = tt; FP_END.tZoom = tt + 1.5; FP_END.tHold = FP_END.tZoom + 0.9;
+})();
+// seconds spent walking up to time t (the street zooms in as you walk)
+function fpWalked(t) {
+  let w = Math.min(t, FP_START) * 0.4;
+  for (const L of FP_LOOKS) w += clamp(t - L.tw, 0, FP_WALK);
+  w += clamp(t - FP_END.tw, 0, 1.5);
+  return w;
+}
+const fpEase = x => (x = clamp(x, 0, 1), x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+// draw a frame strip at a fractional frame: the next frame fades in on top, so poses melt into each other
+function inFrameBlend(spec, f, x, feetY, h, o = {}) {
+  const n = spec[1], i = Math.floor(f), a = f - i;
+  inFrame(spec, ((i % n) + n) % n, x, feetY, h, o);
+  if (a > 0.02) { ctx.save(); ctx.globalAlpha *= a * a * (3 - 2 * a); inFrame(spec, (((i + 1) % n) + n) % n, x, feetY, h, o); ctx.restore(); }
+}
+
 
 function inCamClamp(x, z) { const hw = W / 2 / z; return { x: Math.max(hw, Math.min(IN_TW - hw, x)), y: IN_TH - H / 2 / z, z }; }
 let IN_KEYS = null;
@@ -81,7 +129,7 @@ let IN_KEYS = null;
 // The theme song is a recording (intro/theme.mp3) played by real sampled instruments.
 // If it can't load, the old built-in synth plays the same tune instead.
 const IN_TRACK = { raw: null, buf: null, failed: false, decoding: false };
-fetch('intro/theme.mp3?v=5').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
+fetch('intro/theme.mp3?v=6').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
 function introTrackReady() {
   if (IN_TRACK.buf || IN_TRACK.failed) return true;
   if (ac && IN_TRACK.raw && !IN_TRACK.decoding) {
@@ -296,16 +344,7 @@ function introEvents() {
     if (wail) line(wail, t0, (n, tt, d) => at(tt, (V, w) => V.wail(inHz(n), w, d)));
   });
   // sound effects that go with the pictures
-  at(0.1, (V, w) => V.wind(w, 5)); at(6, (V, w) => { V.whip(w); V.timp(w, 0.5); });
-  at(9.6, (V, w) => V.ping(w));
-  at(13.4, (V, w) => V.sparkle(w));
-  at(17.2, (V, w) => V.sparkle(w, 0.035)); at(17.9, (V, w) => V.sparkle(w, 0.03));
-  at(20.5, (V, w) => V.pop(w)); at(22.3, (V, w) => V.wind(w, 0.3)); at(22.6, (V, w) => V.bonk(w)); at(23.15, (V, w) => V.pop(w));
-  at(25.2, (V, w) => V.ding(w)); at(25.55, (V, w) => V.ding(w)); at(26.3, (V, w) => V.sparkle(w, 0.03));
-  at(29.1, (V, w) => V.clang(w)); at(29.9, (V, w) => V.clang(w)); at(30.7, (V, w) => V.clang(w));
-  at(32.9, (V, w) => V.bugle(w)); at(34.2, (V, w) => V.sparkle(w));
-  at(36.1, (V, w) => V.wind(w, 2.4)); at(38.4, (V, w) => V.bang(w));
-  at(40.4, (V, w) => V.fall(w)); at(41.0, (V, w) => V.thump(w)); at(42.0, (V, w) => V.bristle(w));
+  at(0.1, (V, w) => V.wind(w, 3));
   at(52, (V, w) => { V.whip(w); V.timp(w, 0.7); });
   ev.sort((a, b) => a.t - b.t);
   return ev;
@@ -650,6 +689,124 @@ function Intro(next, seek = 0) {
     if (!freeze) { ctx.fillStyle = `rgba(20,10,0,${rand(0, 0.04)})`; ctx.fillRect(0, 0, W, H); }
   }
 
+  // ---------- first-person walk ----------
+  function fpStreet(dx, zExtra = 1, alpha = 1) {
+    const img = FP_IMG.street, iw = img.naturalWidth, ih = img.naturalHeight;
+    const walking = FP_LOOKS.some(L => t > L.tw && t < L.tOut) || (t > FP_END.tw && t < FP_END.tZoom) || t < FP_START;
+    const z = (1 + fpWalked(t) * 0.075) * zExtra;
+    const bob = walking ? Math.sin(t * Math.PI * 3.4) * 7 : 0, roll = walking ? Math.sin(t * Math.PI * 1.7) * 0.006 : 0;
+    const sw = iw / z, sh = ih / z, sx = FP_VP[0] * iw * (1 - 1 / z), sy = FP_VP[1] * ih * (1 - 1 / z);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2 + dx, H / 2 + bob); ctx.rotate(roll); ctx.scale(1.03, 1.03);
+    ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
+  }
+  function fpOwner(p, lt, ox, oy, sc, flex) {
+    const x = ox + p.x * W * sc, feet = oy + p.y * H * sc, h = p.h * H * sc;
+    const breathe = 1 + Math.sin(t * 2.3 + p.x * 9) * 0.008;
+    const A = FP_ANIM[p.key], an = INTRO_ANIM[p.key];
+    // shadow
+    ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.beginPath(); ctx.ellipse(x, feet + 2, h * 0.2, h * 0.025, 0, 0, 7); ctx.fill();
+    if (A) {
+      const look = 1.0, waveEnd = 3.2;
+      if (flex && A.flex && lt > flex[0] && lt < flex[1]) inFrameBlend(A.flex, Math.min(A.flex[1] - 1, (lt - flex[0]) * 4), x, feet, h, { sy: breathe });
+      else if (lt < look || lt > waveEnd + 0.35) inFrameBlend(A.work, lt * 5, x, feet, h, { sy: breathe });
+      else if (lt < look + 0.35) inFrameBlend(A.greet, (lt - look) / 0.35, x, feet, h, { sy: breathe });
+      else if (lt < waveEnd) inFrameBlend(A.greet, 2 + (0.5 - 0.5 * Math.cos((lt - look - 0.35) * Math.PI * 3)), x, feet, h, { sy: breathe });
+      else inFrameBlend(A.greet, 1 - (lt - waveEnd) / 0.35, x, feet, h, { sy: breathe });
+    } else if (an && an.seq && p.key !== 'jerry') {
+      inFrame(an.gag, inSeq(an, lt), x, feet, h, { sy: breathe });
+    } else if (an && an.walk) {
+      inFrame(an.walk, 0, x, feet, h, { sy: breathe, rot: Math.sin(t * 1.6) * 0.01 });
+    }
+    // a little "!" when they notice you
+    if (lt > 0.95 && lt < 1.6) { const k = (lt - 0.95) / 0.65; ctx.globalAlpha = Math.min(1, (1 - k) * 3); inText('!', x + h * 0.16, feet - h * 1.02 - k * 18, Math.round(h * 0.16), '#fff3d0'); ctx.globalAlpha = 1; }
+    return { x, top: feet - h, h };
+  }
+  function fpShop(L, ox, lt) {
+    const img = FP_IMG[L.img], drift = lt > 0 ? Math.min(lt, 8) * 0.006 : 0, sc = 1.02 + drift;
+    const oy = -(sc - 1) * H * 0.6, ox2 = ox - (sc - 1) * W * 0.5 + Math.sin(t * 0.7) * 4;
+    ctx.drawImage(img, ox2, oy + Math.sin(t * 0.9) * 3, W * sc, H * sc);
+    if (L.mirror) fpMirror(ox2, oy, sc, lt);
+    const flex = L.flex ? [3.0, 5.6] : null, pos = {};
+    for (const p of L.people) pos[p.key] = fpOwner(p, lt, ox2, oy, sc, flex);
+    if (L.flex && pos.dusty && pos.angel) {   // the flex-off
+      if (lt > 3.0 && lt < 3.9) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 3.0) / 0.9);
+      if (lt > 3.9 && lt < 4.9) inBurst(pos.angel.x, pos.angel.top - 30, 'FLEX!!', (lt - 3.9) / 1.0, '#ff8ab0');
+      if (lt > 4.3) for (let i = 0; i < 3; i++) { const ph = (lt * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - ph; inText('♥', pos.dusty.x + Math.sin((ph + i) * 6) * 30, pos.dusty.top + 40 - ph * 120, 46, '#ff4d6d', 'Georgia, serif', 6); ctx.globalAlpha = 1; }
+    }
+    return pos;
+  }
+  function fpMirror(ox, oy, sc, lt) {
+    // glass of the standing mirror on Stef's porch: a blurry, wobbly reflection of you
+    const gx = ox + 0.376 * W * sc, gy = oy + 0.515 * H * sc, gw = 0.036 * W * sc, gh = 0.185 * H * sc;
+    ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
+    ctx.fillStyle = 'rgba(200,225,235,0.55)'; ctx.fillRect(gx, gy, gw, gh);
+    const me = INTRO_IMG.fp_me;
+    const wob = Math.sin(t * 5) * 1.5, cx = gx + gw / 2 + wob;
+    ctx.filter = 'blur(2px)';
+    if (me && me.naturalWidth) sprite(me, cx, gy + gh * 1.02, gh * 0.95, {});
+    else {   // until your picture arrives: a cowboy silhouette with a big hat
+      ctx.fillStyle = 'rgba(40,25,15,0.85)';
+      ctx.beginPath(); ctx.ellipse(cx, gy + gh * 0.24, gw * 0.42, gh * 0.03, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx, gy + gh * 0.19, gw * 0.2, gh * 0.06, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx, gy + gh * 0.31, gw * 0.15, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - gw * 0.34, gy + gh); ctx.lineTo(cx - gw * 0.3, gy + gh * 0.45); ctx.quadraticCurveTo(cx, gy + gh * 0.38, cx + gw * 0.3, gy + gh * 0.45); ctx.lineTo(cx + gw * 0.34, gy + gh); ctx.fill();
+    }
+    ctx.filter = 'none';
+    // a glint
+    const gk = ((lt - 1.2) % 2.4) / 0.6; if (lt > 1.2 && gk < 1) { ctx.fillStyle = `rgba(255,255,255,${0.7 * Math.sin(gk * Math.PI)})`; ctx.beginPath(); ctx.moveTo(gx - 10 + gk * (gw + 30), gy); ctx.lineTo(gx + 10 + gk * (gw + 30), gy); ctx.lineTo(gx - 20 + gk * (gw + 30), gy + gh); ctx.lineTo(gx - 40 + gk * (gw + 30), gy + gh); ctx.fill(); }
+    ctx.restore();
+  }
+  function fpCards(keys, a, pos = {}) {
+    if (a <= 0) return;
+    keys.forEach((k, i) => {
+      const card = FP_CARDS[k] || INTRO_CARDS[k]; if (!card) return;
+      let cx = keys.length === 1 ? W / 2 : (i === 0 ? W * 0.27 : W * 0.73);
+      if (keys.length > 1 && pos[k]) cx = pos[k].x < W / 2 ? W * 0.27 : W * 0.73;
+      inCard(cx, H - 168, card, a);
+    });
+  }
+  function fpDraw() {
+    ctx.fillStyle = '#120a04'; ctx.fillRect(0, 0, W, H);
+    // which look are we in?
+    const L = FP_LOOKS.find(L => t >= L.tOut && t < L.tBack + FP_TURN);
+    if (L) {
+      let k;
+      if (t < L.tHold) k = fpEase((t - L.tOut) / FP_TURN);
+      else if (t < L.tBack) k = 1;
+      else k = 1 - fpEase((t - L.tBack) / FP_TURN);
+      const sd = L.side;
+      const swish = Math.sin(k * Math.PI);
+      if (k < 1) {
+        fpStreet(-sd * W * k);
+        if (swish > 0.2) fpStreet(-sd * W * k + sd * 40 * swish, 1, 0.3);
+      }
+      const lt = t - L.tHold;
+      const pos = fpShop(L, sd * W * (1 - k), lt);
+      if (k < 1 && swish > 0.2) { ctx.save(); ctx.globalAlpha = 0.3; ctx.drawImage(FP_IMG[L.img], sd * W * (1 - k) - sd * 40 * swish, 0, W, H); ctx.restore(); }
+      if (t > L.tHold && t < L.tBack) fpCards(L.cards, Math.min(clamp((lt - 0.3) / 0.5, 0, 1), clamp((L.tBack - t) / 0.4, 0, 1)), pos);
+      return;
+    }
+    if (t < FP_END.tZoom) { fpStreet(0); }
+    else {
+      // push in on the jail and the store, then cross-fade to them
+      const k = fpEase((t - FP_END.tZoom) / 0.9);
+      if (k < 1) fpStreet(0, 1 + k * 1.6, 1);
+      ctx.save(); ctx.globalAlpha = k;
+      const lt = t - FP_END.tHold;
+      const pos = fpShop(FP_END, 0, Math.max(lt, -1));
+      ctx.restore();
+      if (t > FP_END.tHold + 0.2) fpCards(FP_END.cards, Math.min(clamp((lt - 0.4) / 0.5, 0, 1), clamp((IN_FINALE - 0.3 - t) / 0.4, 0, 1)), pos);
+    }
+    // the tagline over the empty street at the very start
+    if (t > 0.6 && t < FP_START + 0.2) { ctx.globalAlpha = Math.min(1, (t - 0.6) / 0.7, (FP_START + 0.2 - t) / 0.5); inText(INTRO_CARDS.tagline, W / 2, H * 0.3, 50); ctx.globalAlpha = 1; }
+  }
+  // whooshes as you turn your head, and a few gags
+  const FP_SFX = [];
+  for (const L of FP_LOOKS) { FP_SFX.push([L.tOut, V => V.wind(ac.currentTime, 0.45)]); FP_SFX.push([L.tBack, V => V.wind(ac.currentTime, 0.45)]); }
+  const fl = FP_LOOKS.find(L => L.flex); if (fl) { FP_SFX.push([fl.tHold + 4.3, V => V.sparkle(ac.currentTime, 0.04)]); }
+  const mr = FP_LOOKS.find(L => L.mirror); if (mr) FP_SFX.push([mr.tHold + 1.2, V => V.sparkle(ac.currentTime, 0.03)]);
+  FP_SFX.push([FP_END.tZoom, V => V.wind(ac.currentTime, 0.9)]);
+
   return {
     enter() {},
     update(dt) {
@@ -681,6 +838,7 @@ function Intro(next, seek = 0) {
           }
         }
       }
+      if (audio && ac && ac.state === 'running') for (const [st, f] of FP_SFX) if (cross(st)) { try { f(audio.V); } catch (e) {} }
       if (t < IN_FINALE + 14) for (const p of parts) { p.life += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.kind === 'dust') p.vx *= 0.97; }
       for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life > parts[i].max) parts.splice(i, 1);
       if (shake > 0) shake -= dt;
@@ -699,17 +857,7 @@ function Intro(next, seek = 0) {
       ctx.save();
       if (shake > 0) ctx.translate(rand(-12, 12) * shake * 2, rand(-12, 12) * shake * 2);
       if (t < IN_FINALE) {
-        const cam = inCamAt(t);
-        const v = prevCamX === null ? 0 : Math.abs(cam.x - prevCamX) * cam.z;
-        prevCamX = cam.x;
-        inTown(cam, v > 9 ? Math.min(40, v * 1.4) : 0);
-        // opening: tumbleweed, the tagline, dust on the town sign
-        if (t < 6.5) { const k = (t - 0.4) / 5.6; if (k > 0 && k < 1) inTumble(fx, inLerp(W + 150, -150, k), 650 - Math.abs(Math.sin(t * 4.5)) * 55, -t * 5, 150); }
-        if (t > 1.3 && t < 6) { ctx.globalAlpha = Math.min(1, (t - 1.3) / 0.8, (6 - t) / 0.6); inText(INTRO_CARDS.tagline, W / 2, H * 0.5, 50); ctx.globalAlpha = 1; }
-        if (cross(6)) { const p = inW2S(cam, 470, 130); puff(p.x, p.y + 30, 30, '240,210,160', 320, 90); }
-        for (const s of IN_STOPS) drawStop(s, cam);
-        // the savage stop: a tumbleweed and a shot from nowhere
-        if (t > 36.4 && t < 39.6) inTumble(fx, inLerp(-150, W + 150, (t - 36.4) / 3.2), 655 - Math.abs(Math.sin(t * 4)) * 60, t * 5, 140);
+        fpDraw();
       } else {
         drawFinale(fx);
       }
@@ -721,11 +869,10 @@ function Intro(next, seek = 0) {
         else if (p.kind === 'drop') { ctx.fillStyle = `rgba(150,200,230,${a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
         else if (p.kind === 'cross') { ctx.globalAlpha = a; ctx.fillStyle = '#e8343a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; const r = p.r; ctx.beginPath(); ctx.rect(p.x - r / 3, p.y - r, r * 2 / 3, r * 2); ctx.rect(p.x - r, p.y - r / 3, r * 2, r * 2 / 3); ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1; }
       }
-      if (t < IN_FINALE) for (const s of IN_STOPS) drawStopCards(s);
       ctx.restore();
 
       // savage BANG flash
-      if (t > 38.4 && t < 39.3) { const k = (t - 38.4) / 0.9; ctx.fillStyle = `rgba(255,250,235,${0.85 * (1 - k)})`; ctx.fillRect(0, 0, W, H); inBurst(W * 0.72, 170, 'BANG!', k, '#ff6a3a'); }
+      if (false) { const k = (t - 38.4) / 0.9; ctx.fillStyle = `rgba(255,250,235,${0.85 * (1 - k)})`; ctx.fillRect(0, 0, W, H); inBurst(W * 0.72, 170, 'BANG!', k, '#ff6a3a'); }
       // fade in from black at the start, white flash into the finale
       if (t < 1.2) { ctx.fillStyle = `rgba(18,10,4,${1 - t / 1.2})`; ctx.fillRect(0, 0, W, H); }
       if (t > IN_FINALE && t < IN_FINALE + 0.6) { ctx.fillStyle = `rgba(255,245,225,${1 - (t - IN_FINALE) / 0.6})`; ctx.fillRect(0, 0, W, H); }
