@@ -23,11 +23,11 @@
   // If anything goes wrong, show it on screen instead of a blank page.
   window.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') return; const d = document.getElementById('turn'); d.style.display = 'flex'; d.style.fontSize = '18px'; d.textContent = 'Oops: ' + (e.message || 'a file did not load') + ' (' + (e.filename || (e.target && e.target.src) || '') + ')'; }, true);
 </script>
-<script src="intro.js?v=21"></script>
+<script src="intro.js?v=22"></script>
 <script src="town.js?v=21"></script>
 <script src="lib/matter.min.js"></script>
 <script src="birds.js?v=10"></script>
-<script src="game.js?v=23"></script>
+<script src="game.js?v=24"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>

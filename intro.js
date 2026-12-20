@@ -108,6 +108,7 @@ const FP_LOOKS = [
   { img: 'stef', side: 1, mirror: true, cards: ['stef'], people: [] },
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
+const FP_SIZE = 0.78;   // how big the shop owners are next to their shops (1 = original size)
 const FP_WALK = 1.3, FP_TURN = 0.5, FP_HOLD = 4.0, FP_START = 3.0, FP_VP = [0.484, 0.53];
 // lay the walk out on the clock
 (function () {
@@ -708,7 +709,7 @@ function Intro(next, seek = 0) {
     ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
   }
   function fpOwner(p, lt, ox, oy, sc, flex) {
-    const x = ox + p.x * W * sc, feet = oy + p.y * H * sc, h = p.h * H * sc;
+    const x = ox + p.x * W * sc, feet = oy + p.y * H * sc, h = p.h * H * sc * FP_SIZE;
     const breathe = 1 + Math.sin(t * 2.3 + p.x * 9) * 0.008;
     const A = FP_ANIM[p.key], an = INTRO_ANIM[p.key];
     // shadow
