@@ -47,19 +47,24 @@ const HB_SLING = { img: new Image(), n: 30, cw: 400, ch: 444, fx: 170, fy: 436, 
 HB_SLING.img.src = 'birds/german_sling.webp?v=1';
 // what he does, as [frames, frames per second, loop?]
 const HB_ANIM = {
-  load:    [[1, 2, 3, 4, 5, 6, 7, 8, 9], 9, false],   // pulls a clay bird from his poncho, loads it, draws back
-  aim:     [[12], 1, true],                            // holds still so the bands stay on his slingshot
+  load:    [[1, 2, 3, 4, 5], 7, false],                  // pulls a clay bird from his poncho and loads it
+  aim:     [[5], 1, true],                             // ready; the draw deepens as you pull (HB_POSE)
   release: [[14, 15, 16, 17], 9, false],
   watch:   [[18], 1, true],                            // hand over his eyes, watching the bird fly
   miss:    [[25, 26, 27, 28, 27, 28], 5, false],       // ¿Qué?
   idle:    [[19, 20, 21, 24, 29, 24], 1.5, true],
   win:     [[26, 27], 3, true],
 };
-function hbGerman(anim, at, x, feetY) {
+// slingshot fork tip and pouch hand per drawing, in sheet cell pixels (used while you aim)
+const HB_POSE = { 5: [259, 98, 190, 155], 6: [261, 110, 175, 158], 7: [280, 85, 155, 132], 8: [282, 80, 145, 118], 9: [283, 79, 155, 112], 10: [282, 79, 157, 111], 11: [280, 78, 159, 110], 12: [281, 78, 160, 110] };
+const HB_PULL_FRAMES = [5, 6, 7, 8, 9, 10, 11, 12];
+function hbGerman(anim, at, x, feetY, lean = 0) {
   const S = HB_SLING; if (!S.img.complete || !S.img.naturalWidth) return;
   const [fr, fps, loop] = HB_ANIM[typeof anim === 'number' ? 'watch' : anim]; let i = Math.floor(at * fps); i = loop ? i % fr.length : Math.min(fr.length - 1, i);
   const f = typeof anim === 'number' ? anim : fr[i], k = S.h;
-  ctx.drawImage(S.img, f * S.cw, 0, S.cw, S.ch, x - S.fx * k, feetY - S.fy * k, S.cw * k, S.ch * k);
+  ctx.save(); ctx.translate(x, feetY); ctx.rotate(lean);
+  ctx.drawImage(S.img, f * S.cw, 0, S.cw, S.ch, -S.fx * k, -S.fy * k, S.cw * k, S.ch * k);
+  ctx.restore();
 }
 
 function HappyBirdsSave() {
@@ -342,9 +347,20 @@ function HappyBirds(levelIdx) {
   hogSay = { txt: pick(HB_LINES.hogStart), t: 3.2, hog: hogs.find(h => h.hb.boss) || hogs[hogs.length - 1] };
   if (levelIdx === 0 && !endless) pops.push({ x: W / 2, y: 110, txt: 'Drag back to aim, then let go!', t: 4, s: 36, fixed: true });
 
+  // his pose follows your aim: pull further = a deeper draw, aim high = lean back, aim low = lean forward
+  function pose() {
+    const p = pull ? Math.min(1, Math.hypot(pull.x, pull.y) / MAXPULL) : 0;
+    const f = HB_PULL_FRAMES[Math.min(HB_PULL_FRAMES.length - 1, Math.floor(p * HB_PULL_FRAMES.length))];
+    const lean = pull && p > 0.05 ? clamp((Math.atan2(-pull.y, -pull.x) + 0.35) * 0.3, -0.14, 0.1) * Math.min(1, p * 2) : 0;
+    const [fx_, fy_, hx, hy] = HB_POSE[f], c = Math.cos(lean), sn = Math.sin(lean);
+    const w = (cx, cy) => { const dx = (cx - 170) * K_, dy = (cy - 436) * K_; return { x: GX + dx * c - dy * sn, y: G + 4 + dx * sn + dy * c }; };
+    const fork = w(fx_, fy_), hand = w(hx, hy);
+    const k = 0.2 + 0.15 * p;
+    return { f, lean, fork, bird: { x: hand.x + (fork.x - hand.x) * k, y: hand.y + (fork.y - hand.y) * k } };
+  }
   function launch() {
-    const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }, d = HB_BIRDS[loaded];
-    bird = M.Bodies.circle(ANCHOR.x, ANCHOR.y, d.r, { density: d.density, friction: 0.6, restitution: 0.35, frictionAir: 0 });
+    const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }, d = HB_BIRDS[loaded], o = pose().fork;
+    bird = M.Bodies.circle(o.x, o.y, d.r, { density: d.density, friction: 0.6, restitution: 0.35, frictionAir: 0 });
     bird.hbBird = loaded; M.Composite.add(world, bird); M.Body.setVelocity(bird, v);
     loaded = null; pull = null; flightT = 0; still = 0; sfx('swish'); gSet('release');
   }
@@ -360,7 +376,7 @@ function HappyBirds(levelIdx) {
   function stars() { const left = queue.length + (loaded ? 1 : 0); return left >= 2 ? 3 : left === 1 ? 2 : 1; }
   // aim preview: where the bird would go
   function aimDots() {
-    const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }; let x = ANCHOR.x, y = ANCHOR.y;
+    const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }, o = pose().fork; let x = o.x, y = o.y;
     ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = 'rgba(26,15,8,0.55)'; ctx.lineWidth = 2;
     for (let i = 1; i <= 60; i++) {
       v.y += GRAV; x += v.x; y += v.y;
@@ -420,10 +436,11 @@ function HappyBirds(levelIdx) {
       // Germán with his slingshot
       ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(GX, G + 2, 70, 10, 0, 0, 7); ctx.fill();
       const ready = loaded && (gAnim === 'aim' || pull);
-      hbGerman(pull ? 12 : gAnim, gT, GX, G + 4);
+      const ps = pose();
+      hbGerman(ready ? ps.f : gAnim, gT, GX, G + 4, ps.lean);
       // birds waiting their turn, lined up on the ground beside him
       queue.forEach((k, i) => hbBird(k, 300 + i * 44, G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75));
-      const pv = REST, bx = ANCHOR.x + pv.x, by = ANCHOR.y + pv.y;   // the bird stays in his hand; your drag only aims
+      const bx = ps.bird.x, by = ps.bird.y, pv = { x: bx - ps.fork.x, y: by - ps.fork.y };   // the bird stays in his hand
       // blocks and hogs
       for (const b of blocks) if (!b.hb.dead) hbBlock(b);
       for (const h of hogs) if (!h.hb.dead) hbHog(h.position.x, h.position.y, h.hb.r, h.angle, { boss: h.hb.boss, hurt: h.hb.hp < h.hb.max * 0.6, talk: hogSay && hogSay.hog === h && Math.sin(t * 18) > 0 });
@@ -446,9 +463,9 @@ function HappyBirds(levelIdx) {
         }
         const ang = Math.atan2(-pv.y, -pv.x), r = HB_BIRDS[loaded].r * 0.8;
         ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(ANCHOR.x + 12, ANCHOR.y - 4); ctx.lineTo(bx, by); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ps.fork.x + 12, ps.fork.y - 4); ctx.lineTo(bx, by); ctx.stroke();
         hbBird(loaded, bx, by, r, ang * 0.8);
-        ctx.beginPath(); ctx.moveTo(ANCHOR.x - 12, ANCHOR.y - 4); ctx.lineTo(bx - 4, by + 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ps.fork.x - 12, ps.fork.y - 4); ctx.lineTo(bx - 4, by + 2); ctx.stroke();
         ctx.fillStyle = '#5a3418'; ctx.beginPath(); ctx.ellipse(bx - r * 0.5, by + 2, 6, 10, ang, 0, 7); ctx.fill();
       }
       // dust, chips
