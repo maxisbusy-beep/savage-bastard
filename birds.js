@@ -55,16 +55,31 @@ const HB_ANIM = {
   idle:    [[19, 20, 21, 24, 29, 24], 1.5, true],
   win:     [[26, 27], 3, true],
 };
-// slingshot fork tip and pouch hand per drawing, in sheet cell pixels (used while you aim)
-const HB_POSE = { 5: [259, 98, 190, 155], 6: [261, 110, 175, 158], 7: [280, 85, 155, 132], 8: [282, 80, 145, 118], 9: [283, 79, 155, 112], 10: [282, 79, 157, 111], 11: [280, 78, 159, 110], 12: [281, 78, 160, 110] };
-const HB_PULL_FRAMES = [5, 6, 7, 8, 9, 10, 11, 12];
-function hbGerman(anim, at, x, feetY, lean = 0) {
-  const S = HB_SLING; if (!S.img.complete || !S.img.naturalWidth) return;
-  const [fr, fps, loop] = HB_ANIM[typeof anim === 'number' ? 'watch' : anim]; let i = Math.floor(at * fps); i = loop ? i % fr.length : Math.min(fr.length - 1, i);
-  const f = typeof anim === 'number' ? anim : fr[i], k = S.h;
+// Germán's second sheet: the draw at three more aim heights (Max's sheets), cells 400x504, boots at 170,496
+const HB_AIMIMG = { img: new Image(), cw: 400, ch: 504, fx: 170, fy: 496, h: 340 / 414 };
+HB_AIMIMG.img.src = 'birds/german_aim.webp?v=1';
+// one set per aim height (degrees above level). pull = drawings from loose to full draw,
+// pose = [fork x, fork y, bird x, bird y] in cell pixels for each, rel = his own release drawings
+const HB_AIMSETS = [
+  { deg: 11, S: HB_SLING, pull: [5, 6, 7, 8, 9, 10, 11, 12],
+    pose: [[259, 98, 209, 140], [261, 110, 198, 145], [280, 85, 189, 119], [282, 80, 182, 108], [283, 79, 190, 103], [282, 79, 191, 102], [280, 78, 192, 101], [281, 78, 193, 101]] },
+  { deg: 19, S: HB_AIMIMG, pull: [0, 1, 2, 3, 4, 5], rel: [6, 7],
+    pose: [[263, 176, 188, 225], [268, 165, 195, 210], [318, 107, 180, 195], [318, 107, 165, 180], [315, 97, 155, 170], [318, 97, 155, 165]] },
+  { deg: 27, S: HB_AIMIMG, pull: [8, 9, 10, 11, 12], rel: [13, 14],
+    pose: [[280, 136, 165, 200], [295, 90, 170, 185], [291, 87, 165, 185], [293, 87, 155, 175], [293, 87, 155, 170]] },
+  { deg: 38, S: HB_AIMIMG, pull: [15, 16, 17, 18, 19, 20], rel: [22, 22],
+    pose: [[260, 77, 180, 190], [260, 77, 170, 190], [265, 77, 155, 180], [267, 67, 145, 155], [271, 72, 140, 155], [272, 68, 140, 155]] },
+];
+function hbCell(S, f, x, feetY, lean = 0) {
+  if (!S.img.complete || !S.img.naturalWidth) return;
+  const k = S.h;
   ctx.save(); ctx.translate(x, feetY); ctx.rotate(lean);
   ctx.drawImage(S.img, f * S.cw, 0, S.cw, S.ch, -S.fx * k, -S.fy * k, S.cw * k, S.ch * k);
   ctx.restore();
+}
+function hbGerman(anim, at, x, feetY) {
+  const [fr, fps, loop] = HB_ANIM[anim]; let i = Math.floor(at * fps); i = loop ? i % fr.length : Math.min(fr.length - 1, i);
+  hbCell(HB_SLING, fr[i], x, feetY);
 }
 
 function HappyBirdsSave() {
@@ -347,21 +362,28 @@ function HappyBirds(levelIdx) {
   hogSay = { txt: pick(HB_LINES.hogStart), t: 3.2, hog: hogs.find(h => h.hb.boss) || hogs[hogs.length - 1] };
   if (levelIdx === 0 && !endless) pops.push({ x: W / 2, y: 110, txt: 'Drag back to aim, then let go!', t: 4, s: 36, fixed: true });
 
-  // his pose follows your aim: pull further = a deeper draw, aim high = lean back, aim low = lean forward
+  // his pose follows your aim: pull further = a deeper draw; aim higher = a drawing with his arm higher,
+  // plus a small lean for anything in between (back for high, forward for low)
+  let aimSet = HB_AIMSETS[0], relSet = null;
   function pose() {
     const p = pull ? Math.min(1, Math.hypot(pull.x, pull.y) / MAXPULL) : 0;
-    const f = HB_PULL_FRAMES[Math.min(HB_PULL_FRAMES.length - 1, Math.floor(p * HB_PULL_FRAMES.length))];
-    const lean = pull && p > 0.05 ? clamp((Math.atan2(-pull.y, -pull.x) + 0.35) * 0.3, -0.14, 0.1) * Math.min(1, p * 2) : 0;
-    const [fx_, fy_, hx, hy] = HB_POSE[f], c = Math.cos(lean), sn = Math.sin(lean);
-    const w = (cx, cy) => { const dx = (cx - 170) * K_, dy = (cy - 436) * K_; return { x: GX + dx * c - dy * sn, y: G + 4 + dx * sn + dy * c }; };
-    const fork = w(fx_, fy_), hand = w(hx, hy);
-    const k = 0.2 + 0.15 * p;
-    return { f, lean, fork, bird: { x: hand.x + (fork.x - hand.x) * k, y: hand.y + (fork.y - hand.y) * k } };
+    if (pull && p > 0.08) {
+      const deg = Math.atan2(pull.y, -pull.x) * 180 / Math.PI;
+      const best = HB_AIMSETS.reduce((a, b) => Math.abs(b.deg - deg) < Math.abs(a.deg - deg) ? b : a);
+      if (Math.abs(best.deg - deg) + 2.5 < Math.abs(aimSet.deg - deg)) aimSet = best;   // a little stickiness so it doesn't flicker
+    } else if (!pull) aimSet = HB_AIMSETS[0];
+    const A = aimSet, j = Math.min(A.pull.length - 1, Math.floor(p * A.pull.length)), f = A.pull[j], S = A.S;
+    const deg = pull ? Math.atan2(pull.y, -pull.x) * 180 / Math.PI : A.deg;
+    const lean = pull && p > 0.05 ? clamp(-(deg - A.deg) * Math.PI / 180 * 0.6, -0.14, 0.12) * Math.min(1, p * 2) : 0;
+    const [fx_, fy_, bx_, by_] = A.pose[j], c = Math.cos(lean), sn = Math.sin(lean);
+    const w = (cx, cy) => { const dx = (cx - S.fx) * K_, dy = (cy - S.fy) * K_; return { x: GX + dx * c - dy * sn, y: G + 4 + dx * sn + dy * c }; };
+    return { S, f, lean, fork: w(fx_, fy_), bird: w(bx_, by_) };
   }
   function launch() {
     const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }, d = HB_BIRDS[loaded], o = pose().fork;
     bird = M.Bodies.circle(o.x, o.y, d.r, { density: d.density, friction: 0.6, restitution: 0.35, frictionAir: 0 });
     bird.hbBird = loaded; M.Composite.add(world, bird); M.Body.setVelocity(bird, v);
+    relSet = aimSet.rel ? aimSet : null;
     loaded = null; pull = null; flightT = 0; still = 0; sfx('swish'); gSet('release');
   }
   function finishBird() {
@@ -437,7 +459,9 @@ function HappyBirds(levelIdx) {
       ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(GX, G + 2, 70, 10, 0, 0, 7); ctx.fill();
       const ready = loaded && (gAnim === 'aim' || pull);
       const ps = pose();
-      hbGerman(ready ? ps.f : gAnim, gT, GX, G + 4, ps.lean);
+      if (ready) hbCell(ps.S, ps.f, GX, G + 4, ps.lean);
+      else if (gAnim === 'release' && relSet) hbCell(HB_AIMIMG, relSet.rel[Math.min(1, Math.floor(gT * 5))], GX, G + 4);
+      else hbGerman(gAnim, gT, GX, G + 4);
       // birds waiting their turn, lined up on the ground beside him
       queue.forEach((k, i) => hbBird(k, 300 + i * 44, G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75));
       const bx = ps.bird.x, by = ps.bird.y, pv = { x: bx - ps.fork.x, y: by - ps.fork.y };   // the bird stays in his hand
