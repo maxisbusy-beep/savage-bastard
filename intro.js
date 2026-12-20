@@ -87,21 +87,22 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 const FP_ANIM = {
   jerry: { work: ['jerry_work', 4, 0.549, 0.995], greet: ['jerry_greet', 4, 0.512, 0.992] },
   wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
-  // Germán sculpts a clay bird (8 frames, once through), then lifts it and waves with it, a beat after Wes
-  german: { work: ['german_work', 8, 0.497, 0.974], greet: ['german_greet', 4, 0.488, 0.996], rate: 3.5, once: true, look: 2.0, waveEnd: 3.9, g0: 1, cover: [7, 0.545] },
+  // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
+  german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
+            gseq: [[0, 0], [0.25, 4], [0.5, 5], [0.7, 6], [0.9, 7], [1.15, 8], [1.4, 9], [1.65, 10], [1.9, 11], [2.15, 10], [2.4, 9], [2.65, 7], [2.9, 5], [3.1, 0]] },
   // Janet carves roast beef; her table stays in front of her while she waves the carving fork
   janet: { work: ['janet_work', 4, 0.498, 0.999], greet: ['janet_greet', 4, 0.576, 0.997], rate: 4, cover: [3, 0.505] },
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=1'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=2'; INTRO_IMG[v[0]] = im;
 }
 const FP_CARDS = {
   stef: ["Stef's", 'Lederhosen & Dirndls. Back soon.', ''],
 };
 const FP_LOOKS = [
   { img: 'hardware', side: -1, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
-  { img: 'blacksmith', side: 1, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
+  { img: 'blacksmith', side: 1, hold: 5.0, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
   { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.28, y: 0.80, h: 0.48 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
   { img: 'stef', side: 1, mirror: true, cards: ['stef'], people: [] },
@@ -714,9 +715,16 @@ function Intro(next, seek = 0) {
     ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.beginPath(); ctx.ellipse(x, feet + 2, h * 0.2, h * 0.025, 0, 0, 7); ctx.fill();
     if (A) {
       const look = A.look || 1.0, waveEnd = A.waveEnd || 3.2, g0 = A.g0 || 0, o = { sy: breathe };
-      const wf = lt * (A.rate || 5), work = A.once ? Math.min(wf, A.work[1] - 1) : wf;
-      const greeting = !(flex && A.flex && lt > flex[0] && lt < flex[1]) && lt >= look && lt <= waveEnd + 0.35;
-      if (flex && A.flex && lt > flex[0] && lt < flex[1]) inFrameBlend(A.flex, Math.min(A.flex[1] - 1, (lt - flex[0]) * 4), x, feet, h, o);
+      const wf = lt * (A.rate || 5), work = A.once ? clamp(wf, 0, A.work[1] - 1) : wf;
+      const gEnd = A.gseq ? look + A.gseq[A.gseq.length - 1][0] : waveEnd + 0.35;
+      const greeting = !(flex && A.flex && lt > flex[0] && lt < flex[1]) && lt >= look && lt <= gEnd;
+      if (greeting && A.gseq) {   // a hand-timed greeting: [seconds after noticing, frame], each pose melting into the next
+        const q = lt - look, G = A.gseq; let k = 0; while (k < G.length - 2 && q >= G[k + 1][0]) k++;
+        const a = clamp((q - G[k][0]) / (G[k + 1][0] - G[k][0]), 0, 1);
+        inFrame(A.greet, G[k][1], x, feet, h, o);
+        if (a > 0.02) { ctx.save(); ctx.globalAlpha *= a * a * (3 - 2 * a); inFrame(A.greet, G[k + 1][1], x, feet, h, o); ctx.restore(); }
+      }
+      else if (flex && A.flex && lt > flex[0] && lt < flex[1]) inFrameBlend(A.flex, Math.min(A.flex[1] - 1, (lt - flex[0]) * 4), x, feet, h, o);
       else if (!greeting) inFrameBlend(A.work, work, x, feet, h, o);
       else if (lt < look + 0.35) inFrameBlend(A.greet, g0 + (1 - g0) * (lt - look) / 0.35, x, feet, h, o);
       else if (lt < waveEnd) inFrameBlend(A.greet, 2 + (0.5 - 0.5 * Math.cos((lt - look - 0.35) * Math.PI * 3)), x, feet, h, o);
