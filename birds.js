@@ -197,7 +197,7 @@ function hbSlingBack(x, y) {
 }
 
 // ---------- music: an original cumbia loop (accordion, guacharaca, hand drums) ----------
-const HB_MUSIC = { file: 'music/cumbia.mp3?v=3', volume: 0.3, buf: null, loading: false, src: null, gain: null };
+const HB_MUSIC = { file: 'music/cumbia.mp3?v=4', volume: 0.3, buf: null, loading: false, src: null, gain: null };
 function hbMusicStart() {
   if (HB_MUSIC.src || !ac || ac.state !== 'running') { if (!HB_MUSIC.buf && !HB_MUSIC.loading && ac) hbMusicLoad(); return; }
   if (!HB_MUSIC.buf) { hbMusicLoad(); return; }
