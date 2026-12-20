@@ -9,6 +9,9 @@ const HB_LINES = {
   hogStart: ["Nobody builds forts better than me.", "This fort is tremendous. Everybody says so.", "Fake birds!",
              "We're gonna build a wall. A wooden one.", "I have the best mud. The best.", "Nobody's ever seen a fort like this."],
   hogHit:   ["Sad!", "Wrong!", "Unfair!", "Rigged!", "Huge mistake!", "Not nice!"],
+  hogTap:   ["Tremendous!", "Believe me.", "Nobody knows forts like me. Nobody.", "This is the best fort. Many people are saying it.",
+             "Fake news!", "Very unfair!", "We're gonna win so much!", "Huge!", "I know birds. I have the best birds.",
+             "Total disaster!", "Sad!", "You're fired!", "Wrong!", "Make Allen Gulch great again!"],
   germanMiss: ["¿Qué?", "¿Qué?", "Hmm."],
   germanWin:  ["¡Eso!", "¡Qué bien!", "¡Vamos!"],
 };
@@ -31,6 +34,11 @@ const HB_LEVELS = [
   { name: 'High on Stilts',  birds: ['roadrunner', 'turkey', 'sparrow', 'roadrunner'],         build: B => { B.barrels(760, 1); B.stilts(910); B.stoneHut(1130, false, true); } },
   { name: "The Boss's Fort", birds: ['turkey', 'roadrunner', 'sparrow', 'turkey', 'roadrunner'], build: B => { B.crates(760, 2); B.fort(990); B.barrels(1200, 3); } },
 ];
+
+if (typeof TOWN_VOICES !== 'undefined') {
+  TOWN_VOICES.hog = { snd: 'aah', pitch: 0.8, speed: 7, wobble: 0.3, gruff: 1 };
+  TOWN_VOICES.hogboss = { snd: 'aah', pitch: 0.6, speed: 6, wobble: 0.3, gruff: 1 };
+}
 
 // ---------- art (stand-ins until Max's art arrives) ----------
 const HB_GERMAN = ['german_greet', 16, 0.499, 0.953];   // his sheet from the intro: holding a clay bird, then waving it
@@ -87,13 +95,13 @@ function hbHog(x, y, r, rot = 0, o = {}) {
   // tie
   ctx.fillStyle = '#c8202a'; ctx.beginPath(); ctx.moveTo(-4, 16); ctx.lineTo(4, 16); ctx.lineTo(6, 32); ctx.lineTo(0, 38); ctx.lineTo(-6, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
   // ears
-  ctx.fillStyle = '#f0a070';
+  ctx.fillStyle = '#f28a2a';
   for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 14, -18); ctx.lineTo(sx * 28, -28); ctx.lineTo(sx * 25, -10); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   // head
-  const g = ctx.createRadialGradient(-6, -6, 4, 0, 0, 30); g.addColorStop(0, '#ffc08a'); g.addColorStop(1, '#f08a4a');
+  const g = ctx.createRadialGradient(-6, -6, 4, 0, 0, 30); g.addColorStop(0, '#ffb45a'); g.addColorStop(1, '#ee7a18');
   ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 26, 24, 0, 0, 7); ctx.fill(); ctx.stroke();
   // pale goggle-tan around the eyes
-  ctx.fillStyle = '#ffe2c4'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 9, -5, 7.5, 5.5, 0, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#ffe6b8'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 9, -5, 7.5, 5.5, 0, 0, 7); ctx.fill(); }
   // eyes (dizzy = spirals)
   if (o.dizzy) {
     ctx.lineWidth = 2;
@@ -104,7 +112,7 @@ function hbHog(x, y, r, rot = 0, o = {}) {
     ctx.lineWidth = 3; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 15, -12); ctx.lineTo(sx * 4, -9); ctx.stroke(); }
   }
   // snout
-  ctx.fillStyle = '#f6a57c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 7, 10, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffa04a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 7, 10, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 3.5, 7, 1.8, 2.8, 0, 0, 7); ctx.fill(); }
   // little pursed mouth
   ctx.fillStyle = '#7a2a1a'; ctx.beginPath(); ctx.ellipse(0, 18, o.talk ? 4 : 3, o.talk ? 4 : 2.2, 0, 0, 7); ctx.fill();
@@ -113,11 +121,19 @@ function hbHog(x, y, r, rot = 0, o = {}) {
   ctx.beginPath(); ctx.ellipse(0, -22, 30, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-15, -23); ctx.quadraticCurveTo(-16, -42, -6, -40); ctx.quadraticCurveTo(0, -36, 6, -40); ctx.quadraticCurveTo(16, -42, 15, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = o.boss ? '#c8202a' : '#3a2412'; ctx.fillRect(-14, -28, 28, 4);
-  // the famous golden swoop of hair, poking out from under the hat
-  ctx.fillStyle = '#f7d046'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(-22, -18); ctx.quadraticCurveTo(-6, -30, 18, -20); ctx.quadraticCurveTo(26, -14, 24, -8);
-  ctx.quadraticCurveTo(14, -16, -4, -14); ctx.quadraticCurveTo(-16, -13, -22, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#d9a820'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, -18); ctx.quadraticCurveTo(4, -24, 18, -15); ctx.stroke();
+  // the famous swirly yellow hair: side tufts, a big swoop over the forehead and a curl at the front
+  ctx.fillStyle = '#ffd62e'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 22, -20); ctx.quadraticCurveTo(sx * 34, -14, sx * 28, -2); ctx.quadraticCurveTo(sx * 26, -10, sx * 20, -10); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(-26, -20); ctx.bezierCurveTo(-14, -36, 18, -34, 30, -20);
+  ctx.bezierCurveTo(36, -12, 30, -2, 22, -6); ctx.bezierCurveTo(26, -12, 20, -16, 12, -14);
+  ctx.bezierCurveTo(0, -12, -14, -12, -26, -20); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#d99a10'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-18, -20); ctx.bezierCurveTo(-6, -28, 14, -28, 24, -18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-10, -16); ctx.bezierCurveTo(0, -22, 12, -22, 20, -14); ctx.stroke();
+  // the curl
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let a = 0; a < 9; a += 0.3) ctx.lineTo(26 + Math.cos(a) * (6 - a * 0.6), -12 + Math.sin(a) * (6 - a * 0.6));
+  ctx.stroke(); ctx.strokeStyle = INK;
   if (o.boss) { ctx.fillStyle = '#f5c542'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3 : 7; ctx.lineTo(Math.cos(a) * rr, -32 + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
   // hurt: a bandage
   if (o.hurt) { ctx.fillStyle = '#f4ead2'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.save(); ctx.translate(14, 6); ctx.rotate(0.6); ctx.fillRect(-8, -3, 16, 6); ctx.strokeRect(-8, -3, 16, 6); ctx.restore(); }
@@ -453,6 +469,10 @@ function HappyBirds(levelIdx) {
       if (state === 'over') { if (endT > 0.9) for (const e of endButtons) if (inside(e.b, x, y)) { sfx('swish'); e.act(); return; } return; }
       if (inside(bRetry, x, y)) { go(HappyBirds(levelIdx)); return; }
       if (inside(bMenu, x, y)) { go(HappyBirdsMenu()); return; }
+      for (const h of hogs) if (!h.hb.dead && Math.hypot(x - h.position.x, y - h.position.y) < h.hb.r + 22) {
+        let line = pick(HB_LINES.hogTap); if (hogSay && hogSay.txt === line) line = pick(HB_LINES.hogTap);
+        hogSay = { txt: line, t: 2.4, hog: h }; if (typeof townBabble === 'function') townBabble(h.hb.boss ? 'hogboss' : 'hog', line); return;
+      }
       if (bird && bird.hbBird === 'roadrunner' && !dashed && flightT > 0.08) {
         dashed = true; const v = bird.velocity, sp = Math.hypot(v.x, v.y) || 1;
         M.Body.setVelocity(bird, { x: v.x / sp * 24, y: v.y / sp * 24 }); sfx('swish');
