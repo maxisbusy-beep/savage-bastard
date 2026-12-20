@@ -50,6 +50,7 @@ const TOWN_VOICES = {
 const TOWN_GAMES = {
   jimmy: { name: 'Lake Day', start: () => go(Lake()), done: () => save.lakeDone },
   jerry: { name: 'Hey, Loser!', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
+  german: { name: 'Happy Birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
 };
 
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
@@ -60,8 +61,8 @@ const TOWN_PEOPLE = [
   { key: 'angel',  name: 'Angel',          x: 1110, h: 490, b: [945, 1330] },
   { key: 'jerry',  name: 'Jerry Mark',     x: 1395, h: 470, b: [1330, 1460] },
   { key: 'janet',  name: 'Miss Janet',     x: 1720, h: 480, b: [1460, 1940] },
-  { key: 'wes',    name: 'Wes & Germán',   x: 2085, h: 500, b: [1950, 2190], plateX: 2175 },
-  { key: 'german', name: 'Germán',         x: 2265, h: 470, b: [2190, 2400], noPlate: true },
+  { key: 'wes',    name: 'Wes',            x: 2085, h: 500, b: [1950, 2190], plateX: 2010 },
+  { key: 'german', name: 'Germán',         x: 2265, h: 470, b: [2190, 2400], plateX: 2290 },
   { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, h: 510, b: [2400, 2900] },
   { key: 'savage', name: 'The Savage Bastard', x: 3260, h: 0, b: [2900, 3660] },
   { key: 'stache', name: 'The Mustache',   x: 3780, h: 380, b: [3660, 4032] },
