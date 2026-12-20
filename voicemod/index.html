@@ -78,6 +78,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="seg" role="group" aria-label="What Play plays"><button id="hMod" aria-pressed="true">Modded</button><button id="hOrig" aria-pressed="false">Original</button></div>
     <label class="ck"><input type="checkbox" id="loop" checked> Loop</label>
     <label class="fb">Open audio file<input type="file" id="fOpen" accept="audio/*,video/*"></label>
+    <button id="clearBtn" disabled>Start over</button>
     <input type="file" id="fRec" accept="audio/*" capture hidden>
     <span id="info"></span>
   </div>
@@ -220,6 +221,7 @@ function ui(){
  $('pauseBtn').disabled=state==='idle';$('pauseBtn').querySelector('span').textContent=(state==='recPaused'||state==='paused')?'Resume':'Pause';
  $('stopBtn').disabled=state==='idle';
  for(const i of['mp3Btn','wavBtn'])$(i).disabled=isBusy||!src||rec;
+ $('clearBtn').disabled=!src&&!rec;
 }
 const busy=b=>{isBusy=b;ui()};
 function setState(s){state=s;ui();badge()}
@@ -239,7 +241,7 @@ async function loadBlob(blob,name){
 }
 for(const id of['fRec','fOpen'])$(id).onchange=e=>{const f=e.target.files[0];if(f)loadBlob(f,f.name);e.target.value=''};
 
-let mr=null,recT=0,recAcc=0,micBlocked=false;
+let mr=null,recT=0,recAcc=0,micBlocked=false,discardRec=false,clrT=0;
 const recTime=()=>recAcc+(state==='rec'?performance.now()-recT:0);
 async function startRec(){
  if(micBlocked){$('fRec').click();return}
@@ -250,11 +252,20 @@ async function startRec(){
   const ms=c.createMediaStreamSource(st),an=c.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.2;ms.connect(an);activeAn=an;
   const chunks=[];mr=new MediaRecorder(st);
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());try{ms.disconnect()}catch(e){}activeAn=null;setState('idle');loadBlob(new Blob(chunks,{type:mr.mimeType||'audio/webm'}),'recording')};
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());try{ms.disconnect()}catch(e){}activeAn=null;setState('idle');if(!discardRec)loadBlob(new Blob(chunks,{type:mr.mimeType||'audio/webm'}),'recording');discardRec=false};
   sizeSg();clearSpec();recAcc=0;recT=performance.now();mr.start();setState('rec');draw();anim();
  }catch(e){micBlocked=true;status('The live mic is blocked here, so your phone’s recorder opens instead. Save the recording there and it loads here.');$('fRec').click()}
 }
 function finishRec(){if(mr&&mr.state!=='inactive'){recAcc=recTime();mr.stop()}}
+function clearAll(){
+ if(mr&&mr.state!=='inactive'){discardRec=true;mr.stop()}
+ stopPlay(true);src=null;pre=null;preKey='';voc={key:'',buf:null};activeAn=null;
+ $('info').textContent='';$('fname').value='voice';sizeSg();clearSpec();setState('idle');busy(false);draw();
+ status('Cleared. Press Record for a new take. Your slider settings are kept.');
+}
+$('clearBtn').onclick=()=>{const b=$('clearBtn');
+ if(b.dataset.arm){clearTimeout(clrT);delete b.dataset.arm;b.textContent='Start over';clearAll();return}
+ b.dataset.arm='1';b.textContent='Tap again to clear';clrT=setTimeout(()=>{delete b.dataset.arm;b.textContent='Start over'},3000)};
 $('recBtn').onclick=()=>{if(state==='rec'||state==='recPaused')finishRec();else startRec()};
 
 /* ---------- FFT + phase vocoder (pitch / formant / robot / whisper) ---------- */
