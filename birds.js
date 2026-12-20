@@ -493,12 +493,12 @@ function HappyBirdsMenu() {
       if (INTRO_IMG.german_greet && INTRO_IMG.german_greet.complete && INTRO_IMG.german_greet.naturalWidth) inFrame(HB_GERMAN, 5 + Math.floor(t * 5) % 11, 150, G_MENU, 380);
       bigText('HAPPY BIRDS', W / 2 + 90, 90, 96, '#ffe14a');
       bigText("Germán's clay birds vs. the Hog Gang", W / 2 + 90, 165, 32, '#fff3d0');
-      hbBird('sparrow', 1150, 95 + Math.sin(t * 3) * 8, 34, Math.sin(t * 3) * 0.2);
-      hbHog(330, 120 + Math.sin(t * 2.4) * 4, 38, Math.sin(t * 1.3) * 0.1);
+      hbBird('sparrow', 1215, 95 + Math.sin(t * 3) * 8, 34, Math.sin(t * 3) * 0.2);
+      hbHog(250, 120 + Math.sin(t * 2.4) * 4, 38, Math.sin(t * 1.3) * 0.1);
       boxes.length = 0;
       HB_LEVELS.forEach((L, i) => {
         const col = i % 3, row = Math.floor(i / 3), b = { x: 360 + col * 290, y: 230 + row * 175, w: 260, h: 150 };
-        const open = i === 0 || (sv.stars[i - 1] || 0) > 0;
+        const open = i === 0 || (sv.stars[i - 1] || 0) > 0 || (sv.stars[i] || 0) > 0;
         ctx.fillStyle = open ? '#d9a25a' : '#6b5638'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(b.x, b.y, b.w, b.h, 14); ctx.fill(); ctx.stroke();
         bigText(String(i + 1), b.x + 40, b.y + 42, 46, open ? '#fff3d0' : '#a89878');
         ctx.font = `bold ${Math.round(24 * UI)}px Georgia, serif`; ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(open ? L.name : '🔒 locked', b.x + 76, b.y + 44, b.w - 86);
