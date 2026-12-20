@@ -1,0 +1,522 @@
+// =====================================================================
+//  THE SAVAGE BASTARD  -  HAPPY BIRDS (Germán's game)
+//  Germán slings his painted clay birds at the Hog Gang's wobbly forts.
+//  Physics by matter.js (lib/matter.min.js).
+// =====================================================================
+
+// ---------- LINES: edit these freely, keep the quotes and commas ----------
+const HB_LINES = {
+  hogStart: ["Nobody builds forts better than me.", "This fort is tremendous. Everybody says so.", "Fake birds!",
+             "We're gonna build a wall. A wooden one.", "I have the best mud. The best.", "Nobody's ever seen a fort like this."],
+  hogHit:   ["Sad!", "Wrong!", "Unfair!", "Rigged!", "Huge mistake!", "Not nice!"],
+  germanMiss: ["¿Qué?", "¿Qué?", "Hmm."],
+  germanWin:  ["¡Eso!", "¡Qué bien!", "¡Vamos!"],
+};
+
+// ---------- the clay birds ----------
+// r = size, density = how heavy, power = how hard it hits
+const HB_BIRDS = {
+  sparrow:    { name: 'Clay Sparrow', r: 22, density: 0.004, power: 1.0 },
+  roadrunner: { name: 'Roadrunner',   r: 21, density: 0.004, power: 1.0, tip: 'Tap while it flies to make it ZOOM!' },
+  turkey:     { name: 'Big Turkey',   r: 31, density: 0.011, power: 3.2, tip: 'Heavy! The turkey smashes right through.' },
+};
+
+// ---------- the levels ----------
+// Each level = which birds Germán gets (in order) + what the Hog Gang built.
+// Pieces: crates(x, howMany), shack(x), tower(x), barrels(x, howMany), stoneHut(x), stilts(x), fort(x)
+const HB_LEVELS = [
+  { name: 'Fence Line',      birds: ['sparrow', 'sparrow', 'sparrow'],                         build: B => { B.crates(880, 1); B.shack(1090); } },
+  { name: 'Two-Story Hog',   birds: ['sparrow', 'roadrunner', 'sparrow'],                      build: B => { B.tower(930); B.barrels(1150, 2); } },
+  { name: 'Rock & Wood',     birds: ['sparrow', 'roadrunner', 'turkey', 'sparrow'],            build: B => { B.crates(780, 2); B.stoneHut(980); B.tower(1170, true); } },
+  { name: 'High on Stilts',  birds: ['roadrunner', 'turkey', 'sparrow', 'roadrunner'],         build: B => { B.barrels(760, 1); B.stilts(910); B.stoneHut(1130, false, true); } },
+  { name: "The Boss's Fort", birds: ['turkey', 'roadrunner', 'sparrow', 'turkey', 'roadrunner'], build: B => { B.crates(760, 2); B.fort(990); B.barrels(1200, 3); } },
+];
+
+// ---------- art (stand-ins until Max's art arrives) ----------
+const HB_GERMAN = ['german_greet', 16, 0.499, 0.953];   // his sheet from the intro: holding a clay bird, then waving it
+
+function HappyBirdsSave() {
+  if (!save.birds) save.birds = { stars: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0] };
+  return save.birds;
+}
+
+// ---------- drawing helpers ----------
+function hbBird(kind, x, y, r, rot = 0, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (o.flip) ctx.scale(-1, 1);
+  const s = r / 22; ctx.scale(s, s);
+  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+  const col = kind === 'roadrunner' ? { body: '#7a8fb0', belly: '#e9dcc0', head: '#5a6f94', tail: '#36507a', wing: '#c8693a' }
+    : kind === 'turkey' ? { body: '#8a4a2a', belly: '#d49a5a', head: '#c9c0b0', tail: '#e8a13a', wing: '#5a2e18' }
+    : { body: '#e88b3a', belly: '#f7d27a', head: '#f0a040', tail: '#3f8fc0', wing: '#7b4fa8' };
+  // tail
+  ctx.fillStyle = col.tail;
+  if (kind === 'turkey') {
+    for (let i = -2; i <= 2; i++) { ctx.save(); ctx.rotate(Math.PI + i * 0.35); ctx.beginPath(); ctx.ellipse(28, 0, 16, 7, 0, 0, 7); ctx.fillStyle = i % 2 ? '#e8a13a' : '#c0392b'; ctx.fill(); ctx.stroke(); ctx.restore(); }
+  } else {
+    ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(kind === 'roadrunner' ? -44 : -34, -14); ctx.lineTo(kind === 'roadrunner' ? -42 : -32, 4); ctx.lineTo(-14, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // body
+  const g = ctx.createRadialGradient(-6, -8, 4, 0, 0, 26); g.addColorStop(0, col.belly); g.addColorStop(0.55, col.body); g.addColorStop(1, col.body);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 22, 20, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // painted wing (a little flower, like Germán paints them)
+  ctx.fillStyle = col.wing; ctx.beginPath(); ctx.ellipse(-4, 3, 11, 8, -0.3, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#ffe9a8'; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ctx.beginPath(); ctx.arc(-4 + Math.cos(a) * 4, 3 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(-4, 3, 2, 0, 7); ctx.fill();
+  // dots of paint
+  ctx.fillStyle = 'rgba(255,255,255,0.55)'; for (const [dx, dy] of [[8, 10], [12, 4], [4, 14]]) { ctx.beginPath(); ctx.arc(dx, dy, 1.8, 0, 7); ctx.fill(); }
+  // head + crest
+  ctx.lineWidth = 3.5;
+  if (kind === 'roadrunner') { ctx.fillStyle = col.head; ctx.beginPath(); ctx.moveTo(8, -14); ctx.lineTo(4, -30); ctx.lineTo(12, -22); ctx.lineTo(14, -32); ctx.lineTo(18, -18); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (kind === 'turkey') { ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.ellipse(24, 4, 4, 9, 0.2, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = col.head; ctx.beginPath(); ctx.arc(12, -10, 11, 0, 7); ctx.fill(); ctx.stroke();
+  // beak
+  ctx.fillStyle = '#f5c542'; ctx.beginPath(); ctx.moveTo(20, -13); ctx.lineTo(kind === 'roadrunner' ? 38 : 31, -9); ctx.lineTo(20, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // eye + determined brow
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(14, -12, 4.5, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(15.5, -12, 2.2, 0, 7); ctx.fill();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(19, -16); ctx.stroke();
+  // clay shine
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-8, -10, 6, 3, -0.5, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+// A hog of the Hog Gang: cowboy hat, golden swoop of hair, orange tan, long red tie.
+function hbHog(x, y, r, rot = 0, o = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  const s = r / 26; ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+  // tie
+  ctx.fillStyle = '#c8202a'; ctx.beginPath(); ctx.moveTo(-4, 16); ctx.lineTo(4, 16); ctx.lineTo(6, 32); ctx.lineTo(0, 38); ctx.lineTo(-6, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // ears
+  ctx.fillStyle = '#f0a070';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 14, -18); ctx.lineTo(sx * 28, -28); ctx.lineTo(sx * 25, -10); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // head
+  const g = ctx.createRadialGradient(-6, -6, 4, 0, 0, 30); g.addColorStop(0, '#ffc08a'); g.addColorStop(1, '#f08a4a');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 26, 24, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // pale goggle-tan around the eyes
+  ctx.fillStyle = '#ffe2c4'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 9, -5, 7.5, 5.5, 0, 0, 7); ctx.fill(); }
+  // eyes (dizzy = spirals)
+  if (o.dizzy) {
+    ctx.lineWidth = 2;
+    for (const sx of [-1, 1]) { ctx.beginPath(); for (let a = 0; a < 12; a += 0.4) ctx.lineTo(sx * 9 + Math.cos(a + (o.t || 0) * 8) * a * 0.45, -5 + Math.sin(a + (o.t || 0) * 8) * a * 0.45); ctx.stroke(); }
+  } else {
+    ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 9, -4, 2.6, 1.6, 0, 0, 7); ctx.fill(); }
+    // squinty scowl brows
+    ctx.lineWidth = 3; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 15, -12); ctx.lineTo(sx * 4, -9); ctx.stroke(); }
+  }
+  // snout
+  ctx.fillStyle = '#f6a57c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 7, 10, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 3.5, 7, 1.8, 2.8, 0, 0, 7); ctx.fill(); }
+  // little pursed mouth
+  ctx.fillStyle = '#7a2a1a'; ctx.beginPath(); ctx.ellipse(0, 18, o.talk ? 4 : 3, o.talk ? 4 : 2.2, 0, 0, 7); ctx.fill();
+  // cowboy hat
+  ctx.fillStyle = o.boss ? '#f4f0e6' : '#6b4423';
+  ctx.beginPath(); ctx.ellipse(0, -22, 30, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-15, -23); ctx.quadraticCurveTo(-16, -42, -6, -40); ctx.quadraticCurveTo(0, -36, 6, -40); ctx.quadraticCurveTo(16, -42, 15, -23); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = o.boss ? '#c8202a' : '#3a2412'; ctx.fillRect(-14, -28, 28, 4);
+  // the famous golden swoop of hair, poking out from under the hat
+  ctx.fillStyle = '#f7d046'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-22, -18); ctx.quadraticCurveTo(-6, -30, 18, -20); ctx.quadraticCurveTo(26, -14, 24, -8);
+  ctx.quadraticCurveTo(14, -16, -4, -14); ctx.quadraticCurveTo(-16, -13, -22, -18); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#d9a820'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, -18); ctx.quadraticCurveTo(4, -24, 18, -15); ctx.stroke();
+  if (o.boss) { ctx.fillStyle = '#f5c542'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 3 : 7; ctx.lineTo(Math.cos(a) * rr, -32 + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // hurt: a bandage
+  if (o.hurt) { ctx.fillStyle = '#f4ead2'; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.save(); ctx.translate(14, 6); ctx.rotate(0.6); ctx.fillRect(-8, -3, 16, 6); ctx.strokeRect(-8, -3, 16, 6); ctx.restore(); }
+  ctx.restore();
+}
+
+function hbBlock(b) {
+  const d = b.hb, w = d.w, h = d.h, cracked = d.hp < d.max * 0.5;
+  ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
+  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  if (d.kind === 'wood') {
+    ctx.fillStyle = '#b07a42'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
+    ctx.strokeStyle = 'rgba(70,40,15,0.45)'; ctx.lineWidth = 1.5;
+    const long = w > h;
+    for (let i = 1; i < 3; i++) { ctx.beginPath(); if (long) { ctx.moveTo(-w / 2 + 6, -h / 2 + i * h / 3); ctx.lineTo(w / 2 - 6, -h / 2 + i * h / 3 + 1); } else { ctx.moveTo(-w / 2 + i * w / 3, -h / 2 + 6); ctx.lineTo(-w / 2 + i * w / 3 + 1, h / 2 - 6); } ctx.stroke(); }
+    ctx.fillStyle = '#c9c2b0'; for (const [nx, ny] of long ? [[-w / 2 + 7, 0], [w / 2 - 7, 0]] : [[0, -h / 2 + 7], [0, h / 2 - 7]]) { ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, 7); ctx.fill(); }
+  } else if (d.kind === 'crate') {
+    ctx.fillStyle = '#c8924f'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
+    ctx.strokeStyle = '#7a4f22'; ctx.lineWidth = 5; ctx.strokeRect(-w / 2 + 5, -h / 2 + 5, w - 10, h - 10);
+    ctx.beginPath(); ctx.moveTo(-w / 2 + 7, -h / 2 + 7); ctx.lineTo(w / 2 - 7, h / 2 - 7); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(-w / 2, -h / 2, w, h);
+  } else if (d.kind === 'barrel') {
+    ctx.fillStyle = '#9a5f2e'; rrect(-w / 2, -h / 2, w, h, w * 0.3); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#3d3d3d'; ctx.lineWidth = 4; for (const yy of [-h * 0.3, h * 0.3]) { ctx.beginPath(); ctx.moveTo(-w / 2 + 2, yy); ctx.lineTo(w / 2 - 2, yy); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(60,30,10,0.5)'; ctx.lineWidth = 1.5; for (const xx of [-w * 0.2, w * 0.2]) { ctx.beginPath(); ctx.moveTo(xx, -h / 2 + 4); ctx.lineTo(xx, h / 2 - 4); ctx.stroke(); }
+  } else { // stone
+    ctx.fillStyle = '#9b958a'; rrect(-w / 2, -h / 2, w, h, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(-w / 2 + 4, -h / 2 + 4, w - 8, 5);
+  }
+  if (cracked) { ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w * 0.2, -h / 2); ctx.lineTo(0, -h * 0.1); ctx.lineTo(-w * 0.1, h * 0.15); ctx.lineTo(w * 0.15, h / 2); ctx.stroke(); }
+  ctx.restore();
+}
+
+function hbBackdrop(t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, 650); sky.addColorStop(0, '#6fb2d8'); sky.addColorStop(0.65, '#f3d9a4'); sky.addColorStop(1, '#f0b878');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#fff3c8'; ctx.beginPath(); ctx.arc(1080, 130, 55, 0, 7); ctx.fill();
+  // drifting clouds
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (let i = 0; i < 3; i++) { const cx = ((t * 12 + i * 480) % (W + 300)) - 150, cy = 90 + i * 45; ctx.beginPath(); ctx.ellipse(cx, cy, 70, 18, 0, 0, 7); ctx.ellipse(cx + 40, cy - 10, 40, 16, 0, 0, 7); ctx.fill(); }
+  // mesas
+  ctx.fillStyle = '#c9794a';
+  ctx.beginPath(); ctx.moveTo(380, 650); ctx.lineTo(420, 430); ctx.lineTo(610, 430); ctx.lineTo(650, 650); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(840, 650); ctx.lineTo(880, 470); ctx.lineTo(960, 470); ctx.lineTo(990, 650); ctx.fill();
+  ctx.fillStyle = '#b5653a'; ctx.fillRect(420, 430, 190, 14); ctx.fillRect(880, 470, 80, 12);
+  ctx.fillStyle = '#d98d5a'; ctx.beginPath(); ctx.moveTo(-20, 650); ctx.quadraticCurveTo(300, 560, 640, 620); ctx.quadraticCurveTo(1000, 560, 1300, 610); ctx.lineTo(1300, 650); ctx.fill();
+  // ground
+  const gr = ctx.createLinearGradient(0, 640, 0, H); gr.addColorStop(0, '#d9a868'); gr.addColorStop(1, '#a8743e');
+  ctx.fillStyle = gr; ctx.fillRect(0, 648, W, H - 648);
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 650); ctx.lineTo(W, 650); ctx.stroke();
+  ctx.fillStyle = 'rgba(90,55,25,0.35)'; for (let i = 0; i < 40; i++) { const x = (i * 197) % W, y = 662 + (i * 53) % 50; ctx.fillRect(x, y, 10, 3); }
+  // a saguaro
+  ctx.fillStyle = '#5f8f4a'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  rrect(600, 545, 24, 105, 12); ctx.fill(); ctx.stroke(); rrect(580, 575, 14, 40, 7); ctx.fill(); ctx.stroke(); rrect(630, 560, 14, 36, 7); ctx.fill(); ctx.stroke();
+  // the back porch of From the Dirt
+  ctx.fillStyle = '#7a5030'; ctx.fillRect(0, 380, 60, 270); ctx.strokeRect(-4, 380, 64, 270);
+  ctx.fillStyle = '#5a3a1e'; ctx.fillRect(0, 370, 90, 16); ctx.strokeRect(-4, 370, 94, 16);
+  ctx.save(); ctx.translate(30, 440); ctx.rotate(-Math.PI / 2); ctx.font = '18px ' + (typeof IN_RYE !== 'undefined' ? IN_RYE : 'Georgia'); ctx.fillStyle = '#ffe7a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('FROM THE DIRT', -40, 0); ctx.restore();
+}
+
+function hbSlingBack(x, y) {
+  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  ctx.fillStyle = '#7a4a22';
+  ctx.beginPath(); ctx.moveTo(x - 9, 650); ctx.lineTo(x + 9, 650); ctx.lineTo(x + 7, y + 60); ctx.lineTo(x + 30, y + 4); ctx.lineTo(x + 18, y); ctx.lineTo(x + 2, y + 42); ctx.lineTo(x - 2, y + 42); ctx.lineTo(x - 18, y); ctx.lineTo(x - 30, y + 4); ctx.lineTo(x - 7, y + 60); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4a2c12'; ctx.fillRect(x - 8, y + 90, 16, 18);
+}
+
+// ---------- the game ----------
+function HappyBirds(levelIdx) {
+  const M = Matter, endless = levelIdx >= HB_LEVELS.length;
+  const lvl = endless ? hbRandomLevel() : HB_LEVELS[levelIdx];
+  const engine = M.Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8 });
+  engine.gravity.y = 1;
+  const world = engine.world, G = 650, ANCHOR = { x: 250, y: 482 }, MAXPULL = 135, LAUNCH_K = 0.145, GRAV = 0.001 * (1000 / 60) * (1000 / 60);
+  M.Composite.add(world, M.Bodies.rectangle(640, G + 60, 4000, 120, { isStatic: true, friction: 0.9, label: 'ground' }));
+  const blocks = [], hogs = [], fx = [], pops = [], dizzy = [];
+  let t = 0, acc = 0, score = 0, grace = 1.6, queue = lvl.birds.slice(), bird = null, loaded = null, pull = null;
+  let state = 'play', stateT = 0, flightT = 0, still = 0, dashed = false, didDamage = false, hogSay = null, germanSay = null, endT = 0, won = false, waveT = -1;
+  const totalBirds = queue.length;
+
+  // builder for the pieces
+  const B = {
+    add(kind, x, y, w, h, o = {}) {
+      const opts = { friction: 0.8, frictionStatic: 1.2, restitution: 0.05, density: kind === 'stone' ? 0.004 : kind === 'barrel' ? 0.0018 : 0.0015, chamfer: kind === 'barrel' ? { radius: 6 } : undefined };
+      const b = M.Bodies.rectangle(x, y, w, h, opts);
+      const max = { wood: 70, crate: 60, barrel: 55, stone: 200 }[kind];
+      b.hb = { kind, w, h, hp: max, max }; blocks.push(b); M.Composite.add(world, b); return y - h / 2;
+    },
+    post(x, base, h = 100, stone) { return this.add(stone ? 'stone' : 'wood', x, base - h / 2, stone ? 28 : 20, h); },
+    beam(x, base, w = 160, stone) { return this.add(stone ? 'stone' : 'wood', x, base - 10, w, 20); },
+    crate(x, base, s = 58) { return this.add('crate', x, base - s / 2, s, s); },
+    barrel(x, base) { return this.add('barrel', x, base - 31, 44, 62); },
+    hog(x, base, boss) {
+      const r = boss ? 40 : 25;
+      const h = M.Bodies.circle(x, base - r, r, { friction: 0.8, frictionStatic: 1, restitution: 0.1, density: 0.002 });
+      h.hb = { hog: true, r, boss: !!boss, hp: boss ? 90 : 28, max: boss ? 90 : 28 }; hogs.push(h); M.Composite.add(world, h); return base - 2 * r;
+    },
+    // ready-made pieces
+    crates(x, n) { let y = G; for (let i = 0; i < n; i++) y = this.crate(x, y); this.hog(x, y); },
+    shack(x, hogInside = false) {
+      this.post(x - 62, G); this.post(x + 62, G); const top = this.beam(x, G - 100, 165);
+      if (hogInside) this.hog(x, G); this.hog(x, top);
+    },
+    tower(x, stoneBase) {
+      this.post(x - 58, G, 100, stoneBase); this.post(x + 58, G, 100, stoneBase); let top = this.beam(x, G - 100, 160);
+      this.hog(x, G);
+      this.post(x - 45, top, 80); this.post(x + 45, top, 80); top = this.beam(x, top - 80, 130);
+      this.hog(x, top);
+    },
+    barrels(x, n) { let y = G; for (let i = 0; i < n; i++) y = this.barrel(x, y); this.hog(x, y); },
+    stoneHut(x, boss, tall) {
+      const h = tall ? 120 : 100;
+      this.post(x - 70, G, h, true); this.post(x + 70, G, h, true); const top = this.beam(x, G - h, 190);
+      this.hog(x, G, boss); this.crate(x - 40, top, 46); this.hog(x + 30, top);
+    },
+    stilts(x) {
+      this.post(x - 55, G, 170); this.post(x + 55, G, 170); const top = this.beam(x, G - 170, 150);
+      this.hog(x, top);
+    },
+    fort(x) {
+      this.post(x - 95, G, 130, true); this.post(x + 95, G, 130, true);
+      this.hog(x, G, true);
+      let top = this.beam(x, G - 130, 225);
+      this.post(x - 60, top, 80); this.post(x + 60, top, 80); this.hog(x, top); top = this.beam(x, top - 80, 150);
+      this.hog(x, top);
+    },
+  };
+  lvl.build(B);
+  const startHogs = hogs.length;
+  for (const b of blocks.concat(hogs)) b.hbStart = { x: b.position.x, y: b.position.y };
+
+  function damage(b, amount, force) {
+    if (!b.hb || b.hb.dead || (grace > 0 && !force)) return;
+    b.hb.hp -= amount; if (amount > 8) didDamage = true;
+    if (b.hb.hp > 0) { if (b.hb.hog && amount > 6 && Math.random() < 0.6) pops.push({ x: b.position.x, y: b.position.y - 50, txt: pick(HB_LINES.hogHit), t: 1.1, s: 30 }); return; }
+    b.hb.dead = true; M.Composite.remove(world, b);
+    if (b.hb.hog) {
+      score += b.hb.boss ? 10000 : 5000; sfx('coin');
+      dizzy.push({ x: b.position.x, y: b.position.y, vx: rand(-1.5, 1.5), vy: -7, r: b.hb.r, boss: b.hb.boss, t: 0, rot: 0 });
+      pops.push({ x: b.position.x, y: b.position.y - 60, txt: b.hb.boss ? '10000' : '5000', t: 1.2, s: 40 });
+      for (let i = 0; i < 14; i++) fx.push({ x: b.position.x, y: b.position.y, vx: rand(-4, 4), vy: rand(-5, 1), r: rand(8, 18), t: 0, max: rand(0.5, 0.9), kind: 'dust' });
+    } else {
+      score += b.hb.kind === 'stone' ? 1000 : 500; sfx('punch');
+      const col = b.hb.kind === 'stone' ? '#9b958a' : b.hb.kind === 'crate' ? '#c8924f' : '#a06a36';
+      for (let i = 0; i < 10; i++) fx.push({ x: b.position.x + rand(-b.hb.w / 3, b.hb.w / 3), y: b.position.y + rand(-b.hb.h / 3, b.hb.h / 3), vx: rand(-4, 4), vy: rand(-6, 0), r: rand(4, 9), t: 0, max: rand(0.6, 1.1), kind: 'chip', col, rot: rand(0, 6) });
+    }
+  }
+  M.Events.on(engine, 'collisionStart', ev => {
+    for (const pr of ev.pairs) {
+      const a = pr.bodyA, b = pr.bodyB;
+      const rel = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+      if (rel < 2) continue;
+      const hitBy = (o) => o.isStatic ? 2.5 : o.hbBird ? HB_BIRDS[o.hbBird].power * (o === bird && dashed ? 1.4 : 1) : Math.min(3, o.mass / 6);
+      const base = (rel - 2) * 10;
+      if (a.hb) damage(a, base * hitBy(b));
+      if (b.hb) damage(b, base * hitBy(a));
+      if ((a.hbBird || b.hbBird) && rel > 4) sfx('hit');
+    }
+  });
+
+  function loadNext() {
+    loaded = queue.length ? queue.shift() : null; pull = null; dashed = false; didDamage = false;
+    if (loaded && HB_BIRDS[loaded].tip && !HappyBirds.tipped[loaded]) { HappyBirds.tipped[loaded] = true; pops.push({ x: W / 2, y: 110, txt: HB_BIRDS[loaded].tip, t: 3.2, s: 34, fixed: true }); }
+  }
+  loadNext();
+  hogSay = { txt: pick(HB_LINES.hogStart), t: 3.2, hog: hogs.find(h => h.hb.boss) || hogs[hogs.length - 1] };
+  if (levelIdx === 0 && !endless) pops.push({ x: W / 2, y: 110, txt: 'Drag the bird back, then let go!', t: 4, s: 36, fixed: true });
+
+  function launch() {
+    const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }, d = HB_BIRDS[loaded];
+    bird = M.Bodies.circle(ANCHOR.x + pull.x, ANCHOR.y + pull.y, d.r, { density: d.density, friction: 0.6, restitution: 0.35, frictionAir: 0 });
+    bird.hbBird = loaded; M.Composite.add(world, bird); M.Body.setVelocity(bird, v);
+    loaded = null; pull = null; flightT = 0; still = 0; sfx('swish');
+  }
+  function finishBird() {
+    if (!bird) return;
+    for (let i = 0; i < 8; i++) fx.push({ x: bird.position.x, y: bird.position.y, vx: rand(-3, 3), vy: rand(-4, 0), r: rand(3, 7), t: 0, max: 0.8, kind: 'chip', col: '#e88b3a', rot: 0 });
+    M.Composite.remove(world, bird); bird = null;
+    if (!didDamage && hogs.some(h => !h.hb.dead)) { germanSay = { txt: pick(HB_LINES.germanMiss), t: 1.6 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt); }
+    stateT = 0.7; state = 'reload';
+  }
+  function hogsLeft() { return hogs.filter(h => !h.hb.dead).length; }
+  function stars() { const left = queue.length + (loaded ? 1 : 0); return left >= 2 ? 3 : left === 1 ? 2 : 1; }
+  // aim preview: where the bird would go
+  function aimDots() {
+    const v = { x: -pull.x * LAUNCH_K, y: -pull.y * LAUNCH_K }; let x = ANCHOR.x + pull.x, y = ANCHOR.y + pull.y;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = 'rgba(26,15,8,0.55)'; ctx.lineWidth = 2;
+    for (let i = 1; i <= 60; i++) {
+      v.y += GRAV; x += v.x; y += v.y;
+      if (i % 4 === 0) { ctx.beginPath(); ctx.arc(x, y, 6 - i * 0.06, 0, 7); ctx.fill(); ctx.stroke(); }
+      if (y > G) break;
+    }
+  }
+  const bRetry = { x: W - 168, y: 14, w: 70, h: 62 }, bMenu = { x: W - 88, y: 14, w: 70, h: 62 };
+  let endButtons = [];
+
+  function end(win) {
+    if (state === 'over') return;
+    state = 'over'; endT = 0; won = win;
+    if (win) {
+      sfx('win'); const bonus = (queue.length + (loaded ? 1 : 0)) * 10000; score += bonus; waveT = 0;
+      germanSay = { txt: pick(HB_LINES.germanWin), t: 2.5 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt);
+      if (!endless) { const sv = HappyBirdsSave(); sv.stars[levelIdx] = Math.max(sv.stars[levelIdx] || 0, stars()); sv.best[levelIdx] = Math.max(sv.best[levelIdx] || 0, score); if (levelIdx === HB_LEVELS.length - 1) save.birdsDone = true; persist(); }
+      else { const sv = HappyBirdsSave(); sv.endless = (sv.endless || 0) + 1; persist(); }
+    } else sfx('hit');
+  }
+
+  return {
+    update(dt) {
+      t += dt; grace -= dt; stateT -= dt;
+      acc += Math.min(dt, 0.05); let n = 0;
+      while (acc >= 1 / 60 && n < 4) { M.Engine.update(engine, 1000 / 60); acc -= 1 / 60; n++; }
+      // things that fell off the world
+      for (const b of blocks.concat(hogs)) if (!b.hb.dead && (b.position.y > H + 100 || b.position.x > W + 250 || b.position.x < -250)) damage(b, 9999, true);
+      if (bird) {
+        flightT += dt; const sp = Math.hypot(bird.velocity.x, bird.velocity.y);
+        if (bird.hbBird === 'roadrunner' && !dashed) fx.push({ x: bird.position.x, y: bird.position.y, vx: 0, vy: 0, r: 4, t: 0, max: 0.25, kind: 'dust' });
+        still = sp < 0.35 ? still + dt : 0;
+        if (still > 0.8 || flightT > 8 || bird.position.x > W + 80 || bird.position.x < -80 || bird.position.y > H + 80) finishBird();
+      }
+      if (state === 'reload' && stateT <= 0) { state = 'play'; if (!loaded) loadNext(); }
+      if (state !== 'over') {
+        if (hogsLeft() === 0) { if (state !== 'clearing') { state = 'clearing'; stateT = 1.2; } else if (stateT <= 0) end(true); }
+        else if (!bird && !loaded && queue.length === 0 && state === 'play') { state = 'last'; stateT = 2.5; }
+        else if (state === 'last' && stateT <= 0) end(false);
+      } else endT += dt;
+      for (const q of fx) { q.t += dt; q.x += q.vx; q.y += q.vy; if (q.kind === 'chip') q.vy += 0.35; else { q.vx *= 0.9; q.vy *= 0.9; } }
+      for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].max) fx.splice(i, 1);
+      for (const q of pops) q.t -= dt; for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
+      for (const d of dizzy) { d.t += dt; if (d.y < G - d.r) { d.vy += 0.4; d.x += d.vx; d.y += d.vy; d.rot += d.vx * 0.05; if (d.y >= G - d.r) { d.y = G - d.r; d.vy = 0; d.vx = 0; } } }
+      for (let i = dizzy.length - 1; i >= 0; i--) if (dizzy[i].t > 2.6) dizzy.splice(i, 1);
+      if (hogSay) { hogSay.t -= dt; if (hogSay.t <= 0) hogSay = null; }
+      if (germanSay) { germanSay.t -= dt; if (germanSay.t <= 0) germanSay = null; }
+      if (waveT >= 0) waveT += dt;
+    },
+    draw() {
+      hbBackdrop(t);
+      // Germán at the slingshot
+      const gx = 128;
+      if (INTRO_IMG.german_greet && INTRO_IMG.german_greet.complete && INTRO_IMG.german_greet.naturalWidth) {
+        const f = waveT >= 0 ? 5 + Math.floor(waveT * 6) % 11 : 0;
+        ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(gx, G + 2, 60, 9, 0, 0, 7); ctx.fill();
+        inFrame(HB_GERMAN, f, gx, G + 6, 330);
+      }
+      // birds waiting their turn, lined up at his boots
+      queue.forEach((k, i) => hbBird(k, 40 + i * 46 - (i > 3 ? 0 : 0), G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75));
+      hbSlingBack(ANCHOR.x, ANCHOR.y - 6);
+      const bx = loaded ? ANCHOR.x + (pull ? pull.x : 0) : 0, by = loaded ? ANCHOR.y + (pull ? pull.y : 0) : 0;
+      // back band
+      ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      if (loaded) { ctx.beginPath(); ctx.moveTo(ANCHOR.x + 22, ANCHOR.y - 4); ctx.lineTo(bx + 12, by); ctx.stroke(); }
+      // blocks and hogs
+      for (const b of blocks) if (!b.hb.dead) hbBlock(b);
+      for (const h of hogs) if (!h.hb.dead) hbHog(h.position.x, h.position.y, h.hb.r, h.angle, { boss: h.hb.boss, hurt: h.hb.hp < h.hb.max * 0.6, talk: hogSay && hogSay.hog === h && Math.sin(t * 18) > 0 });
+      for (const d of dizzy) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, (2.6 - d.t) * 2);
+        hbHog(d.x, d.y, d.r, Math.sin(d.t * 6) * 0.2 + d.rot, { boss: d.boss, dizzy: true, t: d.t });
+        ctx.fillStyle = '#ffe14a'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) { const a = d.t * 5 + i * 2.1; const sx = d.x + Math.cos(a) * d.r * 1.1, sy = d.y - d.r * 1.4 + Math.sin(a) * d.r * 0.3; ctx.beginPath(); for (let k = 0; k < 10; k++) { const aa = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 3 : 7; ctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.restore();
+      }
+      // the bird in flight
+      if (bird) hbBird(bird.hbBird, bird.position.x, bird.position.y, HB_BIRDS[bird.hbBird].r, bird.angle * 0.3 + Math.atan2(bird.velocity.y, Math.max(0.5, bird.velocity.x)) * 0.6);
+      // the bird on the sling + front band
+      if (loaded) {
+        if (pull) aimDots();
+        const ang = pull ? Math.atan2(-pull.y, -pull.x) : 0;
+        hbBird(loaded, bx, by, HB_BIRDS[loaded].r, ang * 0.8);
+        ctx.strokeStyle = '#3a2210'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(ANCHOR.x - 22, ANCHOR.y - 4); ctx.lineTo(bx - 10, by); ctx.stroke();
+        ctx.fillStyle = '#5a3418'; ctx.beginPath(); ctx.ellipse(bx - 6, by, 10, 14, ang, 0, 7); ctx.fill();
+      }
+      // dust, chips
+      for (const q of fx) {
+        const k = q.t / q.max;
+        if (q.kind === 'dust') { ctx.fillStyle = `rgba(240,215,170,${0.7 * (1 - k)})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 + k), 0, 7); ctx.fill(); }
+        else { ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot + q.t * 6); ctx.globalAlpha = 1 - k; ctx.fillStyle = q.col; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.strokeRect(-q.r, -q.r / 2, q.r * 2, q.r); ctx.restore(); }
+      }
+      // talk
+      if (hogSay && hogSay.hog && !hogSay.hog.hb.dead) bubble(hogSay.txt, hogSay.hog.position.x, hogSay.hog.position.y - hogSay.hog.hb.r - 34, 330);
+      if (germanSay) bubble(germanSay.txt, gx + 20, G - 340, 260);
+      for (const p of pops) { ctx.save(); ctx.globalAlpha = Math.min(1, p.t * 3); bigText(p.txt, p.fixed ? p.x : clamp(p.x, 120, W - 120), p.y - (p.fixed ? 0 : (1.2 - p.t) * 30), p.s, p.fixed ? '#fff3d0' : '#ffe14a'); ctx.restore(); }
+      // top bar
+      bigText((endless ? 'Keep Slinging' : 'Level ' + (levelIdx + 1) + ': ' + lvl.name), 300, 40, 30);
+      bigText('Score ' + score, 760, 40, 30);
+      button(bRetry, '↺'); button(bMenu, '☰');
+      // the end
+      endButtons = [];
+      if (state === 'over' && endT > 0.6) {
+        ctx.fillStyle = 'rgba(26,15,8,0.62)'; ctx.fillRect(0, 0, W, H);
+        if (won) {
+          bigText(endless ? 'Fort flattened!' : 'Level cleared!', W / 2, 170, 72);
+          const st = stars();
+          for (let i = 0; i < 3; i++) { const sx = W / 2 + (i - 1) * 110, sy = 280 - (i === 1 ? 18 : 0), pop = Math.min(1, Math.max(0, (endT - 0.8 - i * 0.3) * 4)); ctx.save(); ctx.translate(sx, sy); ctx.scale(pop, pop); ctx.fillStyle = i < st ? '#ffd23a' : '#5a4a32'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 22 : 48; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+          bigText('Score ' + score, W / 2, 375, 40);
+          const last = !endless && levelIdx === HB_LEVELS.length - 1;
+          endButtons = [
+            { b: { x: W / 2 - 390, y: 450, w: 240, h: 90 }, label: 'Replay', act: () => go(HappyBirds(levelIdx)) },
+            { b: { x: W / 2 - 120, y: 450, w: 240, h: 90 }, label: endless || last ? 'Keep slinging' : 'Next level', sub: endless || last ? 'a new fort' : '', act: () => go(HappyBirds(endless || last ? HB_LEVELS.length : levelIdx + 1)) },
+            { b: { x: W / 2 + 150, y: 450, w: 240, h: 90 }, label: 'Back to town', act: () => go(Menu()) },
+          ];
+        } else {
+          bigText('The Hog Gang holds the fort!', W / 2, 200, 60);
+          bigText('Germán shrugs: "¿Qué?"', W / 2, 300, 40);
+          endButtons = [
+            { b: { x: W / 2 - 390, y: 420, w: 240, h: 90 }, label: 'Try again', act: () => go(HappyBirds(levelIdx)) },
+            { b: { x: W / 2 - 120, y: 420, w: 240, h: 90 }, label: 'Levels', act: () => go(HappyBirdsMenu()) },
+            { b: { x: W / 2 + 150, y: 420, w: 240, h: 90 }, label: 'Back to town', act: () => go(Menu()) },
+          ];
+        }
+        for (const e of endButtons) button(e.b, e.label, e.sub);
+      }
+    },
+    debug: () => ({ state, hogs: hogsLeft(), startHogs, blocks: blocks.filter(b => !b.hb.dead).length, queue: queue.length, loaded, bird: !!bird, score, hogPos: hogs.filter(h => !h.hb.dead).map(h => [h.position.x, h.position.y]),
+      moved: blocks.concat(hogs).filter(b => !b.hb.dead && b.hbStart && Math.hypot(b.position.x - b.hbStart.x, b.position.y - b.hbStart.y) > 6).length }),
+    shoot(px, py) { if (!loaded || state !== 'play') return false; pull = { x: px, y: py }; launch(); return true; },   // for testing
+    down(x, y) {
+      if (state === 'over') return;
+      if (loaded && state === 'play' && Math.hypot(x - ANCHOR.x, y - ANCHOR.y) < 110) { pull = { x: 0, y: 0 }; return; }
+    },
+    move(x, y) {
+      if (!pull) return;
+      let dx = x - ANCHOR.x, dy = y - ANCHOR.y; const d = Math.hypot(dx, dy);
+      if (d > MAXPULL) { dx *= MAXPULL / d; dy *= MAXPULL / d; }
+      if (!pull.creak || Math.abs(d - pull.creak) > 40) { pull.creak = d; if (d > 30 && d < MAXPULL) sfx('block'); }
+      pull.x = dx; pull.y = dy;
+    },
+    up() {
+      if (!pull) return;
+      if (Math.hypot(pull.x, pull.y) < 25) { pull = null; return; }
+      launch();
+    },
+    tap(x, y) {
+      if (state === 'over') { if (endT > 0.9) for (const e of endButtons) if (inside(e.b, x, y)) { sfx('swish'); e.act(); return; } return; }
+      if (inside(bRetry, x, y)) { go(HappyBirds(levelIdx)); return; }
+      if (inside(bMenu, x, y)) { go(HappyBirdsMenu()); return; }
+      if (bird && bird.hbBird === 'roadrunner' && !dashed && flightT > 0.08) {
+        dashed = true; const v = bird.velocity, sp = Math.hypot(v.x, v.y) || 1;
+        M.Body.setVelocity(bird, { x: v.x / sp * 24, y: v.y / sp * 24 }); sfx('swish');
+        pops.push({ x: bird.position.x, y: bird.position.y - 40, txt: 'ZOOM!', t: 0.7, s: 34 });
+        for (let i = 0; i < 10; i++) fx.push({ x: bird.position.x, y: bird.position.y, vx: -v.x / sp * rand(2, 5) + rand(-1, 1), vy: -v.y / sp * rand(2, 5) + rand(-1, 1), r: rand(6, 12), t: 0, max: 0.5, kind: 'dust' });
+      }
+    },
+  };
+}
+HappyBirds.tipped = {};
+
+// a fresh random fort for "Keep slinging"
+function hbRandomLevel() {
+  const pieces = ['crates', 'shack', 'tower', 'barrels', 'stoneHut', 'stilts'];
+  const slots = [[790], [1000], [1190]], chosen = slots.map(() => pick(pieces));
+  const allBirds = ['sparrow', 'roadrunner', 'turkey'];
+  return {
+    name: 'A New Fort', birds: [pick(allBirds), pick(allBirds), pick(allBirds), pick(allBirds)],
+    build: B => chosen.forEach((p, i) => {
+      const x = slots[i][0];
+      if (p === 'crates') B.crates(x, 1 + Math.floor(Math.random() * 2));
+      else if (p === 'barrels') B.barrels(x, 1 + Math.floor(Math.random() * 2));
+      else if (p === 'stoneHut') B.stoneHut(x, Math.random() < 0.3);
+      else B[p](x);
+    }),
+  };
+}
+
+// ---------- the start screen and level picker ----------
+function HappyBirdsMenu() {
+  let t = 0; const sv = HappyBirdsSave(); const boxes = [];
+  const bBack = { x: 24, y: 610, w: 260, h: 84 };
+  return {
+    update(dt) { t += dt; },
+    draw() {
+      hbBackdrop(t);
+      ctx.fillStyle = 'rgba(26,15,8,0.25)'; ctx.fillRect(0, 0, W, H);
+      if (INTRO_IMG.german_greet && INTRO_IMG.german_greet.complete && INTRO_IMG.german_greet.naturalWidth) inFrame(HB_GERMAN, 5 + Math.floor(t * 5) % 11, 150, G_MENU, 380);
+      bigText('HAPPY BIRDS', W / 2 + 90, 90, 96, '#ffe14a');
+      bigText("Germán's clay birds vs. the Hog Gang", W / 2 + 90, 165, 32, '#fff3d0');
+      hbBird('sparrow', 1150, 95 + Math.sin(t * 3) * 8, 34, Math.sin(t * 3) * 0.2);
+      hbHog(330, 120 + Math.sin(t * 2.4) * 4, 38, Math.sin(t * 1.3) * 0.1);
+      boxes.length = 0;
+      HB_LEVELS.forEach((L, i) => {
+        const col = i % 3, row = Math.floor(i / 3), b = { x: 360 + col * 290, y: 230 + row * 175, w: 260, h: 150 };
+        const open = i === 0 || (sv.stars[i - 1] || 0) > 0;
+        ctx.fillStyle = open ? '#d9a25a' : '#6b5638'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(b.x, b.y, b.w, b.h, 14); ctx.fill(); ctx.stroke();
+        bigText(String(i + 1), b.x + 40, b.y + 42, 46, open ? '#fff3d0' : '#a89878');
+        ctx.font = `bold ${Math.round(24 * UI)}px Georgia, serif`; ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(open ? L.name : '🔒 locked', b.x + 76, b.y + 44, b.w - 86);
+        for (let k = 0; k < 3; k++) { const sx = b.x + 70 + k * 60, sy = b.y + 105; ctx.fillStyle = k < (sv.stars[i] || 0) ? '#ffd23a' : 'rgba(60,40,20,0.35)'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? 9 : 21; ctx.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        boxes.push({ b, open, i });
+      });
+      const eb = { x: 360 + 2 * 290, y: 230 + 175, w: 260, h: 150 }, eopen = (sv.stars[HB_LEVELS.length - 1] || 0) > 0;
+      ctx.fillStyle = eopen ? '#e8c060' : '#6b5638'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(eb.x, eb.y, eb.w, eb.h, 14); ctx.fill(); ctx.stroke();
+      ctx.font = `bold ${Math.round(26 * UI)}px Georgia, serif`; ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(eopen ? 'Keep slinging' : '🔒 Keep slinging', eb.x + eb.w / 2, eb.y + 55, eb.w - 20);
+      ctx.font = `italic ${Math.round(20 * UI)}px Georgia, serif`; ctx.fillText(eopen ? 'endless new forts' + (sv.endless ? ' (' + sv.endless + ' flattened)' : '') : 'beat level 5 first', eb.x + eb.w / 2, eb.y + 100, eb.w - 20);
+      boxes.push({ b: eb, open: eopen, i: HB_LEVELS.length });
+      button(bBack, 'Back to town');
+    },
+    tap(x, y) {
+      if (inside(bBack, x, y)) { sfx('swish'); go(Menu()); return; }
+      for (const k of boxes) if (inside(k.b, x, y)) { if (k.open) { sfx('coin'); go(HappyBirds(k.i)); } else sfx('block'); return; }
+    },
+  };
+}
+const G_MENU = 690;
