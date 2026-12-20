@@ -85,8 +85,10 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
   jerry: { work: ['jerry_work', 4, 0.549, 0.995], greet: ['jerry_greet', 4, 0.512, 0.992] },
+  wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
+  if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
   const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=1'; INTRO_IMG[v[0]] = im;
 }
 const FP_CARDS = {
@@ -94,7 +96,7 @@ const FP_CARDS = {
 };
 const FP_LOOKS = [
   { img: 'hardware', side: -1, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
-  { img: 'blacksmith', side: 1, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.63, y: 0.84, h: 0.48 }] },
+  { img: 'blacksmith', side: 1, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
   { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.28, y: 0.80, h: 0.48 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
   { img: 'stef', side: 1, mirror: true, cards: ['stef'], people: [] },
@@ -716,6 +718,10 @@ function Intro(next, seek = 0) {
       inFrame(an.gag, inSeq(an, lt), x, feet, h, { sy: breathe });
     } else if (an && an.walk) {
       inFrame(an.walk, 0, x, feet, h, { sy: breathe, rot: Math.sin(t * 1.6) * 0.01 });
+    }
+    if (A && A.prop) {   // the anvil stays put while he stops to wave
+      const look = 1.0, back = 3.55;
+      if (lt >= look && lt <= back) { const im = INTRO_IMG[A.prop[0]]; const pw = h * A.prop[1]; ctx.drawImage(im, x - pw / 2, feet - pw * im.naturalHeight / im.naturalWidth, pw, pw * im.naturalHeight / im.naturalWidth); }
     }
     // a little "!" when they notice you
     if (lt > 0.95 && lt < 1.6) { const k = (lt - 0.95) / 0.65; ctx.globalAlpha = Math.min(1, (1 - k) * 3); inText('!', x + h * 0.16, feet - h * 1.02 - k * 18, Math.round(h * 0.16), '#fff3d0'); ctx.globalAlpha = 1; }
