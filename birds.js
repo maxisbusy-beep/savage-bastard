@@ -236,8 +236,35 @@ function hbSlingBack(x, y) {
 }
 
 // ---------- music: an original cumbia loop (accordion, guacharaca, hand drums) ----------
+// Max's own recorded lines (made on the voicemod Lines page). Text must match the line exactly.
+const HB_CLIPS = {
+  hog:    { 'Quiet, piggy!': 'hog_06', 'Fake news!': 'hog_11', 'I know birds. I have the best birds.': 'hog_15' },
+  german: { '¿Qué?': 'german_01' },
+};
+const HB_CLIPBUF = {};
+function hbClipsLoad() {
+  if (!ac) return;
+  for (const who in HB_CLIPS) for (const t in HB_CLIPS[who]) {
+    const f = HB_CLIPS[who][t]; if (HB_CLIPBUF[f] !== undefined) continue; HB_CLIPBUF[f] = null;
+    fetch('voice/lines/' + f + '.mp3?v=1').then(r => r.arrayBuffer()).then(a => ac.decodeAudioData(a)).then(b => { HB_CLIPBUF[f] = b; }).catch(() => {});
+  }
+}
+// say a line: Max's recording if there is one, otherwise the cartoon babble
+function hbSpeak(who, txt) {
+  const src = who === 'hogboss' ? 'hog' : who, f = HB_CLIPS[src] && HB_CLIPS[src][txt], b = f && HB_CLIPBUF[f];
+  if (b && ac && ac.state === 'running') {
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = who === 'hogboss' ? 0.85 : 1;
+    g.gain.value = 1; s.connect(g); g.connect(ac.destination); s.start(); return;
+  }
+  if (typeof townBabble === 'function') townBabble(who, txt);
+}
+function hbPickLine(who, list) {   // recorded lines come up more often, so you hear them
+  const rec = list.filter(t => HB_CLIPS[who] && HB_CLIPS[who][t] && HB_CLIPBUF[HB_CLIPS[who][t]]);
+  return rec.length && Math.random() < 0.6 ? pick(rec) : pick(list);
+}
 const HB_MUSIC = { file: 'music/cumbia.mp3?v=5', volume: 0.3, buf: null, loading: false, src: null, gain: null };
 function hbMusicStart() {
+  hbClipsLoad();
   if (HB_MUSIC.src || !ac || ac.state !== 'running') { if (!HB_MUSIC.buf && !HB_MUSIC.loading && ac) hbMusicLoad(); return; }
   if (!HB_MUSIC.buf) { hbMusicLoad(); return; }
   try {
@@ -391,7 +418,7 @@ function HappyBirds(levelIdx) {
     for (let i = 0; i < 8; i++) fx.push({ x: bird.position.x, y: bird.position.y, vx: rand(-3, 3), vy: rand(-4, 0), r: rand(3, 7), t: 0, max: 0.8, kind: 'chip', col: '#e88b3a', rot: 0 });
     M.Composite.remove(world, bird); bird = null;
     gSet('idle');
-    if (!didDamage && hogs.some(h => !h.hb.dead)) { gSet('miss'); germanSay = { txt: pick(HB_LINES.germanMiss), t: 1.6 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt); }
+    if (!didDamage && hogs.some(h => !h.hb.dead)) { gSet('miss'); germanSay = { txt: pick(HB_LINES.germanMiss), t: 1.6 }; hbSpeak('german', germanSay.txt); }
     stateT = 0.7; state = 'reload';
   }
   function hogsLeft() { return hogs.filter(h => !h.hb.dead).length; }
@@ -414,7 +441,7 @@ function HappyBirds(levelIdx) {
     state = 'over'; endT = 0; won = win;
     if (win) {
       sfx('win'); const bonus = (queue.length + (loaded ? 1 : 0)) * 10000; score += bonus; waveT = 0; gSet('win');
-      germanSay = { txt: pick(HB_LINES.germanWin), t: 2.5 }; if (typeof townBabble === 'function') townBabble('german', germanSay.txt);
+      germanSay = { txt: pick(HB_LINES.germanWin), t: 2.5 }; hbSpeak('german', germanSay.txt);
       if (!endless) { const sv = HappyBirdsSave(); sv.stars[levelIdx] = Math.max(sv.stars[levelIdx] || 0, stars()); sv.best[levelIdx] = Math.max(sv.best[levelIdx] || 0, score); if (levelIdx === HB_LEVELS.length - 1) save.birdsDone = true; persist(); }
       else { const sv = HappyBirdsSave(); sv.endless = (sv.endless || 0) + 1; persist(); }
     } else { sfx('hit'); gSet('miss'); }
@@ -557,8 +584,8 @@ function HappyBirds(levelIdx) {
       if (inside(bRetry, x, y)) { go(HappyBirds(levelIdx)); return; }
       if (inside(bMenu, x, y)) { go(HappyBirdsMenu()); return; }
       for (const h of hogs) if (!h.hb.dead && Math.hypot(x - h.position.x, y - h.position.y) < h.hb.r + 22) {
-        let line = pick(HB_LINES.hogTap); if (hogSay && hogSay.txt === line) line = pick(HB_LINES.hogTap);
-        hogSay = { txt: line, t: 2.4, hog: h }; if (typeof townBabble === 'function') townBabble(h.hb.boss ? 'hogboss' : 'hog', line); return;
+        let line = hbPickLine('hog', HB_LINES.hogTap); if (hogSay && hogSay.txt === line) line = hbPickLine('hog', HB_LINES.hogTap);
+        hogSay = { txt: line, t: 2.4, hog: h }; hbSpeak(h.hb.boss ? 'hogboss' : 'hog', line); return;
       }
       if (bird && bird.hbBird === 'roadrunner' && !dashed && flightT > 0.08) {
         dashed = true; const v = bird.velocity, sp = Math.hypot(v.x, v.y) || 1;
