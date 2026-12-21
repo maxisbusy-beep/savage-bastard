@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v27 aim heights';
+const VERSION = 'v24 head turn';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

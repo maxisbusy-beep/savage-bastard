@@ -109,7 +109,7 @@ const FP_LOOKS = [
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
 const FP_SIZE = 0.78;   // how big the shop owners are next to their shops (1 = original size)
-const FP_WALK = 1.3, FP_TURN = 0.5, FP_HOLD = 4.0, FP_START = 3.0, FP_VP = [0.484, 0.53];
+const FP_WALK = 1.0, FP_TURN = 0.8, FP_HOLD = 4.0, FP_START = 3.0, FP_VP = [0.484, 0.53];
 // lay the walk out on the clock
 (function () {
   let tt = FP_START;
@@ -704,8 +704,10 @@ function Intro(next, seek = 0) {
     const walking = FP_LOOKS.some(L => t > L.tw && t < L.tOut) || (t > FP_END.tw && t < FP_END.tZoom) || t < FP_START;
     const z = (1 + fpWalked(t) * 0.075) * zExtra;
     const bob = walking ? Math.sin(t * Math.PI * 3.4) * 7 : 0, roll = walking ? Math.sin(t * Math.PI * 1.7) * 0.006 : 0;
-    const sw = iw / z, sh = ih / z, sx = FP_VP[0] * iw * (1 - 1 / z), sy = FP_VP[1] * ih * (1 - 1 / z);
-    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2 + dx, H / 2 + bob); ctx.rotate(roll); ctx.scale(1.03, 1.03);
+    const sw = iw / z, sh = ih / z, sy = FP_VP[1] * ih * (1 - 1 / z);
+    // dx pans the view (it slides the crop across the painting, so the picture never runs out at the edges)
+    const sx = clamp(FP_VP[0] * iw * (1 - 1 / z) - dx * sw / W, 0, iw - sw);
+    ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2, H / 2 + bob); ctx.rotate(roll); ctx.scale(1.03, 1.03);
     ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
   }
   function fpOwner(p, lt, ox, oy, sc, flex) {
@@ -796,18 +798,25 @@ function Intro(next, seek = 0) {
     const L = FP_LOOKS.find(L => t >= L.tOut && t < L.tBack + FP_TURN);
     if (L) {
       let k;
-      if (t < L.tHold) k = fpEase((t - L.tOut) / FP_TURN);
+      const sine = x => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x, 0, 1));   // gentle start and stop, like turning your head
+      if (t < L.tHold) k = sine((t - L.tOut) / FP_TURN);
       else if (t < L.tBack) k = 1;
-      else k = 1 - fpEase((t - L.tBack) / FP_TURN);
-      const sd = L.side;
-      const swish = Math.sin(k * Math.PI);
-      if (k < 1) {
-        fpStreet(-sd * W * k);
-        if (swish > 0.2) fpStreet(-sd * W * k + sd * 40 * swish, 1, 0.3);
+      else k = 1 - sine((t - L.tBack) / FP_TURN);
+      // a head turn: the street swings away and zooms toward that side while the shop swings in,
+      // the two melt together in the middle under a sideways motion smear, so there's no seam
+      const sd = L.side, swish = Math.sin(k * Math.PI), mix = k;
+      const a = clamp((k - 0.2) / 0.6, 0, 1), fade = a * a * (3 - 2 * a);
+      if (fade < 1) {
+        const z = 1 + 1.0 * mix, dx = -sd * W * 0.45 * mix;
+        fpStreet(dx, z);
+        if (swish > 0.05) for (const g of [-2, -1, 1, 2]) fpStreet(dx + g * sd * 16 * swish, z, 0.2 * swish);
       }
-      const lt = t - L.tHold;
-      const pos = fpShop(L, sd * W * (1 - k), lt);
-      if (k < 1 && swish > 0.2) { ctx.save(); ctx.globalAlpha = 0.3; ctx.drawImage(FP_IMG[L.img], sd * W * (1 - k) - sd * 40 * swish, 0, W, H); ctx.restore(); }
+      const lt = t - L.tHold, ox = sd * W * 0.15 * (1 - mix), sc = 1 + 0.3 * (1 - mix);
+      ctx.save(); ctx.globalAlpha = fade;
+      ctx.translate(W / 2, H / 2); ctx.scale(sc, sc); ctx.translate(-W / 2, -H / 2);
+      const pos = fpShop(L, ox, lt);
+      if (fade > 0 && swish > 0.05) for (const g of [-2, -1, 1, 2]) { ctx.globalAlpha = fade * 0.2 * swish; ctx.drawImage(FP_IMG[L.img], ox + g * sd * 16 * swish, 0, W, H); }
+      ctx.restore();
       if (t > L.tHold && t < L.tBack) fpCards(L.cards, Math.min(clamp((lt - 0.3) / 0.5, 0, 1), clamp((L.tBack - t) / 0.4, 0, 1)), pos);
       return;
     }
