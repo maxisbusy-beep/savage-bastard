@@ -106,13 +106,13 @@ function Town() {
   const clampX = x => Math.max(minX, Math.min(maxX, x));
   let camX = TOWN.camX === null ? minX : clampX(TOWN.camX);
   let vel = 0, drag = null, t = 0, fadeIn = 1, leaving = null, hintA = TOWN.camX === null ? 1 : 0, dragged = false;
-  let fx = null;
+  let fx = null, tumble = null, nextTumble = 4;
   const parts = [];
   const st = {};                        // per person: { gag: seconds since a gag started, say: text, sayT, next: next idle gag }
   for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
   const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 }, bSettings = { x: W - 590, y: 18, w: 196, h: 58 };
   // new changes in town since last visit: glide there and make them sparkle
-  const pets = TownPets(), crowd = TownCrowd();
+  const pets = TownPets();
   const fresh = townChangesNew(); let freshT = fresh.length ? 6 : 0, freshI = 0;
   if (fresh.length) { camX = clampX(fresh[0].x); townChangesSeen(fresh); }
 
@@ -216,7 +216,10 @@ function Town() {
         s.sayT = Math.max(0, s.sayT - dt); s.shake = Math.max(0, s.shake - dt);
       }
       pets.update(dt);
-      crowd.update(dt, camX, halfW);   // passers-by, rider, hens, vulture, tumbleweed (crowd.js)
+      // tumbleweed
+      nextTumble -= dt;
+      if (!tumble && nextTumble <= 0) tumble = { x: -120, y: H - 140, rot: 0, vx: rand(260, 360), hop: 0 };
+      if (tumble) { tumble.x += tumble.vx * dt; tumble.rot += tumble.vx * dt / 60; tumble.hop += dt * 5; if (tumble.x > W + 150) { tumble = null; nextTumble = rand(9, 16); } }
       // drifting dust
       if (Math.random() < dt * 3) parts.push({ wx: s2w(rand(0, W)), wy: rand(860, 1010), vx: rand(20, 60), vy: -rand(5, 20), g: 0, life: 0, max: rand(2, 3.5), r: rand(30, 70), kind: 'dust' });
       for (const q of parts) { q.life += dt; q.wx += q.vx * dt; q.wy += q.vy * dt; q.vy += q.g * dt; }
@@ -227,7 +230,6 @@ function Town() {
       inTown({ x: camX, y: IN_TH / 2, z }, 0);
       drawTownChanges(w2s, z, t, freshT > 0 ? fresh : null);
       const hits = [];
-      crowd.drawBack(w2s, z);
       // people (left to right), with shadows
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key], f = w2s(p.x, TOWN_FEET), hS = p.h * z;
@@ -254,13 +256,13 @@ function Town() {
         }
       }
       pets.draw(w2s, z);
-      crowd.drawFront(w2s, z);
       // sparks and dust
       for (const q of parts) {
         const sp = w2s(q.wx, q.wy), k = q.life / q.max;
         if (q.kind === 'spark') { ctx.fillStyle = `rgba(255,${180 + Math.random() * 60 | 0},60,${1 - k})`; ctx.beginPath(); ctx.arc(sp.x, sp.y, q.r, 0, 7); ctx.fill(); }
         else { ctx.fillStyle = `rgba(235,195,140,${0.16 * Math.sin(k * Math.PI)})`; ctx.beginPath(); ctx.arc(sp.x, sp.y, q.r * z, 0, 7); ctx.fill(); }
       }
+      if (tumble && fx) inTumble(fx, tumble.x, tumble.y - Math.abs(Math.sin(tumble.hop)) * 40, tumble.rot, 110);
       // name plates on top of everything on the street
       const plates = [];
       for (const p of TOWN_PEOPLE) {
@@ -324,7 +326,6 @@ function Town() {
       // name plates first, then people, then their buildings
       for (const h of (this.plates || [])) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
       for (const h of (this.hits || []).slice().reverse()) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
-      if (crowd.tap(x, y)) return;
       const wx = s2w(x);
       for (const p of TOWN_PEOPLE) if (wx >= p.b[0] && wx < p.b[1] && y > 60) {
         if (TOWN_GAMES[p.key]) enter(p);
