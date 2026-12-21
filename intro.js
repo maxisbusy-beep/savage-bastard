@@ -763,6 +763,7 @@ function Intro(next, seek = 0) {
       const [fx, fy, fw, fh] = L.fore, iw = img.naturalWidth, ih = img.naturalHeight;
       ctx.drawImage(img, fx * iw, fy * ih, fw * iw, fh * ih, ox2 + fx * W * sc, oy + Math.sin(t * 0.9) * 3 + fy * H * sc, fw * W * sc, fh * H * sc);
     }
+    if (L.flex && typeof fpPets === 'function') fpPets(lt, ox2, oy, sc);   // Dusty's and Angel's dogs (pets.js)
     if (L.flex && pos.dusty && pos.angel) {   // the flex-off, timed to the 40-frame sheets
       if (lt > 2.3 && lt < 3.2) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 2.3) / 0.9);
       if (lt > 4.5 && lt < 5.4) inBurst(pos.angel.x, pos.angel.top - 30, 'FLEX!!', (lt - 4.5) / 0.9, '#ff8ab0');
