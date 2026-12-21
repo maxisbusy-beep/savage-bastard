@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v31 settings';
+const VERSION = 'v32 jerry';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

@@ -39,8 +39,8 @@ function inFrame(spec, i, x, feetY, h, o = {}) {
   const [name, n, ax, pf] = spec, img = INTRO_IMG[name];
   const cw = img.naturalWidth / n, ch = img.naturalHeight, dh = h / pf, dw = dh * cw / ch;
   ctx.save(); ctx.translate(x, feetY); if (o.rot) ctx.rotate(o.rot); ctx.scale(o.sx || 1, o.sy || 1);
-  const c0 = o.from || 0;   // o.from = only draw the cell from this share of its height down
-  ctx.drawImage(img, (i % n) * cw, c0 * ch, cw, ch * (1 - c0), -dw * ax, -dh * (1 - c0), dw, dh * (1 - c0)); ctx.restore();
+  const c0 = o.from || 0, x0 = o.fromX || 0;   // o.from / o.fromX = only draw the cell from this share of its height down / width across
+  ctx.drawImage(img, (i % n) * cw + x0 * cw, c0 * ch, cw * (1 - x0), ch * (1 - c0), -dw * ax + x0 * dw, -dh * (1 - c0), dw * (1 - x0), dh * (1 - c0)); ctx.restore();
 }
 
 // ---------- the shot list ----------
@@ -68,7 +68,9 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 }
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
-  jerry: { work: ['jerry_work', 4, 0.549, 0.995], greet: ['jerry_greet', 4, 0.512, 0.992] },
+  // Jerry saws (40 frames, his head gleams halfway), then notices you and waves through a 40-frame greeting
+  jerry: { work: ['jerry_work', 40, 0.479, 0.982], greet: ['jerry_greet', 40, 0.5, 0.941], rate: 12, look: 2.0, cover: [39, 0.53, 0.6],
+           gseq: Array.from({ length: 40 }, (_, i) => [i / 14, i]) },
   wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
   // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
@@ -82,14 +84,14 @@ const FP_ANIM = {
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=4'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=5'; INTRO_IMG[v[0]] = im;
 }
 const FP_LOOKS = [
-  { img: 'hardware', side: -1, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
+  { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
   { img: 'blacksmith', side: 1, hold: 5.0, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
   { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, fore: [0.36, 0.742, 0.15, 0.1], cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.435, y: 0.81, h: 0.40 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
-  { img: 'stef', side: 1, mirror: true, cards: ['stef'], people: [] },
+  { img: 'stef', side: 1, hold: 3.0, mirror: true, cards: ['stef'], people: [] },
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
 const FP_SIZE = 0.78;   // how big the shop owners are next to their shops (1 = original size)
@@ -717,7 +719,7 @@ function Intro(next, seek = 0) {
       else if (lt < waveEnd) inFrameBlend(A.greet, 2 + (0.5 - 0.5 * Math.cos((lt - look - 0.35) * Math.PI * 3)), x, feet, h, o);
       else inFrameBlend(A.greet, 1 - (1 - g0) * (lt - waveEnd) / 0.35, x, feet, h, o);
       // the work table stays in front of them while they wave
-      if (greeting && A.cover) inFrame(A.work, A.cover[0], x, feet, h, { sy: breathe, from: A.cover[1] });
+      if (greeting && A.cover) inFrame(A.work, A.cover[0], x, feet, h, { sy: breathe, from: A.cover[1], fromX: A.cover[2] || 0 });
     } else if (an && an.seq && p.key !== 'jerry') {
       inFrame(an.gag, inSeq(an, lt), x, feet, h, { sy: breathe });
     } else if (an && an.walk) {
