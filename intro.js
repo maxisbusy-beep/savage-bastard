@@ -3,24 +3,7 @@
 //  (plays after the title screen; "Skip" in the corner jumps past it)
 // =====================================================================
 
-// ---------- NAME CARDS: edit names and jokes freely, keep the quotes and commas ----------
-// [name on the sign, joke underneath, small word above the sign (or '')]
-const INTRO_CARDS = {
-  tagline: 'Out where the mustaches grow wild...',
-  jimmy:  ['Marshal Jimmy', "Can't be shot. Just disappointed in you.", 'Starring'],
-  nancy:  ['Nancy', 'Runs the ranch. Runs the Marshal.', ''],
-  angel:  ['Angel', 'Patches you up, then throws you out.', ''],
-  jerry:  ['Jerry Mark', 'Measures once. Cuts twice.', ''],
-  janet:  ['Miss Janet', 'Schoolmarm by day. Roast beef by night.', ''],
-  wes:    ['The Drifter Wes', 'Settled down. His mustache never did.', ''],
-  german: ['& Germán', 'Says nothing. Always right.', ''],
-  dusty:  ['Colonel Dusty', 'Has never taken off the sunglasses.', ''],
-  savage: ['The Savage Bastard', "Hasn't been seen in years.", 'Special guest star'],
-  stache: ['The Mustache', 'as Himself', 'and'],
-  title: 'THE SAVAGE BASTARD',
-  credit: 'An Allen Family Production',
-};
-
+// (The name cards and jokes are in lines.js)
 // ---------- art ----------
 // Animated characters: frame strips cut from Max's pose sheets. [file, frames, centre x, body height share]
 const INTRO_ANIM = {
@@ -103,9 +86,6 @@ for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
   const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=5'; INTRO_IMG[v[0]] = im;
 }
-const FP_CARDS = {
-  stef: ["Stef's", 'Lederhosen & Dirndls. Back soon.', ''],
-};
 const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
   { img: 'blacksmith', side: 1, hold: 5.0, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
@@ -202,7 +182,7 @@ function IntroAudio() {
   if (!ac) return null;
   const master = ac.createGain(), comp = ac.createDynamicsCompressor(); master.gain.value = 0.85;
   comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
-  master.connect(comp); comp.connect(ac.destination);
+  master.connect(comp); comp.connect(bus('music'));
   // a springy echo for the guitar and the voice
   const echo = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain(), tone = ac.createBiquadFilter();
   echo.delayTime.value = 0.21; fb.gain.value = 0.33; wet.gain.value = 0.32; tone.type = 'lowpass'; tone.frequency.value = 2400;
@@ -869,7 +849,7 @@ function Intro(next, seek = 0) {
       if (audio && ac.state === 'running' && IN_TRACK.buf && !track) {
         try {
           track = ac.createBufferSource(); trackGain = ac.createGain(); track.buffer = IN_TRACK.buf; trackGain.gain.value = 0.9;
-          track.connect(trackGain); trackGain.connect(ac.destination);
+          track.connect(trackGain); trackGain.connect(bus('music'));
           const now = ac.currentTime + 0.02; track.start(now, Math.max(0, now - t0 + 0.05)); IN_TRACK.playing = true;
         } catch (e) { track = null; }
       }

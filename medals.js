@@ -15,23 +15,7 @@ const MEDAL_GAMES = [
 ];
 const LAKE_TINS = 11;
 
-// What people say on Main Street once medals are earned. [game, medal needed, person, line]
-const MEDAL_LINES = [
-  ['lake', 1, 'jimmy', "Peach Fuzz made it down the dock. I'm proud. Mostly."],
-  ['lake', 3, 'jimmy', "Every tin. Not a scratch. That's MY mustache, folks."],
-  ['lake', 3, 'nancy', "The Marshal won't stop talkin' about Lake Day. Make him stop."],
-  ['jerry', 1, 'jerry', "I LET you do that. Everybody saw."],
-  ['jerry', 1, 'angel', "Jerry Mark's been blowin' bubbles all week."],
-  ['jerry', 2, 'jerry', "Who keeps puttin' up that poster?!"],
-  ['jerry', 2, 'janet', "Jerry Mark ordered his roast beef with a side of soap."],
-  ['jerry', 3, 'jerry', "Mmmph. ...I still say you cheated."],
-  ['jerry', 3, 'jimmy', "You were holdin' the soap, Jerry Mark."],
-  ['birds', 1, 'german', "(proudly points at the birds on the roof)"],
-  ['birds', 2, 'wes', "Germán's birds are nestin' on my roof now. Sure. Fine."],
-  ['birds', 3, 'jimmy', "There's a hog in the hayloft. Not my jurisdiction."],
-  ['birds', 3, 'dusty', "That hog in the hayloft is NOT one of my informants."],
-];
-
+// (What people say after medals, MEDAL_LINES, is in lines.js)
 // ---------- the numbers ----------
 function medalOf(key) {
   if (key === 'birds') {

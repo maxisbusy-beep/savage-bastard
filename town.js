@@ -4,34 +4,7 @@
 //  tap a glowing sign to play their game.
 // =====================================================================
 
-// ---------- TOWN LINES: edit freely, keep the quotes and commas ----------
-// What each person says when you tap them (a random one each time).
-const TOWN_LINES = {
-  jimmy:  ["Back in my day this mustache was just peach fuzz. Pull up a chair.", "Can't be shot. Can be bothered.", "Lake Day? Best summer of my life."],
-  nancy:  ["Wipe your boots before you come in my store.", "The Marshal's on the porch. Again.", "Store's closed. Come back when I say so."],
-  angel:  ["Saloon's closed till somebody gets hurt.", "I patch 'em up, then I throw 'em out.", "No credit. No mustache, no credit."],
-  jerry:  ["Hey loser!", "You think you're the golden boy?!", "Come on! I'll wash YOUR mouth out!"],
-  janet:  ["Roast beef's not ready. Neither are you.", "Sit up straight! ...Oh, you're not a student.", "The hat is NOT a hat. It's architecture."],
-  wes:    ["Forge is hot. Come back when it ain't.", "I drifted in. Then I stopped drifting.", "Shoein' horses. Mind the sparks."],
-  german: ["...", "(points at the map)", "(nods wisely)"],
-  dusty:  ["This is not a disguise. Move along.", "Stable's off limits. Cavalry business.", "I am just a regular horse fella."],
-  stache: ["Pick a building, partner.", "I'm growin' on ya.", "Peach Fuzz today. Silver Stache someday."],
-  savage: ["Nobody's seen him in years...", "Reward: ? ? ?", "BANG! ...a shot from nowhere."],
-  lot:    ["This lot's reserved for family. Max is workin' on it.", "Lot for sale. Ask Max."],
-};
-// Each person's catchphrase: said on the first tap, then now and then.
-const TOWN_CATCH = {
-  jimmy:  "Not on my watch, partner.",
-  nancy:  "Because I said so, that's why!",
-  angel:  "Walk it off, cowboy.",
-  jerry:  "Hey loser!",
-  janet:  "Eat your roast beef!",
-  wes:    "Just driftin' through... permanently.",
-  german: "¿Qué?",
-  dusty:  "Nothin' to see here, citizen.",
-  stache: "Bristle up, buttercup!",
-  savage: "Hasn't been seen in years...",
-};
+// (What people say when you tap them, and their catchphrases, is in lines.js)
 // Cartoon babble voices. snd: 'aah' or 'ooh' (real sung voice samples), pitch: 1 = normal, lower = deeper,
 // speed: syllables per second, wobble: how much the pitch jumps around, gruff: muffled/gravelly.
 const TOWN_VOICES = {
@@ -78,7 +51,7 @@ function townMusicStart() {
     const src = ac.createBufferSource(), g = ac.createGain();
     src.buffer = IN_TRACK.buf; src.loop = true; src.loopStart = TOWN_MUSIC.from; src.loopEnd = TOWN_MUSIC.to;
     g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(TOWN_MUSIC.volume, ac.currentTime + 2.5);
-    src.connect(g); g.connect(ac.destination); src.start(0, TOWN_MUSIC.from);
+    src.connect(g); g.connect(bus('music')); src.start(0, TOWN_MUSIC.from);
     TOWN.music = { src, g };
   } catch (e) {}
 }
@@ -101,8 +74,8 @@ function townBabble(key, text) {
   const ask = /\?\s*$/.test(text), shout = /!\s*$/.test(text);
   const out = ac.createGain(); out.gain.value = v.gruff ? 5 : 3.2;
   let dest = out;
-  if (v.gruff) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; out.connect(f); f.connect(ac.destination); }
-  else out.connect(ac.destination);
+  if (v.gruff) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; out.connect(f); f.connect(bus('voice')); }
+  else out.connect(bus('voice'));
   let t = ac.currentTime + 0.03;
   for (let i = 0; i < n; i++) {
     const len = (0.75 + Math.random() * 0.5) / v.speed, last = i === n - 1;
@@ -136,7 +109,7 @@ function Town() {
   const parts = [];
   const st = {};                        // per person: { gag: seconds since a gag started, say: text, sayT, next: next idle gag }
   for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
-  const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 };
+  const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 }, bSettings = { x: W - 590, y: 18, w: 196, h: 58 };
   // new changes in town since last visit: glide there and make them sparkle
   const pets = TownPets();
   const fresh = townChangesNew(); let freshT = fresh.length ? 6 : 0, freshI = 0;
@@ -231,7 +204,7 @@ function Town() {
       if (dragged) hintA = Math.max(0, hintA - dt * 1.5);
       if (freshT > 0) {
         freshT -= dt; if (dragged) freshT = Math.min(freshT, 0.6);
-        const per = 6 / fresh.length, i = Math.min(fresh.length - 1, Math.floor((6 - freshT) / per));
+        const per = 6 / fresh.length, i = clamp(Math.floor((6 - freshT) / per), 0, fresh.length - 1);
         if (i !== freshI) { freshI = i; vel = 0; }
         if (!drag) camX = inLerp(camX, clampX(fresh[freshI].x), Math.min(1, dt * 3));
       }
@@ -317,7 +290,7 @@ function Town() {
         ctx.restore();
       }
       if (hintA > 0 && !(freshT > 0)) { ctx.save(); ctx.globalAlpha = hintA * (0.75 + Math.sin(t * 3) * 0.25); inText('←  swipe to stroll  →', W / 2 + 40, 175, 34, '#fff3d0', IN_RYE, 7); ctx.restore(); }
-      woodButton(bOpening, 'Opening ▶'); woodButton(bTitle, 'Title'); woodButton(bMedals, 'Medals');
+      woodButton(bOpening, 'Opening ▶'); woodButton(bTitle, 'Title'); woodButton(bMedals, 'Medals'); woodButton(bSettings, 'Settings');
       const tot = medalTotal(); if (tot) drawMedal(bMedals.x + bMedals.w + 26, bMedals.y + 38, 20, Math.min(3, Math.max(...MEDAL_GAMES.map(g => medalOf(g.key)))), t);
       if (freshT > 0) {
         ctx.save(); ctx.globalAlpha = Math.min(1, freshT * 2, (6 - freshT) * 3);
@@ -345,6 +318,7 @@ function Town() {
     tap(x, y) {
       if (leaving || this.wasDrag) return;
       if (inside(bTitle, x, y)) { townMusicStop(); sfx('swish'); go(Title()); return; }
+      if (inside(bSettings, x, y)) { townMusicStop(); sfx('swish'); go(SettingsScene(() => go(Menu()))); return; }
       if (inside(bMedals, x, y)) { townMusicStop(); sfx('swish'); go(MedalBoard(() => go(Menu()))); return; }
       if (inside(bOpening, x, y)) { townMusicStop(); go(Intro(() => go(Menu()))); return; }
       if (pets.tap(x, y)) return;
