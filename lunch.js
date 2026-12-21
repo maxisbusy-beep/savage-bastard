@@ -161,16 +161,31 @@ function lrRoom(t, ruck, shake) {
   ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 12; ctx.strokeRect(wx, wy, ww, wh);
   ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh); ctx.moveTo(wx, wy + wh / 2); ctx.lineTo(wx + ww, wy + wh / 2); ctx.stroke();
   // menu board
-  const mx = 780, my = 64, mw = 400, mh = 250, tilt = ruck > 0.55 ? (ruck - 0.55) * 0.25 : 0;
+  const mx = 760, my = 64, mw = 340, mh = 250, tilt = ruck > 0.55 ? (ruck - 0.55) * 0.25 : 0;
   ctx.save(); ctx.translate(mx + mw / 2, my); ctx.rotate(tilt);
   ctx.fillStyle = '#2a2a24'; ctx.strokeStyle = '#6b4220'; ctx.lineWidth = 12; rrect(-mw / 2, 0, mw, mh, 8); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f5eccf'; ctx.font = '30px ' + IN_RYE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('MENU', 0, 30);
-  LR_FOODS.forEach((f, i) => { const cx = -mw / 2 + 60 + (i % 2) * 200, cy = 90 + Math.floor(i / 2) * 85; lrFood(f.id, cx, cy, 0.62); ctx.fillStyle = '#f5eccf'; ctx.font = 'bold 18px Georgia'; ctx.textAlign = 'left'; ctx.fillText(f.name, cx + 32, cy, 140); });
+  LR_FOODS.forEach((f, i) => { const cx = -mw / 2 + 44 + (i % 2) * 170, cy = 90 + Math.floor(i / 2) * 85; lrFood(f.id, cx, cy, 0.62); ctx.fillStyle = '#f5eccf'; ctx.font = 'bold 17px Georgia'; ctx.textAlign = 'left'; ctx.fillText(f.name, cx + 30, cy, 104); });
   ctx.restore();
   // cracks as the Ruckus grows
   if (ruck > 0.3) { ctx.strokeStyle = 'rgba(30,15,5,0.8)'; ctx.lineWidth = 3; const cr = [[90, 60], [1230, 120], [740, 340], [180, 330]];
     cr.slice(0, Math.ceil((ruck - 0.3) / 0.7 * 4)).forEach(([cx, cy], k) => { ctx.beginPath(); ctx.moveTo(cx, cy); for (let j = 1; j < 6; j++) ctx.lineTo(cx + j * 14 * (k % 2 ? -1 : 1), cy + j * 12 + (j % 2) * 10); ctx.stroke(); }); }
   ctx.restore();
+}
+// swinging saloon doors at the back right, where customers come and go. swing = how far they're pushed open (0..1)
+const LR_DOOR = { x: 1195, top: 150, w: 150, h: 230 };
+function lrDoor(swing, t) {
+  const d = LR_DOOR;
+  ctx.fillStyle = '#3a2410'; ctx.fillRect(d.x - d.w / 2, d.top, d.w, d.h + 60);
+  ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.strokeRect(d.x - d.w / 2, d.top, d.w, d.h + 60);
+  const wob = Math.sin(t * 14) * swing * 0.25;
+  for (const sd of [-1, 1]) {
+    const k = 1 - swing * 0.85 + Math.abs(wob) * 0.1, w = d.w / 2 * k;
+    const x0 = sd < 0 ? d.x - d.w / 2 : d.x + d.w / 2;
+    ctx.fillStyle = '#b07a3e'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x0, d.top + 70); ctx.lineTo(x0 - sd * w, d.top + 80); ctx.lineTo(x0 - sd * w, d.top + 190); ctx.lineTo(x0, d.top + 200); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(40,20,5,0.5)'; ctx.lineWidth = 2; for (let q = 1; q < 4; q++) { const xx = x0 - sd * w * q / 4; ctx.beginPath(); ctx.moveTo(xx, d.top + 78); ctx.lineTo(xx, d.top + 192); ctx.stroke(); }
+  }
 }
 function lrSign(x, y) {
   ctx.save(); ctx.translate(x, y);
@@ -203,114 +218,136 @@ function lrCustomers() {
 
 function LunchRush() {
   let t = 0, state = 'intro', endT = 0, introT = 0;
+  const sv = LunchSave(), teach = !sv.tut;           // the guided first customer, the first time you play
   const queue = lrCustomers();
+  if (teach) queue.unshift({ kind: 'fam', who: 'jimmy', tut: true });
   const slots = LR.slots.map(() => null);
-  let tray = [], fed = 0, score = 0, ruck = 0, maxRuck = 0, angryCount = 0, heart = 0, spawnT = 0.6, shake = 0;
-  let janetSay = null, janetT = 0, janetGag = -1, tumble = null, tumbleDone = 0, result = null;
-  const pops = [], floats = [];
+  let fed = 0, score = 0, ruck = 0, maxRuck = 0, angryCount = 0, heart = 0, spawnT = 0.4, shake = 0, doorT = 0;
+  let janetSay = null, janetT = 0, janetGag = -1, tumble = null, result = null;
+  let sel = null, drag = null, dropped = false;
+  let tut = teach ? 0 : -1, tutT = 0, heartHint = teach ? 0 : -1;   // tut: 0 = drag the beef, 1 = well done, -1 = off
+  const pops = [], floats = [], later = [];
   const bRetry = { x: W - 168, y: 8, w: 70, h: 56 }, bMenu = { x: W - 88, y: 8, w: 70, h: 56 };
-  const FOODB = LR_FOODS.map((f, i) => ({ f, b: { x: 290 + i * 160, y: 545, w: 145, h: 150 } }));
-  const bTray = { x: 935, y: 545, w: 215, h: 150 }, bHeart = { x: 1162, y: 545, w: 108, h: 150 };
+  const FOODB = LR_FOODS.map((f, i) => ({ f, b: { x: 290 + i * 178, y: 548, w: 162, h: 150 } }));
+  const bHeart = { x: 1012, y: 548, w: 250, h: 150 };
   let endButtons = [];
 
   const progress = () => fed / LR.goal;
-  function janet(text, gag = false) { janetSay = text; janetT = 2.6; if (gag) janetGag = 0; lrSay('janet', text); }
+  function janet(text, gag = false) { janetSay = text; janetT = 2.8; if (gag) janetGag = 0; lrSay('janet', text); }
   function pop(x, y, txt, s = 34, col) { pops.push({ x, y, txt, s, t: 1.2, col }); }
+  function setLater(s, fn) { later.push({ s, fn }); }
   function makeOrder(c) {
-    if (c.kind === 'vegan' || c.kind === 'fussy') return ['rb'];
+    if (c.tut || c.kind === 'vegan' || c.kind === 'fussy') return ['rb'];
     const p = progress(), n = p < 0.2 ? 1 : p < 0.55 ? 1 + (Math.random() < 0.6 ? 1 : 0) : 1 + Math.floor(Math.random() * 3);
     const o = []; for (let i = 0; i < n; i++) o.push(pick(LR_FOODS).id); return o.sort();
   }
   function spawn() {
     const free = slots.map((s, i) => s ? -1 : i).filter(i => i >= 0); if (!free.length || !queue.length) return;
-    const i = pick(free), c = queue.shift();
+    const c = queue.shift(), i = c.tut ? 1 : pick(free);
     const p = progress(), order = makeOrder(c);
-    Object.assign(c, { slot: i, x: W + 160, tx: LR.slots[i], state: 'in', order, patMax: 20 - p * 7 + order.length * 4, angry: false, angryT: 0, say: null, sayT: 0, bob: Math.random() * 6, leaveT: 0 });
-    c.pat = c.patMax;
-    slots[i] = c;
+    Object.assign(c, { slot: i, k: 0, state: 'in', order, got: [], patMax: c.tut ? 999 : 20 - p * 7 + order.length * 4, angry: false, angryT: 0, say: null, sayT: 0, bob: Math.random() * 6, leaveT: 0, eatT: 0 });
+    c.pat = c.patMax; slots[i] = c; doorT = 1;
   }
-  function say(c, text) { c.say = text; c.sayT = 2.2; lrSay(c.who, text); }
-  function orderLine(c) { const L = LUNCH_LINES.order[c.who] || LUNCH_LINES.order.cowpoke; return c.returning ? pick(LUNCH_LINES.back) : pick(L); }
-  function leave(c) { c.state = 'out'; }
-  function serve(c) {
-    if (!c || c.state !== 'wait') return;
-    if (!tray.length) { pop(c.x, 330, 'Tray is empty!', 28, '#fff3d0'); sfx('block'); return; }
-    const a = tray.slice().sort().join(','), b = c.order.join(',');
-    if (a !== b) { c.pat -= c.patMax * 0.25; say(c, pick(LUNCH_LINES.wrong)); sfx('block'); shake = 4; return; }
-    // fed!
+  // where a customer stands: k = 0 at the doors, 1 at the counter
+  function place(c) {
+    const e = inEaseIO(c.k), sx = LR.slots[c.slot];
+    return { x: inLerp(LR_DOOR.x, sx, e), feet: inLerp(LR_DOOR.top + LR_DOOR.h + 175, LR.feetY, e), s: inLerp(0.52, 1, e) };
+  }
+  function say(c, text) { c.say = text; c.sayT = 2.4; lrSay(c.who, text); }
+  function orderLine(c) { if (c.tut) return 'Howdy, sis. One roast beef for the Marshal.'; const L = LUNCH_LINES.order[c.who] || LUNCH_LINES.order.cowpoke; return c.returning ? pick(LUNCH_LINES.back) : pick(L); }
+  function custAt(x, y) { for (const c of slots) if (c && c.state === 'wait' && Math.abs(x - LR.slots[c.slot]) < 110 && y > 60 && y < LR.counterY + 60) return c; return null; }
+  // hand one item to a customer
+  function give(c, id) {
+    if (!c || c.state !== 'wait' || state !== 'play') return;
+    const idx = c.order.findIndex((o, i) => o === id && !c.got.includes(i));
+    const x = LR.slots[c.slot];
+    if (idx < 0) { c.pat -= c.patMax * 0.2; say(c, pick(LUNCH_LINES.wrong)); sfx('block'); shake = 4; return; }
+    c.got.push(idx); sfx('coin'); pop(x, 300, '✓', 44, '#8be06a');
+    if (c.got.length < c.order.length) return;
+    // order complete!
     const pts = 100 * c.order.length + (c.angry ? 0 : Math.round(c.pat / c.patMax * 100));
-    score += pts; fed++; tray = []; sfx('coin');
-    pop(c.x, 300, '+' + pts);
-    for (let k = 0; k < 4; k++) floats.push({ x: c.x + rand(-40, 40), y: 280, vy: -rand(60, 120), t: 0, max: 1.2, heart: true });
-    c.state = 'eat'; c.leaveT = 1.6;
-    if (c.kind === 'fussy') { say(c, LUNCH_LINES.fussyServed); setLater(1.1, () => janet(LUNCH_LINES.fussyJanet)); c.leaveT = 2.6; }
-    else if (c.kind === 'vegan') { say(c, LUNCH_LINES.veganServed); setLater(1.1, () => janet(LUNCH_LINES.veganJanet)); c.leaveT = 2.6; }
+    score += pts; fed++; pop(x, 250, '+' + pts); janetGag = 0;
+    for (let k = 0; k < 4; k++) floats.push({ x: x + rand(-40, 40), y: 280, vy: -rand(60, 120), t: 0, max: 1.2, heart: true });
+    c.state = 'eat'; c.leaveT = 2.2; c.eatT = 0; c.wasAngry = c.angry; c.angry = false;
+    if (c.kind === 'fussy') { say(c, LUNCH_LINES.fussyServed); setLater(1.1, () => janet(LUNCH_LINES.fussyJanet)); c.leaveT = 3; }
+    else if (c.kind === 'vegan') { say(c, LUNCH_LINES.veganServed); setLater(1.1, () => janet(LUNCH_LINES.veganJanet)); c.leaveT = 3; }
     else if (c.who === 'german') say(c, '(thumbs up)');
     else say(c, pick(LUNCH_LINES.happy));
-    if (!c.angry) heart = Math.min(LR.heartNeed, heart + 1);
-    c.angry = false;
-    // now and then Janet throws in an extra sandwich
-    if (c.kind !== 'fussy' && c.kind !== 'vegan' && Math.random() < 0.22) { setLater(0.5, () => { janet(pick(LUNCH_LINES.janetExtra)); score += 50; pop(c.x, 250, '+50 extra sandwich', 26, '#fff3d0'); floats.push({ x: LR.janetX + 60, y: 380, tx: c.x, ty: 300, t: 0, max: 0.7, food: 'rb' }); }); }
-    if (LR.tumbleAt.includes(fed)) setLater(1.2, startTumble);
-    if (fed >= LR.goal) setLater(1.4, win);
+    if (!c.wasAngry) heart = Math.min(LR.heartNeed, heart + 1);
+    if (c.tut) { tut = 1; tutT = 0; sv.tut = true; persist(); }
+    else if (c.kind !== 'fussy' && c.kind !== 'vegan' && Math.random() < 0.22) setLater(0.6, () => { janet(pick(LUNCH_LINES.janetExtra)); score += 50; pop(x, 200, '+50 extra sandwich', 26, '#fff3d0'); floats.push({ x: LR.janetX + 60, y: 380, tx: x, ty: 330, t: 0, max: 0.7, food: 'rb' }); });
+    if (LR.tumbleAt.includes(fed)) setLater(1.4, startTumble);
+    if (fed >= LR.goal + (teach ? 1 : 0)) setLater(1.6, win);
   }
-  const later = [];
-  function setLater(s, fn) { later.push({ s, fn }); }
   function motherly() {
     if (heart < LR.heartNeed || state !== 'play') return;
-    heart = 0; janet(LUNCH_LINES.motherly, true); sfx('win');
-    for (const c of slots) if (c && c.state === 'wait') { c.pat = c.patMax; c.angry = false; c.angryT = 0; for (let k = 0; k < 3; k++) floats.push({ x: c.x + rand(-50, 50), y: 260, vy: -rand(50, 110), t: 0, max: 1.4, heart: true }); }
+    heart = 0; heartHint = -1; janet(LUNCH_LINES.motherly, true); sfx('win');
+    for (const c of slots) if (c && c.state === 'wait') { c.pat = c.patMax; c.angry = false; c.angryT = 0; for (let k = 0; k < 3; k++) floats.push({ x: LR.slots[c.slot] + rand(-50, 50), y: 260, vy: -rand(50, 110), t: 0, max: 1.4, heart: true }); }
     ruck = Math.max(0, ruck - 20);
   }
   function startTumble() {
     if (state !== 'play') return;
-    state = 'tumble'; tumble = { x: -120, y: 330, tx: 640, rot: 0, hurt: 3, band: false, doneT: 0, wobble: 0 };
+    state = 'tumble'; drag = null; tumble = { x: -120, y: 330, tx: 640, rot: 0, hurt: 3, band: false, doneT: 0, wobble: 0 };
     janet(LUNCH_LINES.tumbleIn);
   }
   function win() {
     if (state === 'over') return;
-    state = 'over'; endT = 0; result = lunchResult(score + Math.round(500 * (1 - ruck / 100)), maxRuck, angryCount);
-    score += Math.round(500 * (1 - ruck / 100)); result.won = true; janet(LUNCH_LINES.win, true); sfx('win');
+    const bonus = Math.round(500 * (1 - ruck / 100)); score += bonus;
+    state = 'over'; endT = 0; drag = null; result = lunchResult(score, maxRuck, angryCount); result.won = true; janet(LUNCH_LINES.win, true); sfx('win');
   }
   function lose() {
     if (state === 'over') return;
-    state = 'over'; endT = 0; result = { won: false }; janet(LUNCH_LINES.lose); sfx('bang'); shake = 14;
+    state = 'over'; endT = 0; drag = null; result = { won: false }; janet(LUNCH_LINES.lose); sfx('bang'); shake = 14;
+  }
+  function hand(x, y, press) {   // a pointing cartoon glove
+    ctx.save(); ctx.translate(x, y); ctx.scale(press ? 0.9 : 1, press ? 0.9 : 1); ctx.rotate(-0.4);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+    rrect(-8, -6, 18, 46, 9); ctx.fill(); ctx.stroke();
+    rrect(-26, 26, 56, 50, 18); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  function banner(text, y = 520) {
+    ctx.font = `bold ${Math.round(30 * Math.min(UI, 1.3))}px Georgia`; const w = Math.min(W - 40, ctx.measureText(text).width + 60);
+    ctx.fillStyle = 'rgba(255,248,230,0.96)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(W / 2 - w / 2, y - 34, w, 68, 20); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, W / 2, y + 2, w - 30);
   }
 
   return {
     update(dt) {
-      t += dt; endT += dt; shake = Math.max(0, shake - dt * 20);
-      janetT = Math.max(0, janetT - dt); if (janetGag >= 0) { janetGag += dt; if (janetGag > 1.6) janetGag = -1; }
+      t += dt; endT += dt; shake = Math.max(0, shake - dt * 20); doorT = Math.max(0, doorT - dt * 1.2);
+      janetT = Math.max(0, janetT - dt); if (janetGag >= 0) { janetGag += dt; if (janetGag > 1.2) janetGag = -1; }
       for (const p of pops) p.t -= dt; for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
       for (const f of floats) { f.t += dt; if (f.vy) f.y += f.vy * dt; } for (let i = floats.length - 1; i >= 0; i--) if (floats[i].t > floats[i].max) floats.splice(i, 1);
+      for (const c of slots) if (c) { c.bob += dt * 3; c.sayT = Math.max(0, c.sayT - dt); }
       if (state === 'intro') { introT += dt; if (introT > 0.2 && !janetSay) janet(pick(LUNCH_LINES.janetStart)); if (introT > 2.2) state = 'play'; return; }
-      if (state === 'over') { for (const c of slots) if (c) { c.bob += dt * 3; } return; }
+      if (state === 'over') return;
       for (let i = later.length - 1; i >= 0; i--) { later[i].s -= dt; if (later[i].s <= 0) { const fn = later[i].fn; later.splice(i, 1); fn(); } }
       if (state === 'tumble') {
         const k = tumble;
-        if (k.doneT > 0) { k.doneT += dt; if (k.doneT > 1.4) { k.x -= 520 * dt; k.rot -= dt * 8; if (k.x < -160) { tumble = null; state = 'play'; tumbleDone++; heart = Math.min(LR.heartNeed, heart + 2); } } }
+        if (k.doneT > 0) { k.doneT += dt; if (k.doneT > 1.4) { k.x -= 520 * dt; k.rot -= dt * 8; if (k.x < -160) { tumble = null; state = 'play'; heart = Math.min(LR.heartNeed, heart + 2); } } }
         else { k.x += (k.tx - k.x) * Math.min(1, dt * 2.2); k.rot += (k.tx - k.x) * dt * 0.01; k.wobble += dt; }
         return;   // everything else stops
       }
-      // customers arrive
+      if (tut === 1) { tutT += dt; if (tutT > 3.2) tut = -1; }
+      if (heartHint >= 0 && heart >= LR.heartNeed) heartHint += dt;
+      // customers come in (only the guided one while you learn)
       spawnT -= dt;
-      if (spawnT <= 0 && queue.length) { spawn(); spawnT = 3.6 - progress() * 1.9; }
+      if (tut !== 0 && spawnT <= 0 && queue.length) { spawn(); spawnT = 3.6 - progress() * 1.9; }
+      else if (tut === 0 && !slots.some(Boolean) && spawnT <= 0) spawn();
       let angryNow = 0;
       for (let i = 0; i < slots.length; i++) {
         const c = slots[i]; if (!c) continue;
-        c.bob += dt * 3; c.sayT = Math.max(0, c.sayT - dt);
-        if (c.state === 'in') { c.x += (c.tx - c.x) * Math.min(1, dt * 4); if (Math.abs(c.x - c.tx) < 4) { c.x = c.tx; c.state = 'wait'; say(c, orderLine(c)); } continue; }
-        if (c.state === 'eat') { c.leaveT -= dt; if (c.leaveT <= 0) leave(c); continue; }
-        if (c.state === 'out') { c.x += 700 * dt; if (c.x > W + 200) slots[i] = null; continue; }
-        // waiting
+        if (c.state === 'in') { c.k = Math.min(1, c.k + dt / 1.5); if (c.k >= 1) { c.state = 'wait'; say(c, orderLine(c)); } continue; }
+        if (c.state === 'eat') { c.eatT += dt; c.leaveT -= dt; if (c.leaveT <= 0) { c.state = 'out'; doorT = 1; } continue; }
+        if (c.state === 'out') { c.k -= dt / 1.2; if (c.k <= 0) slots[i] = null; continue; }
         c.pat -= dt;
         if (!c.angry && c.pat <= 0) { c.angry = true; c.angryT = 0; angryCount++; say(c, pick(LUNCH_LINES.angry)); sfx('bang'); shake = 6; }
         if (c.angry) {
           angryNow++; c.angryT += dt;
-          if (Math.random() < dt * 1.2) { shake = Math.max(shake, 4); sfx('punch'); }   // bangs on the counter
-          if (c.angryT > 8) {   // storms out, comes back later
+          if (Math.random() < dt * 1.2) { shake = Math.max(shake, 4); sfx('punch'); }
+          if (c.angryT > 8) {
             ruck += 8; say(c, pick(LUNCH_LINES.storm)); setLater(0.6, () => janet(pick(LUNCH_LINES.janetGit)));
-            c.state = 'out'; queue.push({ kind: c.kind, who: c.who, look: c.look, returning: true });
+            c.state = 'out'; doorT = 1; queue.push({ kind: c.kind, who: c.who, look: c.look, returning: true });
           }
         }
       }
@@ -320,90 +357,112 @@ function LunchRush() {
     draw() {
       const rk = ruck / 100;
       lrRoom(t, rk, shake);
+      lrDoor(doorT, t);
       lrSign(150, 112);
-      // customers
-      const hits = [];
-      for (const c of slots) {
-        if (!c) continue;
-        const x = c.x + (c.angry ? Math.sin(t * 40) * 4 : 0), moving = c.state === 'in' || c.state === 'out';
+      // customers, farthest first
+      const hover = drag ? custAt(drag.x, drag.y) : null;
+      const order = slots.filter(Boolean).sort((a, b) => a.k - b.k);
+      for (const c of order) {
+        const p = place(c), fade = c.state === 'out' ? Math.min(1, c.k * 3) : Math.min(1, c.k * 4 + 0.2);
+        let x = p.x, feet = p.feet, sx = 1, sy = 1;
+        const walking = c.state === 'in' || c.state === 'out';
+        if (c.angry) { feet -= Math.abs(Math.sin(t * 9)) * 14; x += Math.sin(t * 40) * 4; }                       // stomping mad
+        else if (c.state === 'eat') { sy = 1 + Math.sin(c.eatT * 16) * 0.025; sx = 1 - Math.sin(c.eatT * 16) * 0.015; feet -= Math.abs(Math.sin(c.eatT * 5)) * 10; }   // happy chewing bounce
+        else if (walking) feet -= Math.abs(Math.sin(t * 9)) * 8;
+        else sy = 1 + Math.sin(c.bob) * 0.008;
+        if (c === hover) { feet -= 10; }
+        ctx.save(); ctx.globalAlpha = fade;
         if (c.kind === 'fam') {
-          const a = INTRO_ANIM[c.who], h = c.who === 'stache' ? 380 : LR.h;
-          if (a && INTRO_IMG[a.walk[0]].complete) inFrame(a.walk, moving ? Math.floor(t * 8) % 4 : 0, x, LR.feetY, h, { sy: 1 + Math.sin(c.bob) * 0.008 });
-        } else lrCowpoke(c, x, 190 + Math.sin(c.bob) * 2);
-        if (c.angry) {   // steam and an angry mark
+          const a = INTRO_ANIM[c.who], h = (c.who === 'stache' ? 380 : LR.h) * p.s;
+          if (a && INTRO_IMG[a.walk[0]].complete) inFrame(a.walk, walking ? Math.floor(t * 8) % 4 : 0, x, feet, h, { sx, sy });
+        } else { ctx.save(); ctx.translate(x, feet); ctx.scale(p.s * sx, p.s * sy); ctx.translate(-x, -LR.feetY); lrCowpoke(c, x, 190 + Math.sin(c.bob) * 2); ctx.restore(); }
+        ctx.restore();
+        if (c.state === 'eat' && c.eatT < 1.8) lrFood(c.order[0], x + 46 * p.s, feet - LR.h * 0.62 * p.s, 0.8, { vegan: c.kind === 'vegan' });
+        if (c.angry) {
           for (let k = 0; k < 3; k++) { const ph = (t * 1.5 + k / 3) % 1; ctx.fillStyle = `rgba(255,255,255,${0.7 * (1 - ph)})`; ctx.beginPath(); ctx.arc(x + (k - 1) * 40, 190 - ph * 80, 14 + ph * 16, 0, 7); ctx.fill(); }
           bigText('!!', x + 70, 220, 44, '#ff4d2e');
         }
-        if (c.state === 'wait') hits.push({ c, box: { x: c.x - 105, y: 60, w: 210, h: LR.counterY - 40 } });
+        if (c === hover) { ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 6; ctx.setLineDash([14, 10]); rrect(LR.slots[c.slot] - 105, 180, 210, LR.counterY - 170, 20); ctx.stroke(); ctx.setLineDash([]); }
       }
       lrCounter(shake);
-      // order bubbles
+      // order bubbles: what each customer still wants
       for (const c of slots) {
         if (!c || c.state !== 'wait') continue;
-        const n = c.order.length, bw = 30 + n * 62, bx = c.x - bw / 2, by = 72;
+        const cx = LR.slots[c.slot], n = c.order.length, bw = 30 + n * 62, bx = cx - bw / 2, by = 72;
         ctx.fillStyle = c.angry ? '#ffd0c0' : '#fff8e6'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(bx, by, bw, 96, 16); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(c.x - 10, by + 94); ctx.lineTo(c.x, by + 116); ctx.lineTo(c.x + 10, by + 94); ctx.fill(); ctx.stroke();
-        c.order.forEach((id, k) => lrFood(id, bx + 46 + k * 62, by + 46, 0.72, { vegan: c.kind === 'vegan' }));
+        ctx.beginPath(); ctx.moveTo(cx - 10, by + 94); ctx.lineTo(cx, by + 116); ctx.lineTo(cx + 10, by + 94); ctx.fill(); ctx.stroke();
+        c.order.forEach((id, k) => {
+          const ix = bx + 46 + k * 62, done = c.got.includes(k);
+          ctx.save(); if (done) ctx.globalAlpha = 0.35; lrFood(id, ix, by + 46, 0.72, { vegan: c.kind === 'vegan' }); ctx.restore();
+          if (done) { ctx.strokeStyle = '#2e8a2a'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ix - 14, by + 46); ctx.lineTo(ix - 3, by + 58); ctx.lineTo(ix + 18, by + 30); ctx.stroke(); ctx.lineCap = 'butt'; }
+        });
         const pk = clamp(c.pat / c.patMax, 0, 1);
         ctx.fillStyle = 'rgba(60,40,20,0.3)'; rrect(bx + 12, by + 78, bw - 24, 10, 5); ctx.fill();
         ctx.fillStyle = pk > 0.5 ? '#4f9a3a' : pk > 0.25 ? '#e8a13a' : '#c0392b'; if (pk > 0) { rrect(bx + 12, by + 78, (bw - 24) * pk, 10, 5); ctx.fill(); }
       }
-      // what customers say
-      for (const c of slots) if (c && c.sayT > 0 && c.say) { ctx.save(); ctx.globalAlpha = Math.min(1, c.sayT * 3); bubble(c.say, c.x, 300, 250, false); ctx.restore(); }
-      // Janet, on our side of the counter
+      for (const c of slots) if (c && c.sayT > 0 && c.say && c.k > 0.9) { ctx.save(); ctx.globalAlpha = Math.min(1, c.sayT * 3); bubble(c.say, LR.slots[c.slot], 300, 250, false); ctx.restore(); }
+      // Janet on our side of the counter: rings her bell when an order goes out
       const ja = INTRO_ANIM.janet;
       if (ja) {
-        if (janetGag >= 0 && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janetGag * 4) % 3), LR.janetX, H + 10, 430);
-        else if (INTRO_IMG[ja.walk[0]].complete) inFrame(ja.walk, 0, LR.janetX, H + 10, 430, { sy: 1 + Math.sin(t * 2) * 0.006 });
+        if (janetGag >= 0 && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janetGag * 5) % 3), LR.janetX, H + 10, 440);
+        else if (INTRO_IMG[ja.walk[0]].complete) inFrame(ja.walk, 0, LR.janetX, H + 10 - Math.abs(Math.sin(t * 2.2)) * 3, 430, { sy: 1 + Math.sin(t * 2.2) * 0.01 });
+        if (janetGag >= 0 && janetGag < 0.6) inBurst(LR.janetX + 70, 330, 'DING!', janetGag / 0.6, '#ffe680');
       }
-      // food buttons, tray, heart
+      // the food you drag up to customers
       for (const { f, b } of FOODB) {
-        ctx.fillStyle = '#e8c896'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(b.x, b.y, b.w, b.h, 16); ctx.fill(); ctx.stroke();
-        lrFood(f.id, b.x + b.w / 2, b.y + 64, 1.05);
-        ctx.fillStyle = INK; ctx.font = `bold ${Math.round(17 * Math.min(UI, 1.2))}px Georgia`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.name, b.x + b.w / 2, b.y + 128, b.w - 10);
+        const on = sel === f.id || (drag && drag.id === f.id);
+        ctx.fillStyle = on ? '#ffe9a8' : '#e8c896'; ctx.strokeStyle = on ? '#c0392b' : INK; ctx.lineWidth = on ? 7 : 5; rrect(b.x, b.y, b.w, b.h, 16); ctx.fill(); ctx.stroke();
+        lrFood(f.id, b.x + b.w / 2, b.y + 64, 1.1);
+        ctx.fillStyle = INK; ctx.font = `bold ${Math.round(18 * Math.min(UI, 1.2))}px Georgia`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.name, b.x + b.w / 2, b.y + 128, b.w - 10);
       }
-      ctx.fillStyle = '#c9c0b0'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(bTray.x, bTray.y, bTray.w, bTray.h, 20); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#b0a898'; rrect(bTray.x + 12, bTray.y + 12, bTray.w - 24, bTray.h - 24, 14); ctx.fill();
-      tray.forEach((id, k) => lrFood(id, bTray.x + 44 + k * 64, bTray.y + 68, 0.78));
-      ctx.fillStyle = INK; ctx.font = `italic ${Math.round(16 * Math.min(UI, 1.2))}px Georgia`; ctx.textAlign = 'center';
-      ctx.fillText(tray.length ? 'tap tray to empty it' : 'TRAY: tap food', bTray.x + bTray.w / 2, bTray.y + 132);
-      const full = heart >= LR.heartNeed;
-      ctx.fillStyle = full ? '#ffe0ea' : '#e8c896'; ctx.strokeStyle = INK; rrect(bHeart.x, bHeart.y, bHeart.w, bHeart.h, 16); ctx.fill(); ctx.stroke();
-      ctx.save(); ctx.beginPath(); ctx.rect(bHeart.x, bHeart.y + 75 - 34 + 68 * (1 - heart / LR.heartNeed), bHeart.w, 80); ctx.clip(); lrHeart(bHeart.x + bHeart.w / 2, bHeart.y + 70, 2.3 * (full ? 1 + Math.sin(t * 6) * 0.06 : 1)); ctx.restore();
-      lrHeart(bHeart.x + bHeart.w / 2, bHeart.y + 70, 2.3 * (full ? 1 + Math.sin(t * 6) * 0.06 : 1), 'rgba(0,0,0,0)');
-      ctx.fillStyle = INK; ctx.font = `bold ${Math.round(14 * Math.min(UI, 1.2))}px Georgia`; ctx.fillText(full ? 'TAP! Mom mode' : 'Motherly', bHeart.x + bHeart.w / 2, bHeart.y + 128, bHeart.w - 8);
-      // Janet's words
+      const full = heart >= LR.heartNeed, hp = full ? 1 + Math.sin(t * 6) * 0.07 : 1;
+      ctx.fillStyle = full ? '#ffe0ea' : '#e8c896'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(bHeart.x, bHeart.y, bHeart.w, bHeart.h, 16); ctx.fill(); ctx.stroke();
+      const hx = bHeart.x + 62, hy = bHeart.y + 72;
+      ctx.save(); ctx.beginPath(); ctx.rect(bHeart.x, hy - 34 + 68 * (1 - heart / LR.heartNeed), 130, 90); ctx.clip(); lrHeart(hx, hy, 2.4 * hp); ctx.restore();
+      lrHeart(hx, hy, 2.4 * hp, 'rgba(0,0,0,0)');
+      ctx.fillStyle = INK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `bold ${Math.round(19 * Math.min(UI, 1.15))}px Georgia`;
+      ctx.fillText(full ? 'TAP ME!' : 'Motherly', bHeart.x + 118, bHeart.y + 50, 126); ctx.fillText(full ? 'Calm everyone' : 'Intervention', bHeart.x + 118, bHeart.y + 78, 126);
+      ctx.font = `italic ${Math.round(15 * Math.min(UI, 1.15))}px Georgia`; ctx.fillText(full ? '' : `${heart} of ${LR.heartNeed} happy`, bHeart.x + 118, bHeart.y + 108, 126);
       if (janetT > 0 && janetSay) { ctx.save(); ctx.globalAlpha = Math.min(1, janetT * 3); bubble(janetSay, LR.janetX + 40, 300, 330); ctx.restore(); }
-      // flying stuff
       for (const f of floats) {
         const k = f.t / f.max;
         if (f.heart) { ctx.save(); ctx.globalAlpha = 1 - k; lrHeart(f.x, f.y, 0.8); ctx.restore(); }
         else if (f.food) lrFood(f.food, inLerp(f.x, f.tx, k), inLerp(f.y, f.ty, k) - Math.sin(k * Math.PI) * 120, 0.8);
       }
       for (const p of pops) { ctx.save(); ctx.globalAlpha = Math.min(1, p.t * 3); bigText(p.txt, p.x, p.y - (1.2 - p.t) * 40, p.s, p.col || '#ffe14a'); ctx.restore(); }
+      if (drag && drag.moved) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 16; lrFood(drag.id, drag.x, drag.y - 30, 1.3); ctx.restore(); }
       // top bar
       ctx.fillStyle = 'rgba(26,15,8,0.55)'; ctx.fillRect(0, 0, W, 70);
       lrFood('rb', 40, 40, 0.6);
-      bigText(`Fed ${fed} / ${LR.goal}`, 160, 36, 30);
+      bigText(`Fed ${fed} / ${LR.goal + (teach ? 1 : 0)}`, 160, 36, 30);
       bigText('Score ' + score, 400, 36, 28);
       bigText('Ruckus', 660, 36, 26, '#fff3d0');
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(740, 20, 300, 32, 12); ctx.fill(); ctx.stroke();
       if (ruck > 0) { ctx.fillStyle = rk > 0.7 ? '#ff3b20' : rk > 0.4 ? '#f08a20' : '#f5c542'; rrect(742, 22, 296 * rk, 28, 11); ctx.fill(); }
       button(bRetry, '↺'); button(bMenu, '☰');
+      // lessons
+      if (state === 'play' && tut === 0) {
+        const c = slots.find(c => c && c.tut);
+        if (c && c.state === 'wait') {
+          const b = FOODB[0].b, k = (t * 1.6) % 1;
+          ctx.strokeStyle = '#ffe14a'; ctx.lineWidth = 8; ctx.globalAlpha = 0.5 + Math.sin(t * 8) * 0.4; rrect(b.x - 8, b.y - 8, b.w + 16, b.h + 16, 22); ctx.stroke(); ctx.globalAlpha = 1;
+          hand(b.x + b.w / 2 + 20, b.y + 70 - (k < 0.5 ? k * 30 : (1 - k) * 30), k > 0.85);
+          banner('Tap the Roast Beef to serve Marshal Jimmy', 500);
+        }
+      }
+      if (state === 'play' && tut === 1) banner('Yee-haw! Give everybody what is in their bubble before the green bar runs out.', 500);
+      if (state === 'play' && heartHint > 0 && heartHint < 7) { banner('The heart is full! Tap it to calm everybody down.', 500); hand(bHeart.x + 62, bHeart.y + 40 + Math.sin(t * 8) * 8, false); }
       // the tumbleweed break
       if (tumble) {
         ctx.fillStyle = 'rgba(26,15,8,0.45)'; ctx.fillRect(0, 70, W, H - 70);
         const k = tumble, hop = k.doneT ? Math.abs(Math.sin(t * 9)) * 30 : Math.abs(Math.sin(k.wobble * 5)) * 12;
         lrTumbleweed(k.x, k.y - hop, 110, k.rot, k.hurt, k.band, t);
-        if (!k.doneT && Math.abs(k.x - k.tx) < 30) {
-          bigText(k.hurt ? 'Tap to pull the thorns out!' : '', W / 2, 520, 40, '#fff3d0');
-        }
+        if (!k.doneT && Math.abs(k.x - k.tx) < 30 && k.hurt) { banner('Tap the tumbleweed to pull its thorns out!', 540); hand(k.x + 60, k.y + 20 + Math.sin(t * 8) * 8, false); }
         if (k.doneT) for (let i = 0; i < 3; i++) lrHeart(k.x + (i - 1) * 60, k.y - 150 - Math.sin(t * 4 + i) * 10, 1);
         bigText('STOP EVERYTHING!', W / 2, 120, 50, '#ffe14a');
-        if (janetT > 0 && janetSay) { bubble(janetSay, LR.janetX + 40, 300, 330); }
+        if (janetT > 0 && janetSay) bubble(janetSay, LR.janetX + 40, 300, 330);
       }
-      // intro card
-      if (state === 'intro') { ctx.save(); ctx.globalAlpha = Math.min(1, (2.2 - introT) * 2); bigText('LUNCH RUSH!', W / 2, 240, 90, '#ffe14a'); bigText(`Feed all ${LR.goal} hungry folks!`, W / 2, 330, 40, '#fff3d0'); ctx.restore(); }
+      if (state === 'intro') { ctx.save(); ctx.globalAlpha = Math.min(1, (2.2 - introT) * 2); bigText('LUNCH RUSH!', W / 2, 240, 90, '#ffe14a'); bigText(`Feed the whole town before the Ruckus meter fills!`, W / 2, 330, 36, '#fff3d0'); ctx.restore(); }
       // the end
       endButtons = [];
       if (state === 'over' && endT > 0.8) {
@@ -415,14 +474,13 @@ function LunchRush() {
           bigText('Score ' + score + (result.newBest ? '   NEW BEST!' : ''), W / 2, 430, 36);
           bigText(angryCount ? `${angryCount} got hangry · Ruckus peaked at ${Math.round(maxRuck)}%` : 'Nobody got angry. Janet is so proud.', W / 2, 482, 26, '#fff3d0');
         } else {
-          // the giant RB hat tumbles down past the window
           const k = Math.min(1, endT - 0.8);
           ctx.save(); ctx.translate(W / 2 + k * 160, -120 + k * 330); ctx.rotate(k * 2.5);
           ctx.fillStyle = '#c8202a'; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(0, 40, 150, 30, 0, 0, 7); ctx.fill(); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(-80, 40); ctx.lineTo(-64, -60); ctx.quadraticCurveTo(0, -30, 64, -60); ctx.lineTo(80, 40); ctx.closePath(); ctx.fill(); ctx.stroke();
           inText('RB', 0, 0, 54, '#fff3d0'); ctx.restore();
           bigText('The lunch rush wrecked the RB!', W / 2, 420, 56, '#ffe14a');
-          bigText(`You fed ${fed} of ${LR.goal}. Use the heart when folks get hangry!`, W / 2, 480, 28, '#fff3d0');
+          bigText(`You fed ${fed}. Tap the full heart when folks get hangry!`, W / 2, 480, 28, '#fff3d0');
         }
         endButtons = [
           { b: { x: W / 2 - 390, y: 560, w: 240, h: 90 }, label: result.won ? 'Play again' : 'Try again', act: () => go(LunchRush()) },
@@ -431,9 +489,28 @@ function LunchRush() {
         ];
         for (const e of endButtons) button(e.b, e.label);
       }
-      this.hits = hits;
+    },
+    down(x, y) {
+      dropped = false;
+      if (state !== 'play') return;
+      for (const { f, b } of FOODB) if (inside(b, x, y)) { drag = { id: f.id, x, y, sx: x, sy: y, moved: false }; return; }
+    },
+    move(x, y) { if (!drag) return; drag.x = x; drag.y = y; if (Math.hypot(x - drag.sx, y - drag.sy) > 20) drag.moved = true; },
+    up(x, y) {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (!d.moved) {   // a tap hands it to whoever ordered it (the most impatient first)
+        dropped = true;
+        const want = slots.filter(c => c && c.state === 'wait' && c.order.some((o, i) => o === d.id && !c.got.includes(i))).sort((a, b) => a.pat / a.patMax - b.pat / b.patMax)[0];
+        if (want) { floats.push({ x: x, y: y - 40, tx: LR.slots[want.slot], ty: 300, t: 0, max: 0.35, food: d.id }); setLater(0.3, () => give(want, d.id)); }
+        else { sfx('block'); pop(x, y - 80, 'Nobody ordered that!', 28, '#fff3d0'); }
+        return;
+      }
+      dropped = true; sel = null;
+      const c = custAt(x, y); if (c) give(c, d.id); else sfx('swish');
     },
     tap(x, y) {
+      if (dropped) { dropped = false; return; }
       if (state === 'over') { if (endT > 1.1) for (const e of endButtons) if (inside(e.b, x, y)) { sfx('swish'); e.act(); return; } return; }
       if (inside(bRetry, x, y)) { go(LunchRush()); return; }
       if (inside(bMenu, x, y)) { go(LunchMenu()); return; }
@@ -447,14 +524,13 @@ function LunchRush() {
         return;
       }
       if (state !== 'play') return;
-      for (const { f, b } of FOODB) if (inside(b, x, y)) { if (tray.length < 3) { tray.push(f.id); sfx('swish'); } else { sfx('block'); pop(bTray.x + bTray.w / 2, bTray.y - 20, 'Tray is full!', 26, '#fff3d0'); } return; }
-      if (inside(bTray, x, y)) { if (tray.length) { tray = []; sfx('block'); } return; }
-      if (inside(bHeart, x, y)) { if (heart >= LR.heartNeed) motherly(); else { sfx('block'); pop(bHeart.x + 40, bHeart.y - 20, 'Feed more folks first', 24, '#fff3d0'); } return; }
-      for (const h of (this.hits || [])) if (inside(h.box, x, y)) { serve(h.c); return; }
+      if (inside(bHeart, x, y)) { if (heart >= LR.heartNeed) motherly(); else { sfx('block'); pop(bHeart.x + 120, bHeart.y - 20, 'Feed more happy folks first', 24, '#fff3d0'); } return; }
+      const c = custAt(x, y);
+      if (c) pop(LR.slots[c.slot], 330, 'Tap the food I want!', 26, '#fff3d0');
     },
     // test hooks
-    debug: () => ({ state, fed, score, ruck, heart, tray: tray.slice(), slots: slots.map(c => c && { who: c.who, state: c.state, order: c.order, angry: c.angry }), queue: queue.length, angryCount }),
-    autoServe() { const c = slots.find(c => c && c.state === 'wait'); if (!c || state !== 'play') return false; tray = c.order.slice(); serve(c); return true; },
+    debug: () => ({ state, tut, fed, score, ruck, heart, sel, slots: slots.map(c => c && { who: c.who, state: c.state, order: c.order, got: c.got, angry: c.angry, k: c.k }), queue: queue.length, angryCount }),
+    autoServe() { const c = slots.find(c => c && c.state === 'wait'); if (!c || state !== 'play') return false; for (const id of c.order.slice()) give(c, id); return true; },
   };
 }
 
@@ -471,7 +547,7 @@ function LunchMenu() {
       if (ja && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.floor(t * 1.2) % 3, 230, H - 20, 520);
       bigText('LUNCH RUSH', W / 2 + 120, 80, 92, '#ffe14a');
       bigText('at ' + LUNCH_NAME, W / 2 + 120, 150, 36, '#fff3d0');
-      const tips = [['rb', 'Tap the food each customer wants, then tap them to serve.'], ['heart', 'Hangry folks raise the Ruckus. Full heart? Tap it: Motherly Intervention!'], ['tumble', `Feed all ${LR.goal} before the Ruckus wrecks the place.`]];
+      const tips = [['rb', 'Tap the food in a bubble and it goes to that customer.'], ['heart', 'Hangry folks raise the Ruckus. Full heart? Tap it to calm everyone!'], ['tumble', `Feed all ${LR.goal} before the Ruckus wrecks the place.`]];
       tips.forEach(([ic, txt], i) => {
         const y = 240 + i * 80;
         if (ic === 'heart') lrHeart(470, y, 1.3); else if (ic === 'tumble') lrTumbleweed(470, y, 32, t, 0, true, t); else lrFood(ic, 470, y, 0.75);
