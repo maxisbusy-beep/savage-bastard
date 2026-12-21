@@ -695,7 +695,10 @@ function Intro(next, seek = 0) {
     // dx pans the view (it slides the crop across the painting, so the picture never runs out at the edges)
     const sx = clamp(FP_VP[0] * iw * (1 - 1 / z) - dx * sw / W, 0, iw - sw);
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(W / 2, H / 2 + bob); ctx.rotate(roll); ctx.scale(1.03, 1.03);
-    ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
+    ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H);
+    // townsfolk, a rider, a tumbleweed and a vulture on the street (crowd.js)
+    if (alpha === 1 && typeof fpStreetCrowd === 'function') fpStreetCrowd(t, (fx, fy) => ({ x: -W / 2 + (fx * iw - sx) * W / sw, y: -H / 2 + (fy * ih - sy) * H / sh }), ih * H / sh);
+    ctx.restore();
   }
   function fpOwner(p, lt, ox, oy, sc, flex) {
     const x = ox + p.x * W * sc, feet = oy + p.y * H * sc, h = p.h * H * sc * FP_SIZE;
@@ -747,6 +750,7 @@ function Intro(next, seek = 0) {
       ctx.drawImage(img, fx * iw, fy * ih, fw * iw, fh * ih, ox2 + fx * W * sc, oy + Math.sin(t * 0.9) * 3 + fy * H * sc, fw * W * sc, fh * H * sc);
     }
     if (L.flex && typeof fpPets === 'function') fpPets(lt, ox2, oy, sc);   // Dusty's and Angel's dogs (pets.js)
+    if (typeof fpShopCrowd === 'function') fpShopCrowd(L.img, lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // hens and tumbleweeds (crowd.js)
     if (L.flex && pos.dusty && pos.angel) {   // the flex-off, timed to the 40-frame sheets
       if (lt > 2.3 && lt < 3.2) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 2.3) / 0.9);
       if (lt > 4.5 && lt < 5.4) inBurst(pos.angel.x, pos.angel.top - 30, 'FLEX!!', (lt - 4.5) / 0.9, '#ff8ab0');

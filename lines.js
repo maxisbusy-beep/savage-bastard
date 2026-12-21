@@ -104,18 +104,6 @@ const PET_BARKS = {
   bigdog: ['WOOF!', 'Woof.', 'BORF!'],
 };
 
-// ---------- Main Street crowd: what the passers-by say when you tap them ----------
-const CROWD_LINES = {
-  paperboy: ['Extra! Extra! Barber shaves whole town!', 'Read all about it! Mustache seen growing!', 'Paper, mister? Only a penny!'],
-  tonic: ["Dr. Bristle's Tonic! Grows a mustache overnight!", 'Cures baldness, bunions AND bad manners!', 'Step right up! Satisfaction probably guaranteed!'],
-  undertaker: ['Hmm. About six feet even.', "Lovely weather. For now.", 'Take care, friend. Or don\'t. I\'m open either way.'],
-  lady: ['Well, I never!', 'Mind the dust on my parasol, cowboy.', 'Hmph. Ruffians, the lot of you.'],
-  farmer: ['Biggest pumpkins this side of the Pecos!', 'Mornin\'! Need a pumpkin?', 'Wheel squeaks. Pumpkins don\'t complain.'],
-  prospector: ["There's gold in them hills! I just know it!", 'Me and Daisy here are gonna be rich!', 'Whatcha lookin\' at? It\'s a mule.'],
-  rider: ['MAIL! Outta the way!', 'Can\'t stop! Letters for Allen Gulch!'],
-  hen: ['BAWK!', 'Bawk bawk!', 'BUH-GAWK!'],
-};
-
 // ---------- Story scenes (tap-to-continue talk boxes). who = name shown ('' = narrator) ----------
 const STORY = {
   lakeIntro: [
