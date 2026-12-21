@@ -92,10 +92,14 @@ const FP_ANIM = {
             gseq: [[0, 0], [0.25, 4], [0.5, 5], [0.7, 6], [0.9, 7], [1.15, 8], [1.4, 9], [1.65, 10], [1.9, 11], [2.15, 10], [2.4, 9], [2.65, 7], [2.9, 5], [3.1, 0]] },
   // Janet chops roast beef with a cleaver (16 frames, once through), then waves the cleaver at you; her table stays in front
   janet: { work: ['janet_work', 16, 0.521, 0.812], greet: ['janet_greet', 4, 0.607, 0.99], rate: 7.5, once: true, snap: true, look: 2.1, waveEnd: 3.6, cover: [14, 0.48] },
+  // the flex-off: one 40-frame sheet each, played side by side (Dusty tips his hat and flexes, Angel waves,
+  // Dusty looks over, Angel out-flexes him, Dusty swoons). Angel's sheet stops at the knees, so she stands behind the trough.
+  dusty: { work: ['dusty_show', 40, 0.495, 0.993], rate: 6.5, once: true, look: 99 },
+  angel: { work: ['angel_show', 40, 0.513, 0.997], rate: 6.5, once: true, look: 99 },
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=3'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=4'; INTRO_IMG[v[0]] = im;
 }
 const FP_CARDS = {
   stef: ["Stef's", 'Lederhosen & Dirndls. Back soon.', ''],
@@ -104,7 +108,7 @@ const FP_LOOKS = [
   { img: 'hardware', side: -1, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
   { img: 'blacksmith', side: 1, hold: 5.0, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
-  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.28, y: 0.80, h: 0.48 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
+  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, fore: [0.36, 0.742, 0.15, 0.1], cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.435, y: 0.81, h: 0.40 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
   { img: 'stef', side: 1, mirror: true, cards: ['stef'], people: [] },
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
@@ -755,10 +759,14 @@ function Intro(next, seek = 0) {
     if (L.mirror) fpMirror(ox2, oy, sc, lt);
     const flex = L.flex ? [3.0, 5.6] : null, pos = {};
     for (const p of L.people) pos[p.key] = fpOwner(p, lt, ox2, oy, sc, flex);
-    if (L.flex && pos.dusty && pos.angel) {   // the flex-off
-      if (lt > 3.0 && lt < 3.9) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 3.0) / 0.9);
-      if (lt > 3.9 && lt < 4.9) inBurst(pos.angel.x, pos.angel.top - 30, 'FLEX!!', (lt - 3.9) / 1.0, '#ff8ab0');
-      if (lt > 4.3) for (let i = 0; i < 3; i++) { const ph = (lt * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - ph; inText('♥', pos.dusty.x + Math.sin((ph + i) * 6) * 30, pos.dusty.top + 40 - ph * 120, 46, '#ff4d6d', 'Georgia, serif', 6); ctx.globalAlpha = 1; }
+    if (L.fore) {   // a piece of the picture (the trough) drawn again in front of the people
+      const [fx, fy, fw, fh] = L.fore, iw = img.naturalWidth, ih = img.naturalHeight;
+      ctx.drawImage(img, fx * iw, fy * ih, fw * iw, fh * ih, ox2 + fx * W * sc, oy + Math.sin(t * 0.9) * 3 + fy * H * sc, fw * W * sc, fh * H * sc);
+    }
+    if (L.flex && pos.dusty && pos.angel) {   // the flex-off, timed to the 40-frame sheets
+      if (lt > 2.3 && lt < 3.2) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 2.3) / 0.9);
+      if (lt > 4.5 && lt < 5.4) inBurst(pos.angel.x, pos.angel.top - 30, 'FLEX!!', (lt - 4.5) / 0.9, '#ff8ab0');
+      if (lt > 5.2) for (let i = 0; i < 3; i++) { const ph = (lt * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - ph; inText('♥', pos.dusty.x + Math.sin((ph + i) * 6) * 30, pos.dusty.top + 40 - ph * 120, 46, '#ff4d6d', 'Georgia, serif', 6); ctx.globalAlpha = 1; }
     }
     return pos;
   }
