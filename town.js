@@ -48,9 +48,9 @@ const TOWN_VOICES = {
 
 // Which games are open, and who opens them. The rest say "coming soon".
 const TOWN_GAMES = {
-  jimmy: { name: 'Lake Day', start: () => go(Lake()), done: () => save.lakeDone },
-  jerry: { name: 'Hey, Loser!', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
-  german: { name: 'Happy Birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
+  jimmy: { name: 'Lake Day', medal: 'lake', start: () => go(Lake()), done: () => save.lakeDone },
+  jerry: { name: 'Hey, Loser!', medal: 'jerry', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
+  german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
 };
 
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
@@ -136,7 +136,10 @@ function Town() {
   const parts = [];
   const st = {};                        // per person: { gag: seconds since a gag started, say: text, sayT, next: next idle gag }
   for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
-  const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 };
+  const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 };
+  // new changes in town since last visit: glide there and make them sparkle
+  const fresh = townChangesNew(); let freshT = fresh.length ? 6 : 0, freshI = 0;
+  if (fresh.length) { camX = clampX(fresh[0].x); townChangesSeen(fresh); }
 
   const w2s = (x, y) => ({ x: (x - camX) * z + W / 2, y: (y - IN_TH / 2) * z + H / 2 });
   const s2w = sx => (sx - W / 2) / z + camX;
@@ -169,7 +172,8 @@ function Town() {
     ctx.font = '27px ' + IN_RYE; const nw = Math.max(150, ctx.measureText(p.name).width + 46);
     plank(sx - nw / 2, ny, nw, 44, false);
     inText(p.name, sx, ny + 24, 27, '#ffe7a8', IN_RYE, 6);
-    const ry = ny + 46, label = game ? (game.done() ? '✔ ' : '▶ ') + game.name : 'coming soon';
+    const md = game && game.medal ? medalOf(game.medal) : 0;
+    const ry = ny + 46, label = game ? (md ? '      ' : game.done() ? '✔ ' : '▶ ') + game.name : 'coming soon';
     if (game) {
       const pulse = 1 + Math.sin(t * 4 + p.x) * 0.045;
       ctx.save(); ctx.translate(sx, ry + 20); ctx.scale(pulse, pulse);
@@ -177,6 +181,7 @@ function Town() {
       ctx.shadowColor = 'rgba(255,210,80,0.9)'; ctx.shadowBlur = 18 + Math.sin(t * 4) * 8;
       plank(-gw / 2, -21, gw, 42, true); ctx.shadowBlur = 0;
       inText(label, 0, 2, 26, '#fff', IN_RYE, 6);
+      if (md) drawMedal(-gw / 2 + 34, 4, 15, md, t + p.x);
       ctx.restore();
       return { x: sx - nw / 2 - 20, y: ny - 10, w: nw + 40, h: 110 };
     }
@@ -191,6 +196,10 @@ function Town() {
     const s = st[p.key], lines = TOWN_LINES[lineKey || p.key];
     let line = pick(lines); if (lines.length > 1) while (line === s.say) line = pick(lines);
     if (!lineKey && TOWN_CATCH[p.key] && (!s.taps || Math.random() < 0.34)) line = TOWN_CATCH[p.key];
+    else if (!lineKey && s.taps) {   // after medals, people talk about them now and then
+      const ml = MEDAL_LINES.filter(l => l[2] === p.key && medalOf(l[0]) >= l[1]).map(l => l[3]);
+      if (ml.length && Math.random() < 0.5) line = pick(ml);
+    }
     s.taps = (s.taps || 0) + 1;
     if (!lineKey) townBabble(p.key, line);
     s.say = line; s.sayT = 3.2; s.gag = 0; s.shake = 0.5;
@@ -219,6 +228,12 @@ function Town() {
       const c = clampX(camX); if (c !== camX) { camX = c; vel = 0; }
       TOWN.camX = camX;
       if (dragged) hintA = Math.max(0, hintA - dt * 1.5);
+      if (freshT > 0) {
+        freshT -= dt; if (dragged) freshT = Math.min(freshT, 0.6);
+        const per = 6 / fresh.length, i = Math.min(fresh.length - 1, Math.floor((6 - freshT) / per));
+        if (i !== freshI) { freshI = i; vel = 0; }
+        if (!drag) camX = inLerp(camX, clampX(fresh[freshI].x), Math.min(1, dt * 3));
+      }
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key];
         if (s.gag >= 0) { s.gag += dt; if (s.gag > 3.4) { s.gag = -1; s.next = rand(5, 14); } }
@@ -237,6 +252,7 @@ function Town() {
     draw() {
       ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
       inTown({ x: camX, y: IN_TH / 2, z }, 0);
+      drawTownChanges(w2s, z, t, freshT > 0 ? fresh : null);
       const hits = [];
       // people (left to right), with shadows
       for (const p of TOWN_PEOPLE) {
@@ -297,8 +313,14 @@ function Town() {
         ctx.beginPath(); ctx.moveTo(-16, -30); ctx.lineTo(18, 0); ctx.lineTo(-16, 30); ctx.lineTo(-8, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
-      if (hintA > 0) { ctx.save(); ctx.globalAlpha = hintA * (0.75 + Math.sin(t * 3) * 0.25); inText('←  swipe to stroll  →', W / 2 + 40, 175, 34, '#fff3d0', IN_RYE, 7); ctx.restore(); }
-      woodButton(bOpening, 'Opening ▶'); woodButton(bTitle, 'Title');
+      if (hintA > 0 && !(freshT > 0)) { ctx.save(); ctx.globalAlpha = hintA * (0.75 + Math.sin(t * 3) * 0.25); inText('←  swipe to stroll  →', W / 2 + 40, 175, 34, '#fff3d0', IN_RYE, 7); ctx.restore(); }
+      woodButton(bOpening, 'Opening ▶'); woodButton(bTitle, 'Title'); woodButton(bMedals, 'Medals');
+      const tot = medalTotal(); if (tot) drawMedal(bMedals.x + bMedals.w + 26, bMedals.y + 38, 20, Math.min(3, Math.max(...MEDAL_GAMES.map(g => medalOf(g.key)))), t);
+      if (freshT > 0) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, freshT * 2, (6 - freshT) * 3);
+        const c = fresh[freshI]; inText('Allen Gulch changed!', W / 2, 120, 46, '#ffe14a'); inText(c.note, W / 2, 172, 32, '#fff3d0');
+        ctx.restore();
+      }
       ctx.font = '14px Georgia'; ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; ctx.fillText(VERSION, W - 10, H - 8);
       this.hits = hits; this.plates = plates;
       // fades
@@ -320,6 +342,7 @@ function Town() {
     tap(x, y) {
       if (leaving || this.wasDrag) return;
       if (inside(bTitle, x, y)) { townMusicStop(); sfx('swish'); go(Title()); return; }
+      if (inside(bMedals, x, y)) { townMusicStop(); sfx('swish'); go(MedalBoard(() => go(Menu()))); return; }
       if (inside(bOpening, x, y)) { townMusicStop(); go(Intro(() => go(Menu()))); return; }
       // name plates first, then people, then their buildings
       for (const h of (this.plates || [])) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }

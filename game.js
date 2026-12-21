@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v28 recorded pigs';
+const VERSION = 'v29 medals';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -421,7 +421,7 @@ function Lake() {
 function LakeRun() {
   const GROUND = 560, PX = 280, SPEED = 300, LENGTH = 9500;
   const m = { y: GROUND, vy: 0, bristle: 0, squash: 0, inv: 0 };
-  let dist = 0, t = 0, hearts = 3, wax = 0, things = [], teach = 0, frozen = false, flash = 0, popups = [], done = false;
+  let dist = 0, t = 0, hearts = 3, wax = 0, hits = 0, things = [], teach = 0, frozen = false, flash = 0, popups = [], done = false;
   // scripted course: [distance, kind, extra]
   const course = [[900, 'box', 'teachHop'], [1700, 'fly', 'teachBristle'], [2400, 'tin', 0], [2600, 'tin', 0], [2900, 'bucket'], [3300, 'tinHigh'],
     [3600, 'fly'], [4000, 'frog'], [4400, 'tin'], [4500, 'tin'], [4800, 'box'], [5100, 'fly'], [5300, 'tinHigh'], [5600, 'bucket'], [5900, 'fly'],
@@ -432,6 +432,7 @@ function LakeRun() {
   const hint = () => teach === 1 ? 'Tap the LEFT side to HOP' : teach === 2 ? 'Tap the RIGHT side to BRISTLE' : '';
   function hurt(th) {
     if (m.inv > 0) return;
+    hits++;
     if (hearts <= 1) { flash = 1.6; sfx('bang'); th.dead = true; m.inv = 1.5; popups.push({ x: PX, y: GROUND - 220, txt: 'Saved!', t: 1.2 }); return; }
     hearts--; m.inv = 1.2; sfx('hit');
   }
@@ -476,9 +477,11 @@ function LakeRun() {
       popups.forEach(p => { p.t -= dt; p.y -= 40 * dt; }); popups = popups.filter(p => p.t > 0);
       if (dist >= LENGTH) {
         done = true; const bonus = 10;
-        save.wax += wax + bonus; save.lakeDone = true; persist(); sfx('win');
+        save.wax += wax + bonus; save.lakeDone = true; lakeResult(wax, hits); persist(); sfx('win');
+        const med = medalOf('lake');
         go(Talk([
-          { who: '', text: `You made it down the dock! ${wax} wax tins collected, +${bonus} bonus.` },
+          { who: '', text: `You made it down the dock! ${wax} of ${LAKE_TINS} wax tins, hit ${hits} time${hits === 1 ? '' : 's'}.` },
+          { who: '', text: `Your medal: ${MEDAL_NAMES[med].toUpperCase()}. ${nextGoal('lake')}.` },
           { who: '', text: "Nobody took that Peach Fuzz seriously. Not yet." },
           { who: 'The Mustache', text: 'Someday this lip is gonna be LEGENDARY.' },
         ], tt => { lakeBackground(tt, dist); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 677); drawMustache(800, GROUND, 1.4, { t: tt, fuzz: true }); }, () => go(Menu())));
@@ -769,7 +772,7 @@ function OutOfWeapons() {
 // =====================================================================
 function SoapToss() {
   const GOAL = 5, MAXSAID = 3, HOME = { x: W / 2, y: 640 }, HIT_R = 90;
-  let t = 0, round = 0, soaped = 0, said = 0;
+  let t = 0, round = 0, soaped = 0, said = 0, throws = 0;
   let line = '', typed = 0, phase = 'wait', phaseT = 1.2, jt = 0, jx = W / 2, jy = 290;
   let soap = { x: HOME.x, y: HOME.y, vx: 0, vy: 0, state: 'home', rot: 0 }, drag = null, sudsT = -1, popups = [], over = false, overT = 0;
   const firstLines = ["Hey loser, you think you're the golden boy?!"];
@@ -785,7 +788,7 @@ function SoapToss() {
   }
   return {
     update(dt) {
-      t += dt; jt += dt; popups.forEach(p => { p.t -= dt; p.y -= 50 * dt; }); popups = popups.filter(p => p.t > 0);
+      t += dt; jt += dt; popups.forEach(p => { if (p.wait > 0) { p.wait -= dt; return; } p.t -= dt; p.y -= 50 * dt; }); popups = popups.filter(p => p.t > 0);
       if (sudsT >= 0) sudsT += dt;
       if (over) { overT += dt; return; }
       if (phase !== 'soaped') { jx = W / 2 + Math.sin(jt * moveSpd()) * moveAmp(); jy = 290 + Math.sin(jt * moveSpd() * 1.7) * Math.min(40, round * 10); }
@@ -805,7 +808,7 @@ function SoapToss() {
         if (phase === 'talk' && Math.hypot(soap.x - jx, soap.y - jy) < HIT_R) {
           soaped++; phase = 'soaped'; phaseT = 1.8; sudsT = 0; soap.state = 'stuck'; sfx('block');
           popups.push({ x: jx, y: jy - 160, txt: pick(['MMMPH!', 'GLUG!', 'BLECH!', 'Language!']), t: 1.3 });
-          if (Math.random() < 0.5) setTimeout(() => popups.push({ x: jx + 200, y: jy - 60, txt: pick(LINES.jerryHurt), t: 1.4 }), 600);
+          if (Math.random() < 0.5) popups.push({ x: jx + 200, y: jy - 60, txt: pick(LINES.jerryHurt), t: 1.4, wait: 0.6 });   // shows up 0.6s later, on the game clock
           if (soaped >= GOAL) { over = true; sfx('win'); }
         } else if (soap.y > H + 80 || soap.x < -80 || soap.x > W + 80 || soap.y < -200) resetSoap();
       }
@@ -832,15 +835,17 @@ function SoapToss() {
       for (let i = 0; i < GOAL; i++) { ctx.globalAlpha = i < soaped ? 1 : 0.35; soapBar(60 + i * 75, 50, 0, 0.6); }
       ctx.globalAlpha = 1;
       bigText('Lines he got out: ' + said + ' / ' + MAXSAID, W - 230, 50, 30);
-      popups.forEach(p => bigText(p.txt, p.x, p.y, 44));
+      popups.forEach(p => { if (!(p.wait > 0)) bigText(p.txt, p.x, p.y, 44); });
       if (over && overT > 1) {
         ctx.fillStyle = 'rgba(26,15,8,0.6)'; ctx.fillRect(0, 0, W, H);
         const won = soaped >= GOAL;
         bigText(won ? 'Mouth: washed.' : 'He got his say!', W / 2, 300, 70);
-        bigText(won ? 'Tap to continue' : 'Tap to try again', W / 2, 420, 40);
+        if (won) { const m = said === 0 ? 3 : said <= 1 ? 2 : 1; drawMedal(W / 2, 445, 50, m, overT); bigText(MEDAL_NAMES[m] + ' medal  ·  ' + throws + ' throws', W / 2, 530, 36); }
+        bigText(won ? 'Tap to continue' : 'Tap to try again', W / 2, won ? 610 : 420, 40);
       }
     },
     debug: () => ({ jx, jy, phase, soaped, said }),
+    testThrow(vx, vy) { if (soap.state === 'home') { soap.vx = vx; soap.vy = vy; soap.state = 'flying'; throws++; } },   // test hook
     down(x, y) {
       if (over) return;
       if (soap.state === 'home' && Math.hypot(x - soap.x, y - soap.y) < 120) drag = { pts: [{ x, y, t: performance.now() / 1000 }] };
@@ -853,12 +858,12 @@ function SoapToss() {
       if (!drag) return;
       const n = drag.pts.length, v = dragVel(); drag = null;
       if (n < 2 || v.sp < 250 || !(v.vy < -100)) { resetSoap(); return; }
-      soap.vx = v.vx; soap.vy = v.vy; soap.state = 'flying'; sfx('swish');
+      soap.vx = v.vx; soap.vy = v.vy; soap.state = 'flying'; throws++; sfx('swish');
     },
     tap() {
       if (!over || overT <= 1) return;
       if (soaped < GOAL) { go(SoapToss()); return; }
-      save.jerryDone = true; persist();
+      save.jerryDone = true; jerryResult(throws, said); persist();
       go(Talk([
         { who: 'Jerry Mark', text: 'Pfft! Blech! Not the LAVA soap AGAIN!' },
         { who: 'Jerry Mark', text: "Alright, alright. But I LET you do that. Everybody saw it." },
@@ -870,7 +875,7 @@ function SoapToss() {
 
 // ---------- main loop ----------
 const qs = new URLSearchParams(location.search);
-const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)) }[qs.get('scene')];
+const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)) }[qs.get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {

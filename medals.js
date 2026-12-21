@@ -1,0 +1,247 @@
+// =====================================================================
+//  THE SAVAGE BASTARD  -  medals, best scores, and how Allen Gulch changes
+//  Bronze / silver / gold for every game. Earning medals changes Main Street.
+// =====================================================================
+
+// ---------- MEDAL RULES: what each game asks for (edit the words freely) ----------
+const MEDAL_NAMES = ['', 'Bronze', 'Silver', 'Gold'];
+const MEDAL_GAMES = [
+  { key: 'lake', who: 'jimmy', title: 'Lake Day',
+    goals: ['Make it down the dock', 'Grab 8 wax tins', 'Grab all 11 tins without getting hit'] },
+  { key: 'jerry', who: 'jerry', title: 'Hey, Loser!',
+    goals: ['Wash his mouth out', 'Win before he gets 2 lines out', "Win before he finishes a single line"] },
+  { key: 'birds', who: 'german', title: 'Happy Birds',
+    goals: ['Beat all 5 levels', 'Earn 10 stars', 'Earn all 15 stars'] },
+];
+const LAKE_TINS = 11;
+
+// What people say on Main Street once medals are earned. [game, medal needed, person, line]
+const MEDAL_LINES = [
+  ['lake', 1, 'jimmy', "Peach Fuzz made it down the dock. I'm proud. Mostly."],
+  ['lake', 3, 'jimmy', "Every tin. Not a scratch. That's MY mustache, folks."],
+  ['lake', 3, 'nancy', "The Marshal won't stop talkin' about Lake Day. Make him stop."],
+  ['jerry', 1, 'jerry', "I LET you do that. Everybody saw."],
+  ['jerry', 1, 'angel', "Jerry Mark's been blowin' bubbles all week."],
+  ['jerry', 2, 'jerry', "Who keeps puttin' up that poster?!"],
+  ['jerry', 2, 'janet', "Jerry Mark ordered his roast beef with a side of soap."],
+  ['jerry', 3, 'jerry', "Mmmph. ...I still say you cheated."],
+  ['jerry', 3, 'jimmy', "You were holdin' the soap, Jerry Mark."],
+  ['birds', 1, 'german', "(proudly points at the birds on the roof)"],
+  ['birds', 2, 'wes', "Germán's birds are nestin' on my roof now. Sure. Fine."],
+  ['birds', 3, 'jimmy', "There's a hog in the hayloft. Not my jurisdiction."],
+  ['birds', 3, 'dusty', "That hog in the hayloft is NOT one of my informants."],
+];
+
+// ---------- the numbers ----------
+function medalOf(key) {
+  if (key === 'birds') {
+    const sv = save.birds; if (!sv || !save.birdsDone) return 0;
+    const st = sv.stars.reduce((a, b) => a + (b || 0), 0);
+    return st >= 15 ? 3 : st >= 10 ? 2 : 1;
+  }
+  // games finished before medals existed count as bronze
+  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : false;
+  return Math.max((save.medals && save.medals[key]) || 0, done ? 1 : 0);
+}
+function medalTotal() { return MEDAL_GAMES.reduce((a, g) => a + medalOf(g.key), 0); }
+function bestText(key) {
+  if (key === 'lake') { const b = save.lakeBest; return b ? `Best: ${b.tins} of ${LAKE_TINS} tins, hit ${b.hits} time${b.hits === 1 ? '' : 's'}` : save.lakeDone ? 'Play again to record a best score' : 'Not played yet'; }
+  if (key === 'jerry') { const b = save.jerryBest; return b ? `Best: washed in ${b.throws} throws, ${b.lines} line${b.lines === 1 ? '' : 's'} out` : save.jerryDone ? 'Play again to record a best score' : 'Not played yet'; }
+  const sv = save.birds; if (!sv) return 'Not played yet';
+  const st = sv.stars.reduce((a, b) => a + (b || 0), 0), sc = sv.best.reduce((a, b) => a + (b || 0), 0);
+  return `Best: ${st} of 15 stars, ${sc.toLocaleString()} points`;
+}
+function nextGoal(key) {
+  const g = MEDAL_GAMES.find(m => m.key === key), m = medalOf(key);
+  return m >= 3 ? 'All medals won!' : (m ? 'Next: ' : '') + g.goals[m];
+}
+// called by the games when you win
+function medalAward(key, medal) {
+  if (!save.medals) save.medals = {};
+  save.medals[key] = Math.max(save.medals[key] || 0, medal); persist();
+}
+function lakeResult(tins, hits) {
+  const b = save.lakeBest;
+  if (!b || tins > b.tins || (tins === b.tins && hits < b.hits)) save.lakeBest = { tins, hits };
+  medalAward('lake', tins >= LAKE_TINS && hits === 0 ? 3 : tins >= 8 ? 2 : 1);
+}
+function jerryResult(throws, lines) {
+  const b = save.jerryBest;
+  if (!b || lines < b.lines || (lines === b.lines && throws < b.throws)) save.jerryBest = { throws, lines };
+  medalAward('jerry', lines === 0 ? 3 : lines <= 1 ? 2 : 1);
+}
+
+// ---------- drawing a medal ----------
+function drawMedal(x, y, r, m, t = 0) {
+  const col = [null, ['#e0a46a', '#a0612e'], ['#f2f2f2', '#9aa3ad'], ['#ffe27a', '#d19a1c']][m];
+  ctx.save(); ctx.translate(x, y);
+  // ribbon
+  ctx.fillStyle = m ? '#b8322a' : 'rgba(60,40,20,0.3)'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, r * 0.08);
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * r * 0.15, -r * 0.6); ctx.lineTo(s * r * 0.65, -r * 1.55); ctx.lineTo(s * r * 0.2, -r * 1.55); ctx.lineTo(-s * r * 0.2, -r * 0.6); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  if (!m) { ctx.fillStyle = 'rgba(60,40,20,0.3)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.setLineDash([r * 0.2, r * 0.15]); ctx.stroke(); ctx.restore(); return; }
+  const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r); g.addColorStop(0, '#fff'); g.addColorStop(0.35, col[0]); g.addColorStop(1, col[1]);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.stroke();
+  // a little mustache stamped on it
+  ctx.fillStyle = col[1]; ctx.beginPath();
+  ctx.moveTo(0, -r * 0.05); ctx.bezierCurveTo(r * 0.25, -r * 0.35, r * 0.6, -r * 0.2, r * 0.62, r * 0.12); ctx.bezierCurveTo(r * 0.45, -r * 0.05, r * 0.25, r * 0.2, 0, r * 0.12);
+  ctx.bezierCurveTo(-r * 0.25, r * 0.2, -r * 0.45, -r * 0.05, -r * 0.62, r * 0.12); ctx.bezierCurveTo(-r * 0.6, -r * 0.2, -r * 0.25, -r * 0.35, 0, -r * 0.05); ctx.fill();
+  // shine
+  const sh = (t * 0.6) % 3;
+  if (sh < 1) { ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.rotate(0.6); ctx.fillRect(-r * 1.5 + sh * r * 3, -r * 1.5, r * 0.25, r * 3); ctx.restore(); }
+  ctx.restore();
+}
+
+// ---------- the medal board (wooden button on Main Street) ----------
+function MedalBoard(back) {
+  let t = 0; const bBack = { x: W / 2 - 150, y: H - 100, w: 300, h: 78 };
+  return {
+    update(dt) { t += dt; },
+    draw() {
+      townBackground(1500, 6);
+      ctx.fillStyle = 'rgba(26,15,8,0.55)'; ctx.fillRect(0, 0, W, H);
+      inText('Allen Gulch Medals', W / 2, 62, 56, '#ffe7a8');
+      MEDAL_GAMES.forEach((g, i) => {
+        const y = 128 + i * 158, m = medalOf(g.key);
+        ctx.fillStyle = 'rgba(244,228,188,0.95)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(90, y, W - 180, 140, 16); ctx.fill(); ctx.stroke();
+        for (let k = 1; k <= 3; k++) drawMedal(150 + (k - 1) * 78, y + 88, 28, m >= k ? k : 0, t + k);
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
+        ctx.font = `${Math.round(36 * Math.min(UI, 1.15))}px ${IN_RYE}`; ctx.fillText(g.title + (m ? '  ·  ' + MEDAL_NAMES[m] : ''), 400, y + 34, W - 520);
+        ctx.font = `bold ${Math.round(24 * UI)}px Georgia, serif`; ctx.fillStyle = m >= 3 ? '#8a6a00' : '#6b2a10'; ctx.fillText(nextGoal(g.key), 400, y + 78, W - 520);
+        ctx.font = `italic ${Math.round(21 * UI)}px Georgia, serif`; ctx.fillStyle = '#5a3a1a'; ctx.fillText(bestText(g.key), 400, y + 114, W - 520);
+      });
+      button(bBack, 'Back to town');
+    },
+    tap(x, y) { if (inside(bBack, x, y) || t > 0.4 && y > H - 110) { sfx('swish'); back(); } },
+  };
+}
+
+// ---------- Main Street changes ----------
+// Each change: which game, which medal, where it is in the painting (x for the camera), and how to draw it (world coords).
+const TOWN_CHANGES = [
+  { id: 'lake1', game: 'lake', m: 1, x: 300, note: 'A fishing pole by the jail' },
+  { id: 'lake2', game: 'lake', m: 2, x: 270, note: "Jimmy's trophy fish on the jail roof" },
+  { id: 'lake3', game: 'lake', m: 3, x: 270, note: 'A gold star on the jail roof' },
+  { id: 'jerry1', game: 'jerry', m: 1, x: 1400, note: 'A crate of Lava soap' },
+  { id: 'jerry2', game: 'jerry', m: 2, x: 1250, note: "Jerry Mark's wanted poster" },
+  { id: 'jerry3', game: 'jerry', m: 3, x: 1395, note: 'Jerry Mark blows bubbles for good' },
+  { id: 'birds1', game: 'birds', m: 1, x: 2200, note: 'A clay bird on the blacksmith roof' },
+  { id: 'birds2', game: 'birds', m: 2, x: 2200, note: "Germán's birds move in" },
+  { id: 'birds3', game: 'birds', m: 3, x: 2640, note: 'A hog is hiding in the hayloft' },
+];
+function townChangesOn() { return TOWN_CHANGES.filter(c => medalOf(c.game) >= c.m); }
+function townChangesNew() { const seen = save.townSeen || []; return townChangesOn().filter(c => !seen.includes(c.id)); }
+function townChangesSeen(list) { save.townSeen = Array.from(new Set((save.townSeen || []).concat(list.map(c => c.id)))); persist(); }
+
+// little drawing helpers, all in painting coordinates (k = painting -> screen scale)
+function tcLava(x, y, s, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  ctx.fillStyle = '#4f9a3a'; ctx.strokeStyle = INK; ctx.lineWidth = 3; rrect(-26, -13, 52, 26, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e8f2c0'; ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('LAVA', 0, 1);
+  ctx.restore();
+}
+function tcFish(x, y, s, wig) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2 + wig); ctx.scale(s, s);
+  ctx.fillStyle = '#8fb3c4'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 30, 13, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(46, -13); ctx.lineTo(46, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-17, -3, 3, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function tcStar(x, y, r, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 1.5) * 0.06);
+  ctx.shadowColor = 'rgba(255,220,90,0.9)'; ctx.shadowBlur = 25 + Math.sin(t * 3) * 10;
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 2, 0, 0, r); g.addColorStop(0, '#fff6c0'); g.addColorStop(0.5, '#ffd23a'); g.addColorStop(1, '#c48a10');
+  ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath();
+  for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + q * Math.PI / 5, rr = q % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+  for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + q * Math.PI * 2 / 5; ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, r * 0.09, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function tcPoster(x, y, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(-0.04 + Math.sin(t * 1.3) * 0.015);
+  ctx.fillStyle = '#efd9a6'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(-85, -110, 170, 220); ctx.strokeRect(-85, -110, 170, 220);
+  ctx.fillStyle = '#5a2a10'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '34px ' + IN_RYE; ctx.fillText('WANTED', 0, -82);
+  // a little bald Jerry with a soap bar in his mouth
+  ctx.fillStyle = '#f0c3a0'; ctx.beginPath(); ctx.arc(0, -22, 36, 0, 7); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-12, -30, 4, 0, 7); ctx.arc(12, -30, 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#c0392b'; ctx.fillRect(-36, 14, 72, 12);
+  tcLava(0, -6, 0.6, 0.1);
+  ctx.fillStyle = '#5a2a10'; ctx.font = 'bold 17px Georgia'; ctx.fillText('JERRY MARK', 0, 44);
+  ctx.font = 'italic 13px Georgia'; ctx.fillText('for LANGUAGE', 0, 64); ctx.fillText('Reward: 1 bar of soap', 0, 84);
+  ctx.fillStyle = '#7a6a5a'; for (const [px, py] of [[-76, -100], [76, -100]]) { ctx.beginPath(); ctx.arc(px, py, 4, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+function tcBubble(x, y, r) {
+  ctx.fillStyle = 'rgba(220,255,210,0.25)'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.18, 0, 7); ctx.fill();
+}
+
+// Draw all earned changes. w2s turns painting coords into screen coords; z = scale; t = time.
+function drawTownChanges(w2s, z, t, glow) {
+  const on = townChangesOn(), has = id => on.some(c => c.id === id);
+  const at = (x, y, fn) => { const p = w2s(x, y); if (p.x < -400 || p.x > W + 400) return; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(z, z); fn(); ctx.restore(); };
+  // bunting: one string of flags between rooftops for every medal won
+  const total = medalTotal(), roofs = [[100, 365], [500, 290], [960, 240], [1440, 380], [2030, 385], [2650, 300]];
+  const flagCols = ['#c0392b', '#f5d27a', '#3f8fc0', '#4f9a3a', '#e88b3a'];
+  for (let i = 0; i < Math.min(total, roofs.length - 1); i++) {
+    const [x1, y1] = roofs[i], [x2, y2] = roofs[i + 1], a = w2s(x1, y1), b = w2s(x2, y2);
+    if (Math.max(a.x, b.x) < -50 || Math.min(a.x, b.x) > W + 50) continue;
+    const sag = 70 * z, n = 9;
+    const pt = k => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * sag + Math.sin(t * 2 + k * 6) * 2 * z });
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 20; k++) { const p = pt(k / 20); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke();
+    for (let k = 1; k < n; k++) {
+      const p = pt(k / n), fw = 15 * z, fh = 30 * z;
+      ctx.fillStyle = flagCols[(k + i) % flagCols.length]; ctx.beginPath(); ctx.moveTo(p.x - fw, p.y); ctx.lineTo(p.x + fw, p.y); ctx.lineTo(p.x, p.y + fh); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  // Lake Day: Jimmy's jail
+  if (has('lake1')) at(440, 812, () => {
+    ctx.strokeStyle = '#6b4220'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(70, -300); ctx.stroke();
+    ctx.strokeStyle = 'rgba(40,30,20,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(70, -300); ctx.quadraticCurveTo(95, -200, 92, -150 + Math.sin(t * 2) * 4); ctx.stroke();
+    tcFish(92, -128 + Math.sin(t * 2) * 4, 0.7, Math.sin(t * 3) * 0.3);
+    ctx.fillStyle = '#a7a7a7'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, -46); ctx.lineTo(58, -46); ctx.lineTo(52, 0); ctx.lineTo(20, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center'; ctx.fillText('BAIT', 36, -22);
+  });
+  if (has('lake2')) at(165, 362, () => {   // trophy fish mounted on a plaque, up on the jail roof
+    ctx.fillStyle = '#8a5a2b'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, -60, 80, 52, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#6b4220'; ctx.fillRect(-6, -10, 12, 12); ctx.strokeRect(-6, -10, 12, 12);
+    ctx.save(); ctx.translate(0, -62); ctx.rotate(Math.sin(t * 1.8) * 0.06); ctx.scale(-1, 1); tcFish(0, 0, 1.45, -Math.PI / 2 + 0.15); ctx.restore();
+  });
+  if (has('lake3')) at(330, 300, () => tcStar(0, 0, 58, t));
+  if (has('birds3')) at(2660, 372, () => {   // a hog hiding in the stable hayloft
+    ctx.fillStyle = '#2a1608'; ctx.fillRect(-40, -40, 80, 80);
+    if (typeof hbHog === 'function') { ctx.save(); ctx.beginPath(); ctx.rect(-40, -60, 80, 100); ctx.clip(); hbHog(0, 12 - Math.abs(Math.sin(t * 0.8)) * 10, 30, Math.sin(t * 1.2) * 0.12); ctx.restore(); }
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-40, -40, 80, 80);
+  });
+  // Hey, Loser!: Jerry Mark's corner by the saloon
+  if (has('jerry2')) at(1250, 455, () => tcPoster(0, 0, t));
+  if (has('jerry1')) at(1555, 862, () => {
+    ctx.fillStyle = '#9a6434'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(-60, -70, 120, 70); ctx.strokeRect(-60, -70, 120, 70);
+    ctx.strokeStyle = 'rgba(40,20,5,0.5)'; ctx.lineWidth = 2; for (const yy of [-47, -24]) { ctx.beginPath(); ctx.moveTo(-58, yy); ctx.lineTo(58, yy); ctx.stroke(); }
+    ctx.fillStyle = '#ffe7a8'; ctx.font = '20px ' + IN_RYE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SOAP', 0, -34);
+    tcLava(-28, -82, 0.8, -0.1); tcLava(26, -84, 0.8, 0.15); tcLava(0, -104, 0.8, 0.05);
+  });
+  if (has('jerry3')) at(1395, 500, () => {
+    for (let i = 0; i < 7; i++) {
+      const k = ((t * 0.25 + i / 7) % 1), bx = Math.sin(k * 7 + i) * 60 + (i - 3) * 14, by = -k * 380;
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); tcBubble(bx, by, 10 + (i % 3) * 6 + k * 8);
+    }
+    ctx.globalAlpha = 1;
+  });
+  // Happy Birds: Germán's clay birds on the blacksmith roof
+  const birdAt = (x, y, kind, ph, flip) => at(x, y, () => { if (typeof hbBird === 'function') hbBird(kind, 0, -Math.abs(Math.sin(t * 2 + ph)) * (Math.sin(t * 0.7 + ph) > 0.85 ? 18 : 0), 26, Math.sin(t * 1.5 + ph) * 0.1, { flip }); });
+  if (has('birds1')) birdAt(2100, 352, 'sparrow', 0, false);
+  if (has('birds2')) { birdAt(2180, 352, 'roadrunner', 1.3, true); birdAt(2300, 262, 'turkey', 2.1, false); }
+  // sparkle around anything new
+  if (glow && glow.length) for (const c of glow) {
+    const p = w2s(c.x, 560);
+    for (let i = 0; i < 6; i++) { const a = t * 2 + i * 1.05, rr = (150 + Math.sin(t * 4 + i) * 20) * z * 1.6; inSparkle(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr * 1.3, (10 + Math.sin(t * 6 + i) * 4)); }
+  }
+}
+function inSparkle(x, y, r) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#fff6c0'; ctx.strokeStyle = 'rgba(200,140,20,0.8)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -r * 2); ctx.quadraticCurveTo(0, 0, r * 2, 0); ctx.quadraticCurveTo(0, 0, 0, r * 2); ctx.quadraticCurveTo(0, 0, -r * 2, 0); ctx.quadraticCurveTo(0, 0, 0, -r * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
