@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v30 dogs';
+const VERSION = 'v26 jerry';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
