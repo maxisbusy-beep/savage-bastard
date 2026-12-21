@@ -138,6 +138,7 @@ function Town() {
   for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
   const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 };
   // new changes in town since last visit: glide there and make them sparkle
+  const pets = TownPets();
   const fresh = townChangesNew(); let freshT = fresh.length ? 6 : 0, freshI = 0;
   if (fresh.length) { camX = clampX(fresh[0].x); townChangesSeen(fresh); }
 
@@ -240,6 +241,7 @@ function Town() {
         else if ((s.next -= dt) <= 0) s.gag = 0;          // now and then, people do their thing on their own
         s.sayT = Math.max(0, s.sayT - dt); s.shake = Math.max(0, s.shake - dt);
       }
+      pets.update(dt);
       // tumbleweed
       nextTumble -= dt;
       if (!tumble && nextTumble <= 0) tumble = { x: -120, y: H - 140, rot: 0, vx: rand(260, 360), hop: 0 };
@@ -279,6 +281,7 @@ function Town() {
           for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, r1 = 120 + (s.gag - 1.95) * 90, cy = f.y - hS * 0.55; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(an) * r1, cy + Math.sin(an) * r1 * 0.8); ctx.lineTo(f.x + Math.cos(an) * (r1 + 30), cy + Math.sin(an) * (r1 + 30) * 0.8); ctx.stroke(); }
         }
       }
+      pets.draw(w2s, z);
       // sparks and dust
       for (const q of parts) {
         const sp = w2s(q.wx, q.wy), k = q.life / q.max;
@@ -344,6 +347,7 @@ function Town() {
       if (inside(bTitle, x, y)) { townMusicStop(); sfx('swish'); go(Title()); return; }
       if (inside(bMedals, x, y)) { townMusicStop(); sfx('swish'); go(MedalBoard(() => go(Menu()))); return; }
       if (inside(bOpening, x, y)) { townMusicStop(); go(Intro(() => go(Menu()))); return; }
+      if (pets.tap(x, y)) return;
       // name plates first, then people, then their buildings
       for (const h of (this.plates || [])) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
       for (const h of (this.hits || []).slice().reverse()) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }
