@@ -8,8 +8,8 @@
 // sheet = file prefix in intro/pets/; owner = who it belongs to; home = where it hangs out in the Main Street painting;
 // roam = how far it wanders; size = scale of the art; bark = what it says when you tap it.
 const PETS = [
-  { key: 'poodle', sheet: 'poodle', owner: 'angel', name: "Angel's poodle", home: 990, roam: 110, size: 1.25, walk: 110, run: 300, bark: ['Yip!', 'Yip yip!', 'Arf!'], pitch: 1.6 },
-  { key: 'bigdog', sheet: 'big', owner: 'dusty', name: "Dusty's big dog", home: 2830, roam: 120, size: 1.25, walk: 80, run: 240, bark: ['WOOF!', 'Woof.', 'BORF!'], pitch: 0.7 },
+  { key: 'poodle', sheet: 'poodle', owner: 'angel', name: "Angel's poodle", home: 990, roam: 110, size: 1.25, walk: 110, run: 300, bark: PET_BARKS.poodle, pitch: 1.6 },
+  { key: 'bigdog', sheet: 'big', owner: 'dusty', name: "Dusty's big dog", home: 2830, roam: 120, size: 1.25, walk: 80, run: 240, bark: PET_BARKS.bigdog, pitch: 0.7 },
 ];
 // frames in each strip
 const PET_FRAMES = { idle: 8, walk: 12, run: 12, bark: 8 };
@@ -37,7 +37,7 @@ function petBark(pet) {
       o.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 900 * pet.pitch; f.Q.value = 1.2;
       o.frequency.setValueAtTime(320 * pet.pitch, t); o.frequency.exponentialRampToValueAtTime(140 * pet.pitch, t + 0.13);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-      o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.18);
+      o.connect(f); f.connect(g); g.connect(bus('sfx')); o.start(t); o.stop(t + 0.18);
     }
   } catch (e) {}
 }

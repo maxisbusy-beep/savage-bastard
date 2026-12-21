@@ -2,20 +2,8 @@
 //  THE SAVAGE BASTARD  -  part 1: Lake Day tutorial + Jerry Mark (choose your weapon, Lava soap)
 // =====================================================================
 
-// ---------- LINES: edit these freely, keep the quotes and commas ----------
-const LINES = {
-  jerryTaunts: [
-    "You think you're the golden boy?!",
-    "You're a Bastard!",
-    "I been practicin' in here!",
-    "That all you got, Peach Fuzz?",
-    "Sooner born, Sooner bred!",
-    "I'm just warmin' up!",
-  ],
-  jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
-};
-
-const VERSION = 'v30 dogs';
+// (Everything the characters say is in lines.js)
+const VERSION = 'v31 settings';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -60,9 +48,17 @@ function fist(x, y, r) {
 
 // ---------- save ----------
 const SAVE_KEY = 'savageBastardSave';
+// Saves carry a version number. When the save layout changes, bump SAVE_VERSION and add a step to saveMigrate,
+// so older saves (and backup files) still load.
+const SAVE_VERSION = 2;
+function saveMigrate(s) {
+  s = Object.assign({ wax: 0, lakeDone: false, jerryDone: false }, s || {});
+  if (!s.v || s.v < 2) { s.v = 2; }   // v1 -> v2: medals, best scores and town changes (nothing to convert)
+  return s;
+}
 let save = { wax: 0, lakeDone: false, jerryDone: false };
-try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
-function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
+try { Object.assign(save, saveMigrate(JSON.parse(localStorage.getItem(SAVE_KEY)))); } catch (e) { Object.assign(save, saveMigrate(null)); }
+function persist() { save.v = SAVE_VERSION; try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
 // ---------- sound (tiny synth, no files) ----------
 let ac = null;
@@ -71,7 +67,8 @@ function sfx(kind) {
     if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
     const t = ac.currentTime;
     const o = ac.createOscillator(), g = ac.createGain();
-    o.connect(g); g.connect(ac.destination);
+    o.connect(g); g.connect(bus('sfx'));
+    const hz = { hit: 60, bang: 120, win: [40, 60, 40], block: 35, coin: 12, punch: 40 }[kind]; if (hz) buzz(hz);   // vibration
     const set = (type, f1, f2, dur, vol) => {
       o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -409,12 +406,7 @@ function lakeBackground(t, scroll = 0) {
 }
 
 function Lake() {
-  const intro = [
-    { who: '', text: 'Long before the Barber... a summer day at the lake. The 1970s.' },
-    { who: '', text: "Young Jimmy's mustache was just a whisper of a thing. Peach Fuzz." },
-    { who: 'Somebody on the dock', text: 'Jimmy, you got a little dirt on your lip.' },
-    { who: 'The Mustache', text: "...That's ME." },
-  ];
+  const intro = STORY.lakeIntro;
   return Talk(intro, t => { lakeBackground(t); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 677, { rot: Math.sin(t * 1.5) * 0.015 }); drawMustache(800, 560, 1.4, { t, fuzz: true }); }, () => go(LakeRun()));
 }
 
@@ -482,8 +474,7 @@ function LakeRun() {
         go(Talk([
           { who: '', text: `You made it down the dock! ${wax} of ${LAKE_TINS} wax tins, hit ${hits} time${hits === 1 ? '' : 's'}.` },
           { who: '', text: `Your medal: ${MEDAL_NAMES[med].toUpperCase()}. ${nextGoal('lake')}.` },
-          { who: '', text: "Nobody took that Peach Fuzz seriously. Not yet." },
-          { who: 'The Mustache', text: 'Someday this lip is gonna be LEGENDARY.' },
+          ...STORY.lakeEnd,
         ], tt => { lakeBackground(tt, dist); if (ready('youngjimmy')) sprite(IMG.youngjimmy, 330, 640, 677); drawMustache(800, GROUND, 1.4, { t: tt, fuzz: true }); }, () => go(Menu())));
       }
     },
@@ -864,22 +855,18 @@ function SoapToss() {
       if (!over || overT <= 1) return;
       if (soaped < GOAL) { go(SoapToss()); return; }
       save.jerryDone = true; jerryResult(throws, said); persist();
-      go(Talk([
-        { who: 'Jerry Mark', text: 'Pfft! Blech! Not the LAVA soap AGAIN!' },
-        { who: 'Jerry Mark', text: "Alright, alright. But I LET you do that. Everybody saw it." },
-        { who: '', text: 'Jerry Mark joins the posse. Minty fresh. Well... Lava fresh.' },
-      ], tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt }); suds(W / 2, 290, tt % 2); }, () => go(Menu())));
+      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt }); suds(W / 2, 290, tt % 2); }, () => go(Menu())));
     },
   };
 }
 
 // ---------- main loop ----------
 const qs = new URLSearchParams(location.search);
-const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)) }[qs.get('scene')];
+const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)) }[qs.get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const dt = clamp((now - last) / 1000, 0, 0.05); last = now;   // never negative (the first frame can start before 'last')
   scene.update(dt); scene.draw();
   requestAnimationFrame(frame);
 }
