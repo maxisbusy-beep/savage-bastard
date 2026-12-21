@@ -15,7 +15,7 @@ const LINES = {
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
 };
 
-const VERSION = 'v25 flex-off';
+const VERSION = 'v28 recorded pigs';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
