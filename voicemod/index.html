@@ -58,6 +58,11 @@ button:disabled{opacity:.45;cursor:default}
 .top .ck{color:var(--bone)}
 #fname{flex:1 1 200px;min-height:44px;font-size:16px;border-radius:10px;border:1px solid #c25445;background:#5e1610;color:var(--bone);padding:0 12px}
 #status{margin:12px 0 0;min-height:1.5em;color:#fde3d8;font-weight:600}
+.top .script{background:#5e1610;border:1px solid #c25445;color:var(--bone);margin-top:12px}
+.top .script summary{font-size:20px}
+.top .script p{margin:0 0 6px;color:#f3d6c8;font-size:14px}
+.top .script ol{margin:0;padding-left:28px;columns:2 300px;column-gap:28px;font-size:18px;line-height:1.5}
+.top .script li{break-inside:avoid}
 #info{font-size:14px;color:#f3d6c8;margin-left:auto}
 .top .note{color:#e9c3b6;font-size:14px;margin:8px 0 0}
 </style>
@@ -74,6 +79,10 @@ button:disabled{opacity:.45;cursor:default}
     <button class="tb" id="pauseBtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>Pause</span></button>
     <button class="tb" id="stopBtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg><span>Stop</span></button>
   </div>
+  <details class="script" open><summary>Script: Happy Birds pigs</summary>
+    <p>Press Record once, read all 20 in order with about 2 seconds of quiet between lines, then Stop. Pick a character, Export MP3, and send the file to Claude.</p>
+    <ol><li>Nobody builds forts better than me.</li><li>This fort is tremendous. Everybody says so.</li><li>Fake birds!</li><li>We&#x27;re gonna build a wall. A wooden one.</li><li>I have the best mud. The best.</li><li>Quiet, piggy!</li><li>Tremendous!</li><li>Believe me.</li><li>Nobody knows forts like me. Nobody.</li><li>This is the best fort. Many people are saying it.</li><li>Fake news!</li><li>Very unfair!</li><li>We&#x27;re gonna win so much!</li><li>Huge!</li><li>I know birds. I have the best birds.</li><li>Total disaster!</li><li>Sad!</li><li>You&#x27;re fired!</li><li>Wrong!</li><li>Make Allen Gulch great again!</li></ol>
+  </details>
   <div class="row">
     <div class="seg" role="group" aria-label="What Play plays"><button id="hMod" aria-pressed="true">Modded</button><button id="hOrig" aria-pressed="false">Original</button></div>
     <label class="ck"><input type="checkbox" id="loop" checked> Loop</label>
