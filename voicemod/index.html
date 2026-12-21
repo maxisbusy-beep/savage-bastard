@@ -66,9 +66,30 @@ button:disabled{opacity:.45;cursor:default}
 #info{font-size:14px;color:#f3d6c8;margin-left:auto}
 .top .note{color:#e9c3b6;font-size:14px;margin:8px 0 0}
 </style>
+<nav class="tabs" aria-label="Pages"><div class="wrap"><a href="#lines" id="tabLines">Lines</a><a href="#studio" id="tabStudio">Studio</a></div></nav>
+<main id="linesPage" class="wrap" hidden>
+  <h1 class="lt">Lines to record</h1>
+  <p class="note">Tap a line to record it. The studio opens with that character's voice. Saved lines get a tick and stay on this device.</p>
+  <div id="chars"></div>
+  <div class="send">
+    <button class="big2" id="zipBtn">Download all recorded lines</button>
+    <span id="zipInfo"></span>
+  </div>
+  <p class="note">When you're done, download the lines (one .zip file) and send it to Claude in the chat.</p>
+</main>
 <header class="top"><div class="wrap">
   <h1>Voice modulator</h1>
   <p>Record a line, pick a character, hear it back, then export it for your game or your music.</p>
+  <div class="lineBar" id="lineBar" hidden>
+    <div class="who" id="lbWho"></div>
+    <div class="say" id="lbSay"></div>
+    <div class="row">
+      <button id="lbBack">◂ All lines</button>
+      <button class="big" id="lbSave" disabled>Save this line</button>
+      <button id="lbNext">Next line ▸</button>
+      <button id="lbVoice">Keep these sliders as this character's voice</button>
+    </div>
+  </div>
   <div class="wave">
     <div class="spec"><canvas id="sg" aria-label="Spectrogram of the voice"></canvas><div class="flab" id="flab"></div><div class="badge" id="badge"></div><div class="meter"><i id="meter"></i></div><div class="empty" id="empty">Press Record and start talking</div></div>
     <canvas id="cv" aria-label="Waveform of the original and modded clip"></canvas>
@@ -79,10 +100,6 @@ button:disabled{opacity:.45;cursor:default}
     <button class="tb" id="pauseBtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>Pause</span></button>
     <button class="tb" id="stopBtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg><span>Stop</span></button>
   </div>
-  <details class="script" open><summary>Script: Happy Birds pigs</summary>
-    <p>Press Record once, read all 20 in order with about 2 seconds of quiet between lines, then Stop. Pick a character, Export MP3, and send the file to Claude.</p>
-    <ol><li>Nobody builds forts better than me.</li><li>This fort is tremendous. Everybody says so.</li><li>Fake birds!</li><li>We&#x27;re gonna build a wall. A wooden one.</li><li>I have the best mud. The best.</li><li>Quiet, piggy!</li><li>Tremendous!</li><li>Believe me.</li><li>Nobody knows forts like me. Nobody.</li><li>This is the best fort. Many people are saying it.</li><li>Fake news!</li><li>Very unfair!</li><li>We&#x27;re gonna win so much!</li><li>Huge!</li><li>I know birds. I have the best birds.</li><li>Total disaster!</li><li>Sad!</li><li>You&#x27;re fired!</li><li>Wrong!</li><li>Make Allen Gulch great again!</li></ol>
-  </details>
   <div class="row">
     <div class="seg" role="group" aria-label="What Play plays"><button id="hMod" aria-pressed="true">Modded</button><button id="hOrig" aria-pressed="false">Original</button></div>
     <label class="ck"><input type="checkbox" id="loop" checked> Loop</label>
@@ -102,6 +119,27 @@ button:disabled{opacity:.45;cursor:default}
 
 
 <style>
+.tabs{background:var(--deep);position:sticky;top:0;z-index:5}
+.tabs .wrap{display:flex;gap:4px}
+.tabs a{color:#f3d6c8;text-decoration:none;font-family:Rye,Georgia,serif;font-size:20px;padding:12px 18px;border-bottom:4px solid transparent}
+.tabs a.on{color:var(--bone);border-bottom-color:#ffe066}
+.lt{font-size:clamp(30px,5vw,44px);margin:20px 0 4px}
+.char{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:16px 0;padding:4px 16px 14px}
+.char h2{font-size:24px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.char h2 small{font:600 14px Archivo,system-ui,sans-serif;color:var(--mut)}
+.char .use{font:13px Archivo,system-ui,sans-serif;color:var(--mut);margin:2px 0 8px}
+.ln{display:flex;gap:8px;align-items:center;margin:6px 0}
+.ln .go{flex:1;justify-content:flex-start;text-align:left;font-weight:500;font-size:17px;padding:8px 14px;line-height:1.3}
+.ln .go b{color:var(--mut);font-weight:600;margin-right:10px;min-width:1.6em}
+.ln.done .go{border-color:#3a9a6a}
+.ln .tick{width:28px;text-align:center;font-size:20px;color:#2f9a62}
+.ln .pl{min-width:52px}
+.send{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 6px}
+.big2{background:var(--red);color:var(--bone);border-color:var(--red);font-size:17px;min-height:52px}
+.lineBar{background:#5e1610;border:1px solid #c25445;border-radius:14px;padding:12px 16px;margin:0 0 14px}
+.lineBar .who{color:#f3d6c8;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.lineBar .say{font-family:Rye,Georgia,serif;font-size:clamp(24px,4vw,36px);line-height:1.15;margin:4px 0 2px;color:var(--bone)}
+.lineBar .row{margin-top:8px}
 .sec{padding:28px 0 8px}
 .sec h2{font-size:clamp(26px,4vw,34px)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
@@ -231,13 +269,15 @@ function ui(){
  $('stopBtn').disabled=state==='idle';
  for(const i of['mp3Btn','wavBtn'])$(i).disabled=isBusy||!src||rec;
  $('clearBtn').disabled=!src&&!rec;
+ if($('lbSave'))$('lbSave').disabled=isBusy||!src||rec||!cur;
 }
 const busy=b=>{isBusy=b;ui()};
 function setState(s){state=s;ui();badge()}
 const yieldUI=()=>new Promise(r=>setTimeout(r));
 
+let lastOrig=null;
 async function loadBlob(blob,name){
- status('Loading…');
+ lastOrig=blob;status('Loading…');
  try{
   const b=await ac().decodeAudioData(await blob.arrayBuffer());
   if(b.duration>600){status('That clip is over 10 minutes. Trim it first.');return}
@@ -528,10 +568,94 @@ async function save(blob,ext){
 async function exportAs(ext){if(!src){status('Record or open a clip first.');return}const b=await render();if(!b)return;busy(true);try{await save(ext==='mp3'?await mp3(b):wav(b),ext)}catch(e){status(e&&e.message||String(e))}finally{busy(false)}}
 $('mp3Btn').onclick=()=>exportAs('mp3');$('wavBtn').onclick=()=>exportAs('wav');
 
+
+/* ---------- lines to record, per character ---------- */
+const CHARS=[
+ {k:'hog',n:'Hogs',use:'Happy Birds: the pigs in the forts',v:{pitch:-3,formant:3,mid:4,midF:1400,drive:12,comp:40},L:[
+  "Nobody builds forts better than me.","This fort is tremendous. Everybody says so.","Fake birds!","We're gonna build a wall. A wooden one.","I have the best mud. The best.",
+  "Quiet, piggy!","Tremendous!","Believe me.","Nobody knows forts like me. Nobody.","This is the best fort. Many people are saying it.",
+  "Fake news!","Very unfair!","We're gonna win so much!","Huge!","I know birds. I have the best birds.","Total disaster!","Sad!","You're fired!","Wrong!","Make Allen Gulch great again!"]},
+ {k:'boss',n:'Boss Hog',use:'Happy Birds: the big hog with the star tie',v:{pitch:-6,formant:-2,low:4,mid:3,midF:1200,drive:15,comp:50},L:[
+  "This is very unfair!","Nobody's ever seen a fort like this.","I'm the boss. The best boss.","You're fired! All of you!","Rigged! Totally rigged!"]},
+ {k:'german',n:'Germán',use:'Happy Birds and Main Street',v:{},L:["¿Qué?","Hmm.","¡Eso!","¡Qué bien!","¡Vamos!"]},
+ {k:'jerry',n:'Jerry Mark',use:'Main Street and his own game',v:{pitch:2,tempo:108},L:["Hey loser!","You think you're the golden boy?!","You're a Bastard!","Come on! I'll wash YOUR mouth out!","That all you got, Peach Fuzz?","Lucky shot!"]},
+ {k:'jimmy',n:'Marshal Jimmy',use:'Main Street',v:{pitch:-2,formant:-1,tempo:92,low:2},L:["Not on my watch, partner.","Back in my day this mustache was just peach fuzz. Pull up a chair.","Can't be shot. Can be bothered.","Lake Day? Best summer of my life."]},
+ {k:'nancy',n:'Nancy',use:'Main Street',v:{pitch:2,formant:1},L:["Because I said so, that's why!","Wipe your boots before you come in my store.","The Marshal's on the porch. Again.","Store's closed. Come back when I say so."]},
+ {k:'angel',n:'Angel',use:'Main Street',v:{pitch:3,formant:2},L:["Walk it off, cowboy.","Saloon's closed till somebody gets hurt.","I patch 'em up, then I throw 'em out.","No credit. No mustache, no credit."]},
+ {k:'janet',n:'Miss Janet',use:'Main Street',v:{pitch:3,formant:2,mid:3,midF:1800},L:["Eat your roast beef!","Roast beef's not ready. Neither are you.","Sit up straight! ...Oh, you're not a student.","The hat is NOT a hat. It's architecture."]},
+ {k:'wes',n:'Wes',use:'Main Street',v:{pitch:-4,formant:-2,low:3,comp:30},L:["Just driftin' through... permanently.","Forge is hot. Come back when it ain't.","I drifted in. Then I stopped drifting.","Shoein' horses. Mind the sparks."]},
+ {k:'dusty',n:'Colonel Dusty',use:'Main Street',v:{pitch:-3,formant:-2,low:2,drive:8},L:["Nothin' to see here, citizen.","This is not a disguise. Move along.","Stable's off limits. Cavalry business.","I am just a regular horse fella."]},
+ {k:'stache',n:'The Mustache',use:'Main Street',v:{pitch:7,formant:6,tempo:108},L:["Bristle up, buttercup!","Pick a building, partner.","I'm growin' on ya.","Peach Fuzz today. Silver Stache someday."]},
+];
+let CV={};try{CV=JSON.parse(localStorage.getItem('vm.charVoices')||'{}')||{}}catch(e){}
+const voiceOf=c=>({...D,...c.v,...(CV[c.k]||{})});
+const idOf=(c,i)=>c.k+'_'+String(i+1).padStart(2,'0');
+/* tiny IndexedDB store for saved takes */
+let DBp=null;
+const db=()=>DBp||(DBp=new Promise((ok,no)=>{const r=indexedDB.open('vm-lines',1);r.onupgradeneeded=()=>r.result.createObjectStore('takes');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+const tx=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('takes',mode),st=t.objectStore('takes'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+const getTake=id=>tx('readonly',st=>st.get(id));
+const putTake=(id,v)=>tx('readwrite',st=>st.put(v,id));
+const allKeys=()=>tx('readonly',st=>st.getAllKeys());
+let DONE=new Set(),cur=null;
+async function refreshDone(){try{DONE=new Set(await allKeys())}catch(e){DONE=new Set()}}
+function renderLines(){
+ $('chars').innerHTML=CHARS.map((c,ci)=>{const n=c.L.filter((_,i)=>DONE.has(idOf(c,i))).length;
+  return `<section class="char"><h2>${esc(c.n)} <small>${n} of ${c.L.length} recorded</small></h2><p class="use">${esc(c.use)}</p>`+
+  c.L.map((l,i)=>{const id=idOf(c,i),d=DONE.has(id);return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}"><b>${i+1}</b>${esc(l)}</button>${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}</div>`}).join('')+'</section>'}).join('');
+ $('zipInfo').textContent=DONE.size?DONE.size+' line'+(DONE.size>1?'s':'')+' saved':'No lines saved yet';
+ $('zipBtn').disabled=!DONE.size;
+}
+let prevAudio=null;
+$('chars').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.play){const t=await getTake(b.dataset.play);if(!t)return;if(prevAudio)prevAudio.pause();prevAudio=new Audio(URL.createObjectURL(t.mp3));prevAudio.play();return}
+ openLine(+b.dataset.c,+b.dataset.i)};
+async function openLine(ci,i){
+ const c=CHARS[ci];cur={ci,i};
+ $('lbWho').textContent=c.n+' · line '+(i+1)+' of '+c.L.length;$('lbSay').textContent=c.L[i];$('lineBar').hidden=false;
+ location.hash='#studio';
+ const t=await getTake(idOf(c,i)).catch(()=>null);
+ clearAll();P=t&&t.P?{...D,...t.P}:voiceOf(c);active=null;sync();chips();applyAll();
+ $('fname').value=idOf(c,i);
+ if(t&&t.orig){await loadBlob(t.orig,idOf(c,i));$('fname').value=idOf(c,i);status('This line is already saved. Play it, change the voice, or Record a new take.')}
+ else status('Press Record, say the line, then Finish. Play it back, then Save this line.');
+ ui();window.scrollTo(0,0);
+}
+$('lbBack').onclick=()=>{location.hash='#lines'};
+$('lbNext').onclick=()=>{if(!cur)return;let {ci,i}=cur;i++;if(i>=CHARS[ci].L.length){ci=(ci+1)%CHARS.length;i=0}openLine(ci,i)};
+$('lbVoice').onclick=()=>{if(!cur)return;const c=CHARS[cur.ci];CV[c.k]={...P};try{localStorage.setItem('vm.charVoices',JSON.stringify(CV))}catch(e){}status('Saved. '+c.n+' lines will start with this voice from now on.')};
+$('lbSave').onclick=async()=>{if(!cur||!src||!lastOrig)return;const c=CHARS[cur.ci],id=idOf(c,cur.i);
+ const b=await render();if(!b)return;busy(true);
+ try{const m=await mp3(b);await putTake(id,{orig:lastOrig,mp3:m,P:{...P},line:c.L[cur.i],who:c.n,t:Date.now()});DONE.add(id);status('Saved “'+c.L[cur.i]+'”. Tap Next line ▸ for the next one.')}
+ catch(e){status('Could not save: '+(e&&e.message||e))}finally{busy(false)}};
+/* zip (stored, no compression: MP3s don't shrink anyway) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ for(const f of files){const nm=enc.encode(f.name),d=f.data,crc=crc32(d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x5994,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+  parts.push(h.buffer,nm,d);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(14,0x5994,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+  cen.push(c.buffer,nm);off+=30+nm.length+d.length}
+ const cs=cen.reduce((a,b)=>a+(b.byteLength),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+$('zipBtn').onclick=async()=>{const files=[],list=[];
+ for(const c of CHARS)for(let i=0;i<c.L.length;i++){const id=idOf(c,i);if(!DONE.has(id))continue;const t=await getTake(id);if(!t)continue;
+  files.push({name:id+'.mp3',data:new Uint8Array(await t.mp3.arrayBuffer())});list.push(id+'.mp3\t'+c.n+'\t'+c.L[i])}
+ if(!files.length)return;files.push({name:'lines.txt',data:new TextEncoder().encode(list.join('\n')+'\n')});
+ const prevName=$('fname').value;$('fname').value='voice-lines';await save(zip(files),'zip');$('fname').value=prevName;$('zipInfo').textContent=files.length-1+' lines in voice-lines.zip. Send that file to Claude.'};
+/* pages */
+async function route(){const L=location.hash!=='#studio';
+ $('linesPage').hidden=!L;for(const el of document.querySelectorAll('body > header, body > section, body > footer'))el.hidden=L;
+ $('tabLines').classList.toggle('on',L);$('tabStudio').classList.toggle('on',!L);
+ if(L){if(state==='play')stopPlay(true);await refreshDone();renderLines()}
+ $('lbSave').disabled=isBusy||!src||!cur;}
+window.addEventListener('hashchange',route);
+
 /* ---------- boot ---------- */
 const HOT=window.claude?.hot;
 HOT?.snapshot?.(()=>({P,active}));
-const start=d=>{if(d&&d.P)P={...D,...d.P};if(d&&'active'in d)active=d.active;else active='p:Natural';sync();chips();ui();draw()};
+const start=d=>{if(d&&d.P)P={...D,...d.P};if(d&&'active'in d)active=d.active;else active='p:Natural';sync();chips();ui();draw();route()};
 HOT?.ready?HOT.ready(start):start(HOT?.data??{});
 }
 </script>
