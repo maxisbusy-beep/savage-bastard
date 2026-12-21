@@ -4,18 +4,7 @@
 //  Physics by matter.js (lib/matter.min.js).
 // =====================================================================
 
-// ---------- LINES: edit these freely, keep the quotes and commas ----------
-const HB_LINES = {
-  hogStart: ["Nobody builds forts better than me.", "This fort is tremendous. Everybody says so.", "Fake birds!",
-             "We're gonna build a wall. A wooden one.", "I have the best mud. The best.", "Nobody's ever seen a fort like this."],
-  hogHit:   ["Sad!", "Wrong!", "Unfair!", "Rigged!", "Huge mistake!", "Not nice!"],
-  hogTap:   ["Quiet, piggy!", "Quiet, piggy!", "Tremendous!", "Believe me.", "Nobody knows forts like me. Nobody.", "This is the best fort. Many people are saying it.",
-             "Fake news!", "Very unfair!", "We're gonna win so much!", "Huge!", "I know birds. I have the best birds.",
-             "Total disaster!", "Sad!", "You're fired!", "Wrong!", "Make Allen Gulch great again!"],
-  germanMiss: ["¿Qué?", "¿Qué?", "Hmm."],
-  germanWin:  ["¡Eso!", "¡Qué bien!", "¡Vamos!"],
-};
-
+// (The Hog Gang and Germán lines are in lines.js)
 // ---------- the clay birds ----------
 // r = size, density = how heavy, power = how hard it hits
 const HB_BIRDS = {
@@ -254,7 +243,7 @@ function hbSpeak(who, txt) {
   const src = who === 'hogboss' ? 'hog' : who, f = HB_CLIPS[src] && HB_CLIPS[src][txt], b = f && HB_CLIPBUF[f];
   if (b && ac && ac.state === 'running') {
     const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = who === 'hogboss' ? 0.85 : 1;
-    g.gain.value = 1; s.connect(g); g.connect(ac.destination); s.start(); return;
+    g.gain.value = 1; s.connect(g); g.connect(bus('voice')); s.start(); return;
   }
   if (typeof townBabble === 'function') townBabble(who, txt);
 }
@@ -271,7 +260,7 @@ function hbMusicStart() {
     const src = ac.createBufferSource(), g = ac.createGain();
     src.buffer = HB_MUSIC.buf; src.loop = true;
     g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(HB_MUSIC.volume, ac.currentTime + 1.5);
-    src.connect(g); g.connect(ac.destination); src.start();
+    src.connect(g); g.connect(bus('music')); src.start();
     HB_MUSIC.src = src; HB_MUSIC.gain = g;
   } catch (e) {}
 }
