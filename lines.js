@@ -122,3 +122,42 @@ const STORY = {
     { who: '', text: 'Jerry Mark joins the posse. Minty fresh. Well... Lava fresh.' },
   ],
 };
+
+// ---------- Lunch Rush at Miss Janet's RB ----------
+const LUNCH_NAME = "Miss Janet's RB";     // the sign over the counter (Max can rename the restaurant here)
+const LUNCH_LINES = {
+  // what each customer says when they walk up and order
+  order: {
+    jimmy:  ["The usual, Janet. And don't tell Nancy.", "Feed the Marshal, sis.", "I'll have what I always have."],
+    nancy:  ["Something light. ...Fine, the big one.", "Jimmy's not allowed fries. These are for ME."],
+    angel:  ["Make it quick, I got a saloon to run.", "One for me and one for the Colonel."],
+    jerry:  ["Hurry up, sis! I'm STARVIN'!", "Gimme the beef! All of it!"],
+    wes:    ["Is the roast beef... artisanal?", "Plate it nicely, please."],
+    german: ["(points at the menu)", "(points at the menu again)"],
+    dusty:  ["Just a regular horse fella's lunch.", "Lunch. For a cowboy. Which I am."],
+    stache: ["Extra sauce. For the bristles.", "Feed me, I'm growin'!"],
+    cowpoke:["Howdy, ma'am! I'm hungry as a bear.", "Rode three days for this.", "Whatcha got, ma'am?"],
+    hog:    ["Gimme the biggest one. Tremendous sandwich.", "I'll have the best one. Everybody says so.", "Make my lunch great again."],
+    vegan:  ["One VEGAN roast beef, please."],
+    fussy:  ["Roast beef. Light on the beef, ma'am."],
+  },
+  happy:   ["Thank ya kindly!", "Mmm-MM!", "Best in the West!", "Now THAT'S a sandwich!", "Much obliged, ma'am!"],
+  wrong:   ["That ain't what I ordered!", "Ma'am, that's not mine.", "Huh? I didn't order that!"],
+  angry:   ["WHERE'S MY LUNCH?!", "I've been waitin' FOREVER!", "This is a RUCKUS!", "HANGRY!"],
+  storm:   ["I'm leavin'! ...I'll be back.", "Forget it! I'm goin' to the saloon!"],
+  back:    ["I'm back. Still hungry.", "Okay, I'm sorry. Feed me?"],
+  // special customers (said after they're served)
+  fussyServed: "This sandwich has too much BEEF!",
+  fussyJanet:  "Sugar, it's a ROAST BEEF restaurant.",
+  veganServed: "Mmm! Best vegan roast beef I ever had!",
+  veganJanet:  "Bless your heart.",
+  // Miss Janet
+  janetStart: ["Lunch rush! Let's feed this whole town!", "Wash your hands, here they come!"],
+  janetExtra: ["Honey, you look hungry. Have another sandwich.", "Honey, you look hungry. Have another sandwich.", "You're skin and bones! Take another one."],
+  janetGit:   ["Git!", "Git! And don't come back till you're nice!", "GIT!"],
+  motherly:   "Everybody HUSH! Honey, you look hungry. Have another sandwich.",
+  tumbleIn:   "Stop everything! A tumbleweed is hurt!",
+  tumbleDone: ["There you go, sweetie. Roll safe!", "All better. Now git!"],
+  win:        "The whole town is fed! Now git, all of ya!",
+  lose:       "My restaurant! ...Everybody GIT!",
+};

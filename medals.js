@@ -12,6 +12,8 @@ const MEDAL_GAMES = [
     goals: ['Wash his mouth out', 'Win before he gets 2 lines out', "Win before he finishes a single line"] },
   { key: 'birds', who: 'german', title: 'Happy Birds',
     goals: ['Beat all 5 levels', 'Earn 10 stars', 'Earn all 15 stars'] },
+  { key: 'lunch', who: 'janet', title: 'Lunch Rush',
+    goals: ['Feed the whole town', 'Feed the town with the Ruckus under half', 'Feed the town without anyone getting hangry'] },
 ];
 const LAKE_TINS = 11;
 
@@ -24,13 +26,14 @@ function medalOf(key) {
     return st >= 15 ? 3 : st >= 10 ? 2 : 1;
   }
   // games finished before medals existed count as bronze
-  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : false;
+  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : false;
   return Math.max((save.medals && save.medals[key]) || 0, done ? 1 : 0);
 }
 function medalTotal() { return MEDAL_GAMES.reduce((a, g) => a + medalOf(g.key), 0); }
 function bestText(key) {
   if (key === 'lake') { const b = save.lakeBest; return b ? `Best: ${b.tins} of ${LAKE_TINS} tins, hit ${b.hits} time${b.hits === 1 ? '' : 's'}` : save.lakeDone ? 'Play again to record a best score' : 'Not played yet'; }
   if (key === 'jerry') { const b = save.jerryBest; return b ? `Best: washed in ${b.throws} throws, ${b.lines} line${b.lines === 1 ? '' : 's'} out` : save.jerryDone ? 'Play again to record a best score' : 'Not played yet'; }
+  if (key === 'lunch') { const b = save.lunch; return b && b.best ? `Best: ${b.best.toLocaleString()} points` : 'Not played yet'; }
   const sv = save.birds; if (!sv) return 'Not played yet';
   const st = sv.stars.reduce((a, b) => a + (b || 0), 0), sc = sv.best.reduce((a, b) => a + (b || 0), 0);
   return `Best: ${st} of 15 stars, ${sc.toLocaleString()} points`;
@@ -84,14 +87,15 @@ function MedalBoard(back) {
       townBackground(1500, 6);
       ctx.fillStyle = 'rgba(26,15,8,0.55)'; ctx.fillRect(0, 0, W, H);
       inText('Allen Gulch Medals', W / 2, 62, 56, '#ffe7a8');
+      const step = Math.min(158, 498 / MEDAL_GAMES.length), rh = step - 10, k = rh / 140, fk = Math.min(1, k + 0.08);
       MEDAL_GAMES.forEach((g, i) => {
-        const y = 128 + i * 158, m = medalOf(g.key);
-        ctx.fillStyle = 'rgba(244,228,188,0.95)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(90, y, W - 180, 140, 16); ctx.fill(); ctx.stroke();
-        for (let k = 1; k <= 3; k++) drawMedal(150 + (k - 1) * 78, y + 88, 28, m >= k ? k : 0, t + k);
+        const y = 108 + i * step, m = medalOf(g.key);
+        ctx.fillStyle = 'rgba(244,228,188,0.95)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(90, y, W - 180, rh, 16); ctx.fill(); ctx.stroke();
+        for (let q = 1; q <= 3; q++) drawMedal(150 + (q - 1) * 78, y + 88 * k, 28 * k, m >= q ? q : 0, t + q);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
-        ctx.font = `${Math.round(36 * Math.min(UI, 1.15))}px ${IN_RYE}`; ctx.fillText(g.title + (m ? '  ·  ' + MEDAL_NAMES[m] : ''), 400, y + 34, W - 520);
-        ctx.font = `bold ${Math.round(24 * UI)}px Georgia, serif`; ctx.fillStyle = m >= 3 ? '#8a6a00' : '#6b2a10'; ctx.fillText(nextGoal(g.key), 400, y + 78, W - 520);
-        ctx.font = `italic ${Math.round(21 * UI)}px Georgia, serif`; ctx.fillStyle = '#5a3a1a'; ctx.fillText(bestText(g.key), 400, y + 114, W - 520);
+        ctx.font = `${Math.round(36 * fk * Math.min(UI, 1.15))}px ${IN_RYE}`; ctx.fillText(g.title + (m ? '  ·  ' + MEDAL_NAMES[m] : ''), 400, y + 34 * k, W - 520);
+        ctx.font = `bold ${Math.round(24 * fk * UI)}px Georgia, serif`; ctx.fillStyle = m >= 3 ? '#8a6a00' : '#6b2a10'; ctx.fillText(nextGoal(g.key), 400, y + 76 * k, W - 520);
+        ctx.font = `italic ${Math.round(21 * fk * UI)}px Georgia, serif`; ctx.fillStyle = '#5a3a1a'; ctx.fillText(bestText(g.key), 400, y + 112 * k, W - 520);
       });
       button(bBack, 'Back to town');
     },
@@ -111,6 +115,9 @@ const TOWN_CHANGES = [
   { id: 'birds1', game: 'birds', m: 1, x: 2200, note: 'A clay bird on the blacksmith roof' },
   { id: 'birds2', game: 'birds', m: 2, x: 2200, note: "Germán's birds move in" },
   { id: 'birds3', game: 'birds', m: 3, x: 2640, note: 'A hog is hiding in the hayloft' },
+  { id: 'lunch1', game: 'lunch', m: 1, x: 1650, note: "A sandwich board at Janet's" },
+  { id: 'lunch2', game: 'lunch', m: 2, x: 1720, note: "Janet's wins Best in the West" },
+  { id: 'lunch3', game: 'lunch', m: 3, x: 1800, note: 'The tumbleweed moved in' },
 ];
 function townChangesOn() { return TOWN_CHANGES.filter(c => medalOf(c.game) >= c.m); }
 function townChangesNew() { const seen = save.townSeen || []; return townChangesOn().filter(c => !seen.includes(c.id)); }
@@ -218,6 +225,26 @@ function drawTownChanges(w2s, z, t, glow) {
   const birdAt = (x, y, kind, ph, flip) => at(x, y, () => { if (typeof hbBird === 'function') hbBird(kind, 0, -Math.abs(Math.sin(t * 2 + ph)) * (Math.sin(t * 0.7 + ph) > 0.85 ? 18 : 0), 26, Math.sin(t * 1.5 + ph) * 0.1, { flip }); });
   if (has('birds1')) birdAt(2100, 352, 'sparrow', 0, false);
   if (has('birds2')) { birdAt(2180, 352, 'roadrunner', 1.3, true); birdAt(2300, 262, 'turkey', 2.1, false); }
+  // Lunch Rush: Janet's RB
+  if (has('lunch1')) at(1535, 905, () => {   // a sandwich board on the street
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillStyle = '#7a4a22';
+    ctx.beginPath(); ctx.moveTo(-50, 0); ctx.lineTo(-36, -150); ctx.lineTo(36, -150); ctx.lineTo(50, 0); ctx.lineTo(40, 0); ctx.lineTo(28, -140); ctx.lineTo(-28, -140); ctx.lineTo(-40, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2a2a24'; ctx.fillRect(-30, -138, 60, 100); ctx.strokeRect(-30, -138, 60, 100);
+    ctx.fillStyle = '#f5eccf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 13px Georgia'; ctx.fillText('TODAY', 0, -122); ctx.fillText('ROAST', 0, -104); ctx.fillText('BEEF', 0, -88);
+    if (typeof lrFood === 'function') lrFood('rb', 0, -60, 0.4);
+  });
+  if (has('lunch2')) at(1880, 455, () => {   // blue ribbon on the JANET'S sign
+    ctx.rotate(Math.sin(t * 1.6) * 0.06);
+    ctx.fillStyle = '#2a5aa8'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 8, 10); ctx.lineTo(sx * 26, 70); ctx.lineTo(sx * 12, 62); ctx.lineTo(0, 74); ctx.lineTo(sx * 2, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.beginPath(); for (let q = 0; q < 16; q++) { const a = q / 16 * Math.PI * 2, rr = q % 2 ? 30 : 38; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe7a8'; ctx.beginPath(); ctx.arc(0, 0, 22, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = INK; ctx.font = 'bold 9px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('BEST IN', 0, -6); ctx.fillText('THE WEST', 0, 6);
+  });
+  if (has('lunch3')) at(1605, 885, () => {   // the bandaged tumbleweed lives here now
+    const hop = Math.sin(t * 0.9) > 0.8 ? Math.abs(Math.sin(t * 9)) * 16 : 0;
+    if (typeof lrTumbleweed === 'function') lrTumbleweed(0, -hop, 44, Math.sin(t * 0.5) * 0.2, 0, true, t);
+  });
   // sparkle around anything new
   if (glow && glow.length) for (const c of glow) {
     const p = w2s(c.x, 560);

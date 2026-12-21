@@ -24,6 +24,7 @@ const TOWN_GAMES = {
   jimmy: { name: 'Lake Day', medal: 'lake', start: () => go(Lake()), done: () => save.lakeDone },
   jerry: { name: 'Hey, Loser!', medal: 'jerry', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
   german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
+  janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
 };
 
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
