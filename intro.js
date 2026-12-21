@@ -68,9 +68,10 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 }
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
-  // Jerry saws (40 frames, his head gleams halfway), then notices you and waves through a 40-frame greeting
-  jerry: { work: ['jerry_work', 40, 0.479, 0.982], greet: ['jerry_greet', 40, 0.5, 0.941], rate: 12, look: 2.0, cover: [39, 0.53, 0.6],
-           gseq: Array.from({ length: 40 }, (_, i) => [i / 14, i]) },
+  // Jerry saws (40 frames), then notices you and waves (his head gleams mid-wave)
+  jerry: { work: ['jerry_work', 40, 0.479, 0.982], greet: ['jerry_greet', 40, 0.5, 0.941], rate: 6, look: 1.4, cover: [39, 0.53, 0.6],
+           // only the frames where he waves with the same hand, at an easy pace (switching hands every frame looked frantic)
+           gseq: [0, 3, 5, 7, 8, 10, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 30, 31, 33, 34, 35, 36, 38, 39].map((f, i) => [i * 0.13, f]) },
   wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
   // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
