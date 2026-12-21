@@ -134,6 +134,10 @@ button:disabled{opacity:.45;cursor:default}
 .ln.done .go{border-color:#3a9a6a}
 .ln .tick{width:28px;text-align:center;font-size:20px;color:#2f9a62}
 .ln .pl{min-width:52px}
+.ln .go em{color:var(--mut);font-size:13px;font-style:normal;margin-left:6px}
+.ln .del{color:#b33a2c}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1;min-height:44px;font-size:16px;border:1px dashed var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
 .send{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 6px}
 .big2{background:var(--red);color:var(--bone);border-color:var(--red);font-size:17px;min-height:52px}
 .lineBar{background:#5e1610;border:1px solid #c25445;border-radius:14px;padding:12px 16px;margin:0 0 14px}
@@ -589,7 +593,13 @@ const CHARS=[
 ];
 let CV={};try{CV=JSON.parse(localStorage.getItem('vm.charVoices')||'{}')||{}}catch(e){}
 const voiceOf=c=>({...D,...c.v,...(CV[c.k]||{})});
-const idOf=(c,i)=>c.k+'_'+String(i+1).padStart(2,'0');
+/* your own lines: typed on the Lines page, kept in this browser */
+let MY={};try{MY=JSON.parse(localStorage.getItem('vm.myLines')||'{}')||{}}catch(e){}
+const storeMy=()=>{try{localStorage.setItem('vm.myLines',JSON.stringify(MY))}catch(e){}};
+for(const c of CHARS)c.base=c.L.length;
+function rebuild(){for(const c of CHARS){const my=MY[c.k]||[];c.L=c.L.slice(0,c.base).concat(my.map(m=>m.t));c.ids=c.L.map((_,i)=>i<c.base?c.k+'_'+String(i+1).padStart(2,'0'):my[i-c.base].id)}}
+rebuild();
+const idOf=(c,i)=>c.ids[i];
 /* tiny IndexedDB store for saved takes */
 let DBp=null;
 const db=()=>DBp||(DBp=new Promise((ok,no)=>{const r=indexedDB.open('vm-lines',1);r.onupgradeneeded=()=>r.result.createObjectStore('takes');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
@@ -602,12 +612,20 @@ async function refreshDone(){try{DONE=new Set(await allKeys())}catch(e){DONE=new
 function renderLines(){
  $('chars').innerHTML=CHARS.map((c,ci)=>{const n=c.L.filter((_,i)=>DONE.has(idOf(c,i))).length;
   return `<section class="char"><h2>${esc(c.n)} <small>${n} of ${c.L.length} recorded</small></h2><p class="use">${esc(c.use)}</p>`+
-  c.L.map((l,i)=>{const id=idOf(c,i),d=DONE.has(id);return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}"><b>${i+1}</b>${esc(l)}</button>${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}</div>`}).join('')+'</section>'}).join('');
+  c.L.map((l,i)=>{const id=idOf(c,i),d=DONE.has(id),mine=i>=c.base;return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}"><b>${i+1}</b>${esc(l)}${mine?' <em>(yours)</em>':''}</button>${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}${mine?`<button class="pl del" data-del="${ci}:${esc(id)}" aria-label="Delete this line">✕</button>`:''}</div>`}).join('')+
+  `<form class="add" data-c="${ci}"><input maxlength="140" placeholder="Type a new line for ${esc(c.n)}…" aria-label="New line for ${esc(c.n)}"><button>Add line</button></form></section>`}).join('');
  $('zipInfo').textContent=DONE.size?DONE.size+' line'+(DONE.size>1?'s':'')+' saved':'No lines saved yet';
  $('zipBtn').disabled=!DONE.size;
 }
 let prevAudio=null;
-$('chars').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+$('chars').addEventListener('submit',e=>{e.preventDefault();const f=e.target,c=CHARS[+f.dataset.c],t=f.querySelector('input').value.trim().replace(/\s+/g,' ');if(!t)return;
+ (MY[c.k]=MY[c.k]||[]).push({id:c.k+'_my'+Date.now().toString(36),t});storeMy();rebuild();renderLines();
+ const box=document.querySelector(`form.add[data-c="${f.dataset.c}"] input`);if(box)box.focus()});
+let delArm=null,delT=0;
+$('chars').onclick=async e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;
+ if(b.dataset.del){const [ci,id]=b.dataset.del.split(':'),c=CHARS[+ci];
+  if(delArm!==id){delArm=id;b.textContent='Delete?';clearTimeout(delT);delT=setTimeout(()=>{delArm=null;b.textContent='✕'},3000);return}
+  delArm=null;MY[c.k]=(MY[c.k]||[]).filter(m=>m.id!==id);storeMy();try{await tx('readwrite',st=>st.delete(id))}catch(err){}DONE.delete(id);rebuild();renderLines();return}
  if(b.dataset.play){const t=await getTake(b.dataset.play);if(!t)return;if(prevAudio)prevAudio.pause();prevAudio=new Audio(URL.createObjectURL(t.mp3));prevAudio.play();return}
  openLine(+b.dataset.c,+b.dataset.i)};
 async function openLine(ci,i){
