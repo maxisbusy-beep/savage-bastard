@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v40 big Maine Coon';
+const VERSION = 'v41 bigger houses';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

@@ -28,19 +28,24 @@ const TOWN_GAMES = {
 };
 
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
-// x = where the person stands; h = how tall they are in the painting; b = their building [left, right]
+// x = where the person stands; in = how tall they are in real life (inches, hat not counted); b = their building [left, right]
+// Max (2026-12-22): Jimmy and Dusty are 6'4", Wes is 5'10". Everyone should fit under the porches.
+const TOWN_ZOOM = 1.3;                 // how close the camera is to the buildings (1 = whole painting fits top to bottom)
+const TOWN_INCH = 288 / 76;            // painting pixels per inch: a 6'4" man reaches just under the porch roofs
 const TOWN_PEOPLE = [
-  { key: 'jimmy',  name: 'Marshal Jimmy',  x: 290,  h: 500, b: [80, 460] },
-  { key: 'nancy',  name: 'Nancy',          x: 770,  h: 480, b: [470, 940] },
-  { key: 'angel',  name: 'Angel',          x: 1110, h: 490, b: [945, 1330] },
-  { key: 'jerry',  name: 'Jerry Mark',     x: 1395, h: 470, b: [1330, 1460] },
-  { key: 'janet',  name: 'Miss Janet',     x: 1720, h: 480, b: [1460, 1940] },
-  { key: 'wes',    name: 'Wes',            x: 2085, h: 500, b: [1950, 2190], plateX: 2010 },
-  { key: 'german', name: 'Germán',         x: 2265, h: 470, b: [2190, 2400], plateX: 2290 },
-  { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, h: 510, b: [2400, 2900] },
-  { key: 'savage', name: 'The Savage Bastard', x: 3260, h: 0, b: [2900, 3660] },
-  { key: 'stache', name: 'The Mustache',   x: 3780, h: 380, b: [3660, 4032] },
+  { key: 'jimmy',  name: 'Marshal Jimmy',  x: 290,  in: 76, b: [80, 460] },
+  { key: 'nancy',  name: 'Nancy',          x: 770,  in: 66, b: [470, 940] },
+  { key: 'angel',  name: 'Angel',          x: 1110, in: 67, b: [945, 1330] },
+  { key: 'jerry',  name: 'Jerry Mark',     x: 1395, in: 70, b: [1330, 1460] },
+  { key: 'janet',  name: 'Miss Janet',     x: 1720, in: 65, b: [1460, 1940] },
+  { key: 'wes',    name: 'Wes',            x: 2085, in: 70, b: [1950, 2190], plateX: 2010 },
+  { key: 'german', name: 'Germán',         x: 2265, in: 68, b: [2190, 2400], plateX: 2290 },
+  { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, in: 76, b: [2400, 2900] },
+  { key: 'savage', name: 'The Savage Bastard', x: 3260, in: 0, b: [2900, 3660] },
+  { key: 'stache', name: 'The Mustache',   x: 3780, in: 60, b: [3660, 4032] },
 ];
+for (const p of TOWN_PEOPLE) p.h = p.in * TOWN_INCH;
+const TOWN_PET_SCALE = 0.6;            // pets shrank with the people
 const TOWN_FEET = 910;                 // where everyone's boots touch the street, in the painting
 const TOWN = { camX: null, music: null };   // remembers where you were on the street
 
@@ -101,7 +106,7 @@ function townMusicStop() {
 }
 
 function Town() {
-  const z = H / IN_TH, halfW = W / 2 / z;
+  const z = H / IN_TH * TOWN_ZOOM, halfW = W / 2 / z, camY = IN_TH - H / 2 / z;   // street kept at the bottom of the screen
   const minX = halfW, maxX = IN_TW - halfW;
   const clampX = x => Math.max(minX, Math.min(maxX, x));
   let camX = TOWN.camX === null ? minX : clampX(TOWN.camX);
@@ -116,7 +121,7 @@ function Town() {
   const fresh = townChangesNew(); let freshT = fresh.length ? 6 : 0, freshI = 0;
   if (fresh.length) { camX = clampX(fresh[0].x); townChangesSeen(fresh); }
 
-  const w2s = (x, y) => ({ x: (x - camX) * z + W / 2, y: (y - IN_TH / 2) * z + H / 2 });
+  const w2s = (x, y) => ({ x: (x - camX) * z + W / 2, y: (y - camY) * z + H / 2 });
   const s2w = sx => (sx - W / 2) / z + camX;
 
   function gagFrame(p, s) {
@@ -227,7 +232,7 @@ function Town() {
     },
     draw() {
       ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
-      inTown({ x: camX, y: IN_TH / 2, z }, 0);
+      inTown({ x: camX, y: camY, z }, 0);
       drawTownChanges(w2s, z, t, freshT > 0 ? fresh : null);
       const hits = [];
       // people (left to right), with shadows
@@ -255,7 +260,7 @@ function Town() {
           for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, r1 = 120 + (s.gag - 1.95) * 90, cy = f.y - hS * 0.55; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(an) * r1, cy + Math.sin(an) * r1 * 0.8); ctx.lineTo(f.x + Math.cos(an) * (r1 + 30), cy + Math.sin(an) * (r1 + 30) * 0.8); ctx.stroke(); }
         }
       }
-      pets.draw(w2s, z); cats.draw(w2s, z);
+      pets.draw(w2s, z * TOWN_PET_SCALE); cats.draw(w2s, z * TOWN_PET_SCALE);
       // sparks and dust
       for (const q of parts) {
         const sp = w2s(q.wx, q.wy), k = q.life / q.max;
