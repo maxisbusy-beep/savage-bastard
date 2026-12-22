@@ -222,7 +222,7 @@ function drawTownChanges(w2s, z, t, glow) {
     ctx.globalAlpha = 1;
   });
   // Happy Birds: Germán's clay birds on the blacksmith roof
-  const birdAt = (x, y, kind, ph, flip) => at(x, y, () => { if (typeof hbBird === 'function') hbBird(kind, 0, -Math.abs(Math.sin(t * 2 + ph)) * (Math.sin(t * 0.7 + ph) > 0.85 ? 18 : 0), 26, Math.sin(t * 1.5 + ph) * 0.1, { flip }); });
+  const birdAt = (x, y, kind, ph, flip) => at(x, y, () => { if (typeof hbBird === 'function') hbBird(kind, 0, -Math.abs(Math.sin(t * 2 + ph)) * (Math.sin(t * 0.7 + ph) > 0.85 ? 18 : 0), 26, HB_PERCH + Math.sin(t * 1.5 + ph) * 0.1, { flip }); });
   if (has('birds1')) birdAt(2100, 352, 'sparrow', 0, false);
   if (has('birds2')) { birdAt(2180, 352, 'roadrunner', 1.3, true); birdAt(2300, 262, 'turkey', 2.1, false); }
   // Lunch Rush: Janet's RB
