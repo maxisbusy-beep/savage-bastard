@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v38 cats';
+const VERSION = 'v39 real clay birds';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

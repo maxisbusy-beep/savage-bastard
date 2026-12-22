@@ -8,18 +8,19 @@
 // ---------- the clay birds ----------
 // r = size, density = how heavy, power = how hard it hits
 const HB_BIRDS = {
-  sparrow:    { name: 'Clay Sparrow', r: 22, density: 0.004, power: 1.0 },
-  roadrunner: { name: 'Roadrunner',   r: 21, density: 0.004, power: 1.0, tip: 'Tap while it flies to make it ZOOM!' },
-  turkey:     { name: 'Big Turkey',   r: 31, density: 0.011, power: 3.2, tip: 'Heavy! The turkey smashes right through.' },
+  sparrow:    { name: 'Orange Clay Bird', r: 22, density: 0.004, power: 1.0 },
+  yellow:     { name: 'Yellow Clay Bird', r: 22, density: 0.004, power: 1.0 },
+  roadrunner: { name: 'Blue Clay Bird',   r: 21, density: 0.004, power: 1.0, tip: 'The blue one is fast! Tap while it flies to make it ZOOM!' },
+  turkey:     { name: 'Big Red Clay Bird', r: 31, density: 0.011, power: 3.2, tip: 'The big red one is heavy! It smashes right through.' },
 };
 
 // ---------- the levels ----------
 // Each level = which birds Germán gets (in order) + what the Hog Gang built.
 // Pieces: crates(x, howMany), shack(x), tower(x), barrels(x, howMany), stoneHut(x), stilts(x), fort(x)
 const HB_LEVELS = [
-  { name: 'Fence Line',      birds: ['sparrow', 'sparrow', 'sparrow'],                         build: B => { B.crates(880, 1); B.shack(1090); } },
-  { name: 'Two-Story Hog',   birds: ['sparrow', 'roadrunner', 'sparrow'],                      build: B => { B.tower(930); B.barrels(1150, 2); } },
-  { name: 'Rock & Wood',     birds: ['sparrow', 'roadrunner', 'turkey', 'sparrow'],            build: B => { B.crates(780, 2); B.stoneHut(980); B.tower(1170, true); } },
+  { name: 'Fence Line',      birds: ['sparrow', 'yellow', 'sparrow'],                         build: B => { B.crates(880, 1); B.shack(1090); } },
+  { name: 'Two-Story Hog',   birds: ['sparrow', 'roadrunner', 'yellow'],                      build: B => { B.tower(930); B.barrels(1150, 2); } },
+  { name: 'Rock & Wood',     birds: ['sparrow', 'roadrunner', 'turkey', 'yellow'],            build: B => { B.crates(780, 2); B.stoneHut(980); B.tower(1170, true); } },
   { name: 'High on Stilts',  birds: ['roadrunner', 'turkey', 'sparrow', 'roadrunner'],         build: B => { B.barrels(760, 1); B.stilts(910); B.stoneHut(1130, false, true); } },
   { name: "The Boss's Fort", birds: ['turkey', 'roadrunner', 'sparrow', 'turkey', 'roadrunner'], build: B => { B.crates(760, 2); B.fort(990); B.barrels(1200, 3); } },
 ];
@@ -77,42 +78,18 @@ function HappyBirdsSave() {
 }
 
 // ---------- drawing helpers ----------
+// Germán's real glazed birds, cut out of a studio photo (all face right). r = physics size.
+const HB_BIRD_ART = {};
+for (const [kind, colour] of [['sparrow', 'orange'], ['yellow', 'yellow'], ['roadrunner', 'blue'], ['turkey', 'red']]) {
+  HB_BIRD_ART[kind] = new Image(); HB_BIRD_ART[kind].src = 'birds/clay_' + colour + '.webp?v=1';
+}
+const HB_PERCH = -0.5;   // tilt of a bird that is sitting: head up, tail down
 function hbBird(kind, x, y, r, rot = 0, o = {}) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); if (o.flip) ctx.scale(-1, 1);
-  const s = r / 22; ctx.scale(s, s);
-  ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
-  const col = kind === 'roadrunner' ? { body: '#7a8fb0', belly: '#e9dcc0', head: '#5a6f94', tail: '#36507a', wing: '#c8693a' }
-    : kind === 'turkey' ? { body: '#8a4a2a', belly: '#d49a5a', head: '#c9c0b0', tail: '#e8a13a', wing: '#5a2e18' }
-    : { body: '#e88b3a', belly: '#f7d27a', head: '#f0a040', tail: '#3f8fc0', wing: '#7b4fa8' };
-  // tail
-  ctx.fillStyle = col.tail;
-  if (kind === 'turkey') {
-    for (let i = -2; i <= 2; i++) { ctx.save(); ctx.rotate(Math.PI + i * 0.35); ctx.beginPath(); ctx.ellipse(28, 0, 16, 7, 0, 0, 7); ctx.fillStyle = i % 2 ? '#e8a13a' : '#c0392b'; ctx.fill(); ctx.stroke(); ctx.restore(); }
-  } else {
-    ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(kind === 'roadrunner' ? -44 : -34, -14); ctx.lineTo(kind === 'roadrunner' ? -42 : -32, 4); ctx.lineTo(-14, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-  }
-  // body
-  const g = ctx.createRadialGradient(-6, -8, 4, 0, 0, 26); g.addColorStop(0, col.belly); g.addColorStop(0.55, col.body); g.addColorStop(1, col.body);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 22, 20, 0, 0, 7); ctx.fill(); ctx.stroke();
-  // painted wing (a little flower, like Germán paints them)
-  ctx.fillStyle = col.wing; ctx.beginPath(); ctx.ellipse(-4, 3, 11, 8, -0.3, 0, 7); ctx.fill(); ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.fillStyle = '#ffe9a8'; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283; ctx.beginPath(); ctx.arc(-4 + Math.cos(a) * 4, 3 + Math.sin(a) * 4, 2.2, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(-4, 3, 2, 0, 7); ctx.fill();
-  // dots of paint
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'; for (const [dx, dy] of [[8, 10], [12, 4], [4, 14]]) { ctx.beginPath(); ctx.arc(dx, dy, 1.8, 0, 7); ctx.fill(); }
-  // head + crest
-  ctx.lineWidth = 3.5;
-  if (kind === 'roadrunner') { ctx.fillStyle = col.head; ctx.beginPath(); ctx.moveTo(8, -14); ctx.lineTo(4, -30); ctx.lineTo(12, -22); ctx.lineTo(14, -32); ctx.lineTo(18, -18); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  if (kind === 'turkey') { ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.ellipse(24, 4, 4, 9, 0.2, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.fillStyle = col.head; ctx.beginPath(); ctx.arc(12, -10, 11, 0, 7); ctx.fill(); ctx.stroke();
-  // beak
-  ctx.fillStyle = '#f5c542'; ctx.beginPath(); ctx.moveTo(20, -13); ctx.lineTo(kind === 'roadrunner' ? 38 : 31, -9); ctx.lineTo(20, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // eye + determined brow
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(14, -12, 4.5, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(15.5, -12, 2.2, 0, 7); ctx.fill();
-  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(8, -19); ctx.lineTo(19, -16); ctx.stroke();
-  // clay shine
-  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.ellipse(-8, -10, 6, 3, -0.5, 0, 7); ctx.fill();
+  const img = HB_BIRD_ART[kind];
+  if (!img || !img.complete || !img.naturalWidth) return;
+  const w = r * 3.3, h = w * img.naturalHeight / img.naturalWidth;
+  ctx.save(); ctx.translate(x, y); if (o.flip) ctx.scale(-1, 1); ctx.rotate(rot);
+  ctx.drawImage(img, -w * 0.54, -h * 0.5, w, h);
   ctx.restore();
 }
 
@@ -482,7 +459,7 @@ function HappyBirds(levelIdx) {
       else if (gAnim === 'release' && relSet) hbCell(HB_AIMIMG, relSet.rel[Math.min(1, Math.floor(gT * 5))], GX, G + 4);
       else hbGerman(gAnim, gT, GX, G + 4);
       // birds waiting their turn, lined up on the ground beside him
-      queue.forEach((k, i) => hbBird(k, 300 + i * 44, G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75));
+      queue.forEach((k, i) => hbBird(k, 300 + i * 58, G - HB_BIRDS[k].r * 0.75 + Math.abs(Math.sin(t * 3 + i)) * -4, HB_BIRDS[k].r * 0.75, HB_PERCH));
       const bx = ps.bird.x, by = ps.bird.y, pv = { x: bx - ps.fork.x, y: by - ps.fork.y };   // the bird stays in his hand
       // blocks and hogs
       for (const b of blocks) if (!b.hb.dead) hbBlock(b);
@@ -598,7 +575,7 @@ HappyBirds.tipped = {};
 function hbRandomLevel() {
   const pieces = ['crates', 'shack', 'tower', 'barrels', 'stoneHut', 'stilts'];
   const slots = [[790], [1000], [1190]], chosen = slots.map(() => pick(pieces));
-  const allBirds = ['sparrow', 'roadrunner', 'turkey'];
+  const allBirds = ['sparrow', 'yellow', 'roadrunner', 'turkey'];
   return {
     name: 'A New Fort', birds: [pick(allBirds), pick(allBirds), pick(allBirds), pick(allBirds)],
     build: B => chosen.forEach((p, i) => {
