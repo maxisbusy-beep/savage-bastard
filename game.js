@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v44 RB menu';
+const VERSION = 'v45 porch king';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
