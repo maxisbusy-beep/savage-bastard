@@ -14,6 +14,8 @@ const MEDAL_GAMES = [
     goals: ['Beat all 5 levels', 'Earn 10 stars', 'Earn all 15 stars'] },
   { key: 'lunch', who: 'janet', title: 'Lunch Rush',
     goals: ['Feed the whole town', 'Feed the town with the Ruckus under half', 'Feed the town without anyone getting hangry'] },
+  { key: 'fixer', who: 'house', title: 'Fixer-Upper',
+    goals: ['Move out of the house', 'Move out by age 20', 'Move out at 18'] },
 ];
 const LAKE_TINS = 11;
 
@@ -26,7 +28,7 @@ function medalOf(key) {
     return st >= 15 ? 3 : st >= 10 ? 2 : 1;
   }
   // games finished before medals existed count as bronze
-  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : false;
+  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : false;
   return Math.max((save.medals && save.medals[key]) || 0, done ? 1 : 0);
 }
 function medalTotal() { return MEDAL_GAMES.reduce((a, g) => a + medalOf(g.key), 0); }
@@ -34,6 +36,7 @@ function bestText(key) {
   if (key === 'lake') { const b = save.lakeBest; return b ? `Best: ${b.tins} of ${LAKE_TINS} tins, hit ${b.hits} time${b.hits === 1 ? '' : 's'}` : save.lakeDone ? 'Play again to record a best score' : 'Not played yet'; }
   if (key === 'jerry') { const b = save.jerryBest; return b ? `Best: washed in ${b.throws} throws, ${b.lines} line${b.lines === 1 ? '' : 's'} out` : save.jerryDone ? 'Play again to record a best score' : 'Not played yet'; }
   if (key === 'lunch') { const b = save.lunch; return b && b.best ? `Best: ${b.best.toLocaleString()} points` : 'Not played yet'; }
+  if (key === 'fixer') { const b = save.fixer; return b && b.best ? `Best: moved out at age ${b.best}` : 'Not played yet'; }
   const sv = save.birds; if (!sv) return 'Not played yet';
   const st = sv.stars.reduce((a, b) => a + (b || 0), 0), sc = sv.best.reduce((a, b) => a + (b || 0), 0);
   return `Best: ${st} of 15 stars, ${sc.toLocaleString()} points`;
@@ -118,6 +121,9 @@ const TOWN_CHANGES = [
   { id: 'lunch1', game: 'lunch', m: 1, x: 1650, note: "A sandwich board at Janet's" },
   { id: 'lunch2', game: 'lunch', m: 2, x: 1720, note: "Janet's wins Best in the West" },
   { id: 'lunch3', game: 'lunch', m: 3, x: 1800, note: 'The tumbleweed moved in' },
+  { id: 'fixer1', game: 'fixer', m: 1, x: 3140, note: 'A Franklin stove on the lawn' },
+  { id: 'fixer2', game: 'fixer', m: 2, x: 3480, note: 'A fort, almost finished' },
+  { id: 'fixer3', game: 'fixer', m: 3, x: 3600, note: 'A pile of perfectly good stuff' },
 ];
 function townChangesOn() { return TOWN_CHANGES.filter(c => medalOf(c.game) >= c.m); }
 function townChangesNew() { const seen = save.townSeen || []; return townChangesOn().filter(c => !seen.includes(c.id)); }
@@ -245,6 +251,10 @@ function drawTownChanges(w2s, z, t, glow) {
     const hop = Math.sin(t * 0.9) > 0.8 ? Math.abs(Math.sin(t * 9)) * 16 : 0;
     if (typeof lrTumbleweed === 'function') lrTumbleweed(0, -hop, 44, Math.sin(t * 0.5) * 0.2, 0, true, t);
   });
+  // Fixer-Upper: unfinished things in the empty lots
+  if (has('fixer2')) at(3500, 850, () => { ctx.scale(0.72, 0.72); fxFort(0, 0, 98, Math.sin(t * 1.3) * 0.3); });
+  if (has('fixer3')) at(3625, 880, () => { ctx.scale(0.42, 0.42); fxPile(0, 0, 1); });
+  if (has('fixer1')) at(3165, 895, () => { ctx.scale(0.6, 0.6); fxStove(0, 0, 92, [0, 9, -4], t, false); });
   // sparkle around anything new
   if (glow && glow.length) for (const c of glow) {
     const p = w2s(c.x, 560);

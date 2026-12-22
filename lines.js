@@ -51,6 +51,7 @@ const TOWN_LINES = {
   german: ["...", "(points at the map)", "(nods wisely)"],
   dusty:  ["This is not a disguise. Move along.", "Stable's off limits. Cavalry business.", "I am just a regular horse fella."],
   stache: ["Pick a building, partner.", "I'm growin' on ya.", "Peach Fuzz today. Silver Stache someday."],
+  house:  ["Needs a little work."],
   savage: ["Nobody's seen him in years...", "Reward: ? ? ?", "BANG! ...a shot from nowhere."],
   lot:    ["This lot's reserved for family. Max is workin' on it.", "Lot for sale. Ask Max."],
 };
@@ -66,6 +67,7 @@ const TOWN_CATCH = {
   german: "¿Qué?",
   dusty:  "Nothin' to see here, citizen.",
   stache: "Bristle up, buttercup!",
+  house:  "Almost done!",
   savage: "Hasn't been seen in years...",
 };
 
@@ -96,6 +98,9 @@ const MEDAL_LINES = [
   ['birds', 2, 'wes', "Germán's birds are nestin' on my roof now. Sure. Fine."],
   ['birds', 3, 'jimmy', "There's a hog in the hayloft. Not my jurisdiction."],
   ['birds', 3, 'dusty', "That hog in the hayloft is NOT one of my informants."],
+  ['fixer', 1, 'nancy', "Somebody left a stove on the lawn over at the homestead."],
+  ['fixer', 2, 'wes', "That fort's one board short. It's always one board short."],
+  ['fixer', 3, 'jimmy', "Moved out at eighteen, right on time. Took one suitcase and no tools."],
 ];
 
 // ---------- Pets: what each dog says when you tap it ----------
@@ -168,4 +173,46 @@ const LUNCH_LINES = {
   tumbleDone: ["There you go, sweetie. Roll safe!", "All better. Now git!"],
   win:        "The whole town is fed! Now git, all of ya!",
   lose:       "My restaurant! ...Everybody GIT!",
+};
+
+// ---------- Fixer-Upper (the old homestead). Nothing here ever gets finished. ----------
+const FIX_LINES = {
+  menu: ['There is one job to do.', 'Build the fort.', 'Finish it, and you are done.'],
+  menuSub: 'how hard can it be?',
+  names: { fort: 'The Fort', stove: 'The Franklin Stove', pile: 'The Pile', stove2: 'The Other Franklin Stove' },
+  // how to play each job (shown at the bottom of the screen)
+  how: {
+    nail: 'Tap when the ring lands on the green circle!',
+    pipe: 'Tap to drop the pipe on the stove!',
+    climb: 'Climb! Tap the side that glows green.',
+    exit: "Tap to hop. Don't touch the projects!",
+  },
+  // what comes up right before each job is finished: [what happens, the next job]
+  steps: [
+    ['The fort needs one more board. But first... this place could really use a Franklin stove.', 'NEW PROJECT!'],
+    ['The stove needs one more pipe. But first... a whole wagonload of perfectly good stuff came home from work.', 'NEW PROJECT!'],
+    ["You reached the top! And look, a board. That's the last board the fort needs!", 'BACK TO THE FORT!'],
+    ['One nail to go. But first... what if there were TWO Franklin stoves?', 'NEW PROJECT!'],
+    ['This stove needs a part. The part is in the pile. Somewhere.', 'BACK TO THE PILE!'],
+    ['Wait, that part fits the FIRST stove!', ''],
+    ['Hold on. Was that the fort creaking?', ''],
+    ['Forget the fort! The other stove is smoking!', ''],
+    ["You're 18 now. There's a suitcase by the door.", ''],
+  ],
+  good: ['WHACK!', 'Nice!', 'Solid!', "That'll hold!"],
+  nailMiss: ['THUMB!', 'OW!', 'Bent it!'],
+  pipeMiss: ['CLANG!', 'CLATTER!'],
+  slide: ['Whoa!', 'Landslide!', 'That one was loose!'],
+  trip: ['Oof!', 'Who left that there?'],
+  leave: 'Move out!',
+  gate: 'WAY OUT',
+  tempt: { fort: 'Just one more nail...', stove: 'Just one more pipe...', pile: "Ooh, what's that?", stove2: "It's almost lit..." },
+  gaveIn: 'There goes another year!',
+  resisted: ['Keep walking!', "Don't look back!", 'Stay strong!'],
+  win: 'You moved out!',
+  score: ['Projects started: 4', 'Projects finished: 0'],
+  later: [
+    { who: '', text: 'Years later, you got a house of your own.' },
+    { who: 'The Mustache', text: 'It just needs a little work.' },
+  ],
 };
