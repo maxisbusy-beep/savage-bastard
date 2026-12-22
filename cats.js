@@ -7,11 +7,12 @@
 // =====================================================================
 
 // home, feet = spot in the Main Street painting; size = scale there; meow = voice pitch; run = speed in Happy Birds.
+// big = how many times the other cats' size in Happy Birds (the Maine Coon is twice as big; the hogs in its sheet are drawn smaller to match).
 // play = how the cat plays with the hog: [frame, seconds] (frames 6 to 17 of sheet 2).
 const CATS = [
   { key: 'W', name: 'the little white cat', home: 2175, feet: 905, roam: 55, size: 0.82, walk: 85, meow: 2.5, run: 620, hogDx: 93,
     play: [[6, .12], [7, .22], [8, .2], [9, .18], [10, .18], [11, .3], [12, .15], [13, .15], [14, .13], [15, .13], [12, .15], [13, .15], [14, .13], [15, .13], [12, .15], [13, .15], [16, .15], [17, .2]] },
-  { key: 'M', name: 'the Maine Coon', home: 1975, feet: 945, roam: 70, size: 1.0, walk: 60, meow: 1.5, run: 500, hogDx: 104,
+  { key: 'M', name: 'the Maine Coon', home: 1975, feet: 945, roam: 70, size: 1.75, big: 2, walk: 60, meow: 1.25, run: 560, hogDx: 82,
     play: [[6, .2], [7, .35], [8, .25], [9, .25], [10, .3], [11, .4], [12, .3], [13, .3], [12, .25], [14, .3], [15, .3], [16, .7], [15, .2], [17, .35]] },
   { key: 'G', name: 'the lazy gray cat', home: 2385, feet: 912, roam: 45, size: 0.92, walk: 40, meow: 1.8, run: 400, hogDx: 92,
     play: [[6, .2], [7, .3], [8, .25], [9, .3], [10, .25], [12, .22], [13, .22], [12, .22], [13, .22], [14, .6], [15, .7], [16, .45], [17, .3]] },
@@ -20,7 +21,7 @@ const CATS = [
 ];
 const CAT_CELL = { w: 324, h: 252, feet: 234 };
 const CAT_IMG = {};
-function catSheet(id) { let im = CAT_IMG[id]; if (!im) { im = CAT_IMG[id] = new Image(); im.src = `intro/cats/${id}.webp?v=1`; } return im; }
+function catSheet(id) { let im = CAT_IMG[id]; if (!im) { im = CAT_IMG[id] = new Image(); im.src = `intro/cats/${id}.webp?v=2`; } return im; }
 function catReady(id) { const im = catSheet(id); return im.complete && im.naturalWidth > 0; }
 for (const c of CATS) catSheet(c.key + '4');                      // Main Street comes up first; the rest load when needed
 for (const id of ['W3', 'G3', 'O3']) catSheet(id);
@@ -103,7 +104,7 @@ function TownCats() {
 const CAT_PORCH = [
   { sheet: 'W3', x: 0.405, y: 0.835, size: 0.62 },
   // Until the Maine Coon's own porch sheet (M3) arrives, it uses its Main Street poses here.
-  { sheet: 'M4', x: 0.745, y: 0.845, size: 0.8, flip: true, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 8, 9, 10, 11, 18, 19, 20, 21, 22, 23, 23, 23, 23, 23] },
+  { sheet: 'M4', x: 0.745, y: 0.865, size: 1.36, flip: true, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 8, 9, 10, 11, 18, 19, 20, 21, 22, 23, 23, 23, 23, 23] },
   { sheet: 'G3', x: 0.20, y: 0.855, size: 0.68 },
   { sheet: 'O3', x: 0.93, y: 0.90, size: 0.74, flip: true },
 ];
@@ -122,7 +123,7 @@ const CAT_TURNS = CATS.slice();   // whose turn it is; carries over from level t
 for (let i = CAT_TURNS.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [CAT_TURNS[i], CAT_TURNS[j]] = [CAT_TURNS[j], CAT_TURNS[i]]; }
 function GameCats(G, gx) {
   catsPreloadGame();
-  const K = CAT_GAME_K, FEET = G + 10, thieves = [], hearts = [];
+  const kOf = c => CAT_GAME_K * (c.big || 1), FEET = G + 10, thieves = [], hearts = [];
   let rub = null, nextRub = rand(5, 10), order = CAT_TURNS;
   const inUse = c => (rub && rub.c === c) || thieves.some(q => q.c === c);
   // take turns, so you get to see all four
@@ -132,15 +133,15 @@ function GameCats(G, gx) {
     steal(d) {
       if (d.x < 60 || d.x > W - 30) return;
       const c = nextCat('2'); if (!c) return;
-      const dir = d.x > W - 190 || Math.random() < 0.7 ? 1 : -1;   // usually from the left; never squeezed off the right edge
-      d.cat = true; thieves.push({ c, d, dir, x: dir > 0 ? -150 : W + 150, st: 'run', q: 0, i: 0 });
+      const dir = d.x > W - 190 * (c.big || 1) || Math.random() < 0.7 ? 1 : -1;   // usually from the left; never squeezed off the right edge
+      d.cat = true; thieves.push({ c, d, dir, x: dir > 0 ? -150 * (c.big || 1) : W + 150 * (c.big || 1), st: 'run', q: 0, i: 0 });
     },
     busy: () => thieves.some(q => q.st !== 'exit'),
     update(dt) {
       for (const q of thieves) {
         q.q += dt;
         if (q.st === 'run') {
-          const to = q.d.x - q.dir * q.c.hogDx * K, gap = (to - q.x) * q.dir;
+          const to = q.d.x - q.dir * q.c.hogDx * kOf(q.c), gap = (to - q.x) * q.dir;
           q.x += q.dir * Math.min(Math.max(gap, 0), q.c.run * dt);
           if (gap < 2 && q.d.landed) { q.x = to; q.st = 'play'; q.q = 0; q.i = 0; q.d.taken = true; catMeow(q.c, 0.3); }
         } else if (q.st === 'play') {
@@ -151,34 +152,34 @@ function GameCats(G, gx) {
           }
         } else q.x += q.dir * q.c.run * 0.8 * dt;
       }
-      for (let i = thieves.length - 1; i >= 0; i--) if (thieves[i].st === 'exit' && (thieves[i].x < -170 || thieves[i].x > W + 170)) thieves.splice(i, 1);
+      for (let i = thieves.length - 1; i >= 0; i--) if (thieves[i].st === 'exit' && (thieves[i].x < -170 * (thieves[i].c.big || 1) || thieves[i].x > W + 170 * (thieves[i].c.big || 1))) thieves.splice(i, 1);
       // now and then, one strolls in and rubs Germán's leg
-      if (!rub && (nextRub -= dt) <= 0) { const c = nextCat('1'); if (c) rub = { c, x: -130, st: 'in', q: 0 }; else nextRub = 2; }
+      if (!rub && (nextRub -= dt) <= 0) { const c = nextCat('1'); if (c) rub = { c, x: -130 * (c.big || 1), st: 'in', q: 0 }; else nextRub = 2; }
       if (rub) {
         rub.q += dt; const sp = rub.c.walk * 1.5 + 20;
-        if (rub.st === 'in') { rub.x += sp * dt; if (rub.x > gx - 45) { rub.st = 'rub'; rub.q = 0; } }
+        if (rub.st === 'in') { rub.x += sp * dt; if (rub.x > gx - 45 * (rub.c.big || 1)) { rub.st = 'rub'; rub.q = 0; } }
         else if (rub.st === 'rub') {
           if (rub.q < 2.4) rub.x += 30 * dt;
-          if (Math.random() < dt * 1.6 && rub.q < 3) hearts.push({ x: rub.x + 45, y: FEET - 105, t: 0 });
+          if (Math.random() < dt * 1.6 && rub.q < 3) hearts.push({ x: rub.x + 45 * (rub.c.big || 1), y: FEET - 105 * (rub.c.big || 1), t: 0 });
           if (rub.q > 4.2) { rub.st = 'out'; rub.q = 0; }
-        } else { rub.x -= sp * dt; if (rub.x < -140) { rub = null; nextRub = rand(16, 30); } }
+        } else { rub.x -= sp * dt; if (rub.x < -140 * (rub.c.big || 1)) { rub = null; nextRub = rand(16, 30); } }
       }
       for (const h of hearts) { h.t += dt; h.y -= 35 * dt; }
       while (hearts.length && hearts[0].t > 1.3) hearts.shift();
     },
     draw() {
       if (rub) {
-        const f = rub.st === 'rub' ? 6 + Math.min(17, Math.floor(rub.q * 5)) : Math.floor(rub.q * 9) % 6;
+        const K = kOf(rub.c), f = rub.st === 'rub' ? 6 + Math.min(17, Math.floor(rub.q * 5)) : Math.floor(rub.q * 9) % 6;
         catShadow(rub.x, FEET, K); catFrame(rub.c.key + '1', f, rub.x, FEET, K, rub.st === 'out');
       }
       for (const q of thieves) {
-        const f = q.st === 'run' ? Math.floor(q.q * 13) % 6 : q.st === 'play' ? q.c.play[q.i][0] : 18 + Math.floor(q.q * (q.c.key === 'G' ? 9 : 12)) % 6;
+        const K = kOf(q.c), f = q.st === 'run' ? Math.floor(q.q * 13) % 6 : q.st === 'play' ? q.c.play[q.i][0] : 18 + Math.floor(q.q * (q.c.key === 'G' ? 9 : 12)) % 6;
         catShadow(q.x, FEET, K); catFrame(q.c.key + '2', f, q.x, FEET, K, q.dir < 0);
       }
       for (const h of hearts) { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - h.t / 1.3); inText('♥', h.x + Math.sin(h.t * 6) * 8, h.y, 26, '#ff4d6d', 'Georgia, serif', 4); ctx.restore(); }
     },
     debug: () => ({ thieves: thieves.map(q => [q.c.key, q.st, Math.round(q.x), q.i]), rub: rub && [rub.c.key, rub.st, Math.round(rub.x)] }),
-    rubNow(key) { const c = CATS.find(c => c.key === key); rub = { c, x: -130, st: 'in', q: 0 }; },   // for testing
+    rubNow(key) { const c = CATS.find(c => c.key === key); rub = { c, x: -130 * (c.big || 1), st: 'in', q: 0 }; },   // for testing
     order(keys) { order = keys.split('').map(k => CATS.find(c => c.key === k)); },                      // for testing
   };
 }
