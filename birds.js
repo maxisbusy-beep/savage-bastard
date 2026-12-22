@@ -526,6 +526,7 @@ function HappyBirds(levelIdx) {
       bigText((endless ? 'Keep Slinging' : 'Level ' + (levelIdx + 1) + ': ' + lvl.name), 300, 40, 30);
       bigText('Score ' + score, 760, 40, 30);
       button(bRetry, '↺'); button(bMenu, '☰');
+      if (state === 'clearing' && clearT > 1.5 && cats.busy()) bigText('Tap to skip', W / 2, H - 30, 26);
       // the end
       endButtons = [];
       if (state === 'over' && endT > 0.6) {
