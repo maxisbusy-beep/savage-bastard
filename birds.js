@@ -287,6 +287,7 @@ function HappyBirds(levelIdx) {
   let state = 'play', stateT = 0, flightT = 0, still = 0, dashed = false, didDamage = false, hogSay = null, germanSay = null, endT = 0, won = false, waveT = -1, gAnim = 'load', gT = 0;
   const gSet = a => { if (gAnim !== a) { gAnim = a; gT = 0; } };
   const totalBirds = queue.length;
+  const cats = GameCats(G, GX); let clearT = 0, skipCats = false;   // Germán and Wes's cats (cats.js)
 
   // builder for the pieces
   const B = {
@@ -349,6 +350,7 @@ function HappyBirds(levelIdx) {
     if (b.hb.hog) {
       score += b.hb.boss ? 10000 : 5000; sfx('coin');
       dizzy.push({ x: b.position.x, y: b.position.y, vx: rand(-1.5, 1.5), vy: -7, r: b.hb.r, boss: b.hb.boss, t: 0, rot: 0 });
+      cats.steal(dizzy[dizzy.length - 1]);
       pops.push({ x: b.position.x, y: b.position.y - 60, txt: b.hb.boss ? '10000' : '5000', t: 1.2, s: 40 });
       for (let i = 0; i < 14; i++) fx.push({ x: b.position.x, y: b.position.y, vx: rand(-4, 4), vy: rand(-5, 1), r: rand(8, 18), t: 0, max: rand(0.5, 0.9), kind: 'dust' });
     } else {
@@ -452,15 +454,16 @@ function HappyBirds(levelIdx) {
       }
       if (state === 'reload' && stateT <= 0) { state = 'play'; if (!loaded) loadNext(); }
       if (state !== 'over') {
-        if (hogsLeft() === 0) { if (state !== 'clearing') { state = 'clearing'; stateT = 1.2; } else if (stateT <= 0) end(true); }
+        if (hogsLeft() === 0) { if (state !== 'clearing') { state = 'clearing'; stateT = 1.2; clearT = 0; } else { clearT += dt; if (stateT <= 0 && (skipCats || clearT > 9 || !cats.busy())) end(true); } }   // let the cat finish (tap to skip)
         else if (!bird && !loaded && queue.length === 0 && state === 'play') { state = 'last'; stateT = 2.5; }
         else if (state === 'last' && stateT <= 0) end(false);
       } else endT += dt;
       for (const q of fx) { q.t += dt; q.x += q.vx; q.y += q.vy; if (q.kind === 'chip') q.vy += 0.35; else { q.vx *= 0.9; q.vy *= 0.9; } }
       for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t > fx[i].max) fx.splice(i, 1);
       for (const q of pops) q.t -= dt; for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
-      for (const d of dizzy) { d.t += dt; if (d.y < G - d.r) { d.vy += 0.4; d.x += d.vx; d.y += d.vy; d.rot += d.vx * 0.05; if (d.y >= G - d.r) { d.y = G - d.r; d.vy = 0; d.vx = 0; } } }
-      for (let i = dizzy.length - 1; i >= 0; i--) if (dizzy[i].t > 2.6) dizzy.splice(i, 1);
+      for (const d of dizzy) { d.t += dt; if (d.y < G - d.r) { d.vy += 0.4; d.x += d.vx; d.y += d.vy; d.rot += d.vx * 0.05; if (d.y >= G - d.r) { d.y = G - d.r; d.vy = 0; d.vx = 0; } } else d.landed = true; }
+      cats.update(dt);
+      for (let i = dizzy.length - 1; i >= 0; i--) if (dizzy[i].taken || (dizzy[i].t > 2.6 && !dizzy[i].cat)) dizzy.splice(i, 1);
       if (hogSay) { hogSay.t -= dt; if (hogSay.t <= 0) hogSay = null; }
       if (germanSay) { germanSay.t -= dt; if (germanSay.t <= 0) germanSay = null; }
       if (waveT >= 0) waveT += dt;
@@ -485,12 +488,13 @@ function HappyBirds(levelIdx) {
       for (const b of blocks) if (!b.hb.dead) hbBlock(b);
       for (const h of hogs) if (!h.hb.dead) hbHog(h.position.x, h.position.y, h.hb.r, h.angle, { boss: h.hb.boss, hurt: h.hb.hp < h.hb.max * 0.6, talk: hogSay && hogSay.hog === h && Math.sin(t * 18) > 0 });
       for (const d of dizzy) {
-        ctx.save(); ctx.globalAlpha = Math.min(1, (2.6 - d.t) * 2);
+        ctx.save(); ctx.globalAlpha = d.cat ? 1 : Math.min(1, (2.6 - d.t) * 2);
         hbHog(d.x, d.y, d.r, Math.sin(d.t * 6) * 0.2 + d.rot, { boss: d.boss, dizzy: true, t: d.t });
         ctx.fillStyle = '#ffe14a'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
         for (let i = 0; i < 3; i++) { const a = d.t * 5 + i * 2.1; const sx = d.x + Math.cos(a) * d.r * 1.1, sy = d.y - d.r * 1.4 + Math.sin(a) * d.r * 0.3; ctx.beginPath(); for (let k = 0; k < 10; k++) { const aa = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 3 : 7; ctx.lineTo(sx + Math.cos(aa) * rr, sy + Math.sin(aa) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
         ctx.restore();
       }
+      cats.draw();
       // the bird in flight
       if (bird) hbBird(bird.hbBird, bird.position.x, bird.position.y, HB_BIRDS[bird.hbBird].r, bird.angle * 0.3 + Math.atan2(bird.velocity.y, Math.max(0.5, bird.velocity.x)) * 0.6);
       // the bird on the sling + front band
@@ -522,6 +526,7 @@ function HappyBirds(levelIdx) {
       bigText((endless ? 'Keep Slinging' : 'Level ' + (levelIdx + 1) + ': ' + lvl.name), 300, 40, 30);
       bigText('Score ' + score, 760, 40, 30);
       button(bRetry, '↺'); button(bMenu, '☰');
+      if (state === 'clearing' && clearT > 1.5 && cats.busy()) bigText('Tap to skip', W / 2, H - 30, 26);
       // the end
       endButtons = [];
       if (state === 'over' && endT > 0.6) {
@@ -549,6 +554,7 @@ function HappyBirds(levelIdx) {
         for (const e of endButtons) button(e.b, e.label, e.sub);
       }
     },
+    cats,
     debug: () => ({ state, anchor: ANCHOR, gAnim, hogs: hogsLeft(), startHogs, blocks: blocks.filter(b => !b.hb.dead).length, queue: queue.length, loaded, bird: !!bird, score, hogPos: hogs.filter(h => !h.hb.dead).map(h => [h.position.x, h.position.y]),
       moved: blocks.concat(hogs).filter(b => !b.hb.dead && b.hbStart && Math.hypot(b.position.x - b.hbStart.x, b.position.y - b.hbStart.y) > 6).length }),
     shoot(px, py) { if (!loaded || state !== 'play') return false; pull = { x: px, y: py }; launch(); return true; },   // for testing
@@ -572,6 +578,7 @@ function HappyBirds(levelIdx) {
       if (state === 'over') { if (endT > 0.9) for (const e of endButtons) if (inside(e.b, x, y)) { sfx('swish'); e.act(); return; } return; }
       if (inside(bRetry, x, y)) { go(HappyBirds(levelIdx)); return; }
       if (inside(bMenu, x, y)) { go(HappyBirdsMenu()); return; }
+      if (state === 'clearing') { skipCats = true; return; }
       for (const h of hogs) if (!h.hb.dead && Math.hypot(x - h.position.x, y - h.position.y) < h.hb.r + 22) {
         let line = hbPickLine('hog', HB_LINES.hogTap); if (hogSay && hogSay.txt === line) line = hbPickLine('hog', HB_LINES.hogTap);
         hogSay = { txt: line, t: 2.4, hog: h }; hbSpeak(h.hb.boss ? 'hogboss' : 'hog', line); return;
@@ -607,6 +614,7 @@ function hbRandomLevel() {
 // ---------- the start screen and level picker ----------
 function HappyBirdsMenu() {
   let t = 0; const sv = HappyBirdsSave(); const boxes = [];
+  catsPreloadGame();
   const bBack = { x: 24, y: 610, w: 260, h: 84 };
   return {
     update(dt) { t += dt; hbMusicStart(); },

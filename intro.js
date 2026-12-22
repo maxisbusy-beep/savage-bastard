@@ -89,7 +89,7 @@ for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
 }
 const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
-  { img: 'blacksmith', side: 1, hold: 5.0, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
+  { img: 'blacksmith', side: 1, hold: 5.0, cardsOut: 2.6, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
   { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, fore: [0.36, 0.742, 0.15, 0.1], cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.435, y: 0.81, h: 0.40 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
   { img: 'stef', side: 1, hold: 3.0, mirror: true, cards: ['stef'], people: [] },
@@ -750,6 +750,7 @@ function Intro(next, seek = 0) {
       ctx.drawImage(img, fx * iw, fy * ih, fw * iw, fh * ih, ox2 + fx * W * sc, oy + Math.sin(t * 0.9) * 3 + fy * H * sc, fw * W * sc, fh * H * sc);
     }
     if (L.flex && typeof fpPets === 'function') fpPets(lt, ox2, oy, sc);   // Dusty's and Angel's dogs (pets.js)
+    if (L.img === 'blacksmith' && typeof fpCats === 'function') fpCats(lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // the four cats on the porch (cats.js)
     if (typeof fpShopCrowd === 'function') fpShopCrowd(L.img, lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // hens and tumbleweeds (crowd.js)
     if (L.flex && pos.dusty && pos.angel) {   // the flex-off, timed to the 40-frame sheets
       if (lt > 2.3 && lt < 3.2) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 2.3) / 0.9);
@@ -813,7 +814,7 @@ function Intro(next, seek = 0) {
       const pos = fpShop(L, ox, lt);
       if (fade > 0 && swish > 0.05) for (const g of [-2, -1, 1, 2]) { ctx.globalAlpha = fade * 0.2 * swish; ctx.drawImage(FP_IMG[L.img], ox + g * sd * 16 * swish, 0, W, H); }
       ctx.restore();
-      if (t > L.tHold && t < L.tBack) fpCards(L.cards, Math.min(clamp((lt - 0.3) / 0.5, 0, 1), clamp((L.tBack - t) / 0.4, 0, 1)), pos);
+      if (t > L.tHold && t < L.tBack) fpCards(L.cards, Math.min(clamp((lt - 0.3) / 0.5, 0, 1), clamp(((L.cardsOut ? L.tHold + L.cardsOut : L.tBack) - t) / 0.4, 0, 1)), pos);   // cardsOut: the names leave early so you can see the cats
       return;
     }
     if (t < FP_END.tZoom) { fpStreet(0); }

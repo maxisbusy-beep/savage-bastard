@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v37 crowd in intro';
+const VERSION = 'v38 cats';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
