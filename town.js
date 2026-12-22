@@ -25,6 +25,7 @@ const TOWN_GAMES = {
   jerry: { name: 'Hey, Loser!', medal: 'jerry', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
   german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
   janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
+  house: { name: 'Fixer-Upper', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
 };
 
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
@@ -41,7 +42,8 @@ const TOWN_PEOPLE = [
   { key: 'wes',    name: 'Wes',            x: 2085, in: 70, b: [1950, 2190], plateX: 2010 },
   { key: 'german', name: 'Germán',         x: 2265, in: 68, b: [2190, 2400], plateX: 2290 },
   { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, in: 76, b: [2400, 2900] },
-  { key: 'savage', name: 'The Savage Bastard', x: 3260, in: 0, b: [2900, 3660] },
+  { key: 'house',  name: 'The Homestead',  x: 3035, in: 82, b: [2900, 3170], plateX: 3000 },
+  { key: 'savage', name: 'The Savage Bastard', x: 3300, in: 0, b: [3170, 3660], plateX: 3345 },
   { key: 'stache', name: 'The Mustache',   x: 3780, in: 60, b: [3660, 4032] },
 ];
 for (const p of TOWN_PEOPLE) p.h = p.in * TOWN_INCH;
@@ -246,6 +248,7 @@ function Town() {
           hits.push({ p, box: { x: f.x - 100, y: f.y - 370, w: 200, h: 340 } });
           continue;
         }
+        if (p.key === 'house') { fxHouse(f.x, f.y - 45 * z, t, 0.85 * z); hits.push({ p, box: { x: f.x - 130 * z, y: f.y - 320 * z, w: 260 * z, h: 290 * z } }); continue; }   // the homestead on the first lot (Fixer-Upper)
         const a = INTRO_ANIM[p.key], spec = a && (a.gag);
         const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
         ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();

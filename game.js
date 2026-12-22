@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v41 bigger houses';
+const VERSION = 'v42 fixer-upper';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -862,7 +862,7 @@ function SoapToss() {
 
 // ---------- main loop ----------
 const qs = new URLSearchParams(location.search);
-const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush }[qs.get('scene')];
+const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush, fixer: FixerMenu, fixerplay: () => FixerUpper(+(qs.get('step') || 0)), fixerlater: FixerLater }[qs.get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
