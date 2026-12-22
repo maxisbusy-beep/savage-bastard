@@ -487,7 +487,7 @@ function inTumble(fx, x, y, rot, size) {
 // =====================================================================
 //  THE OPENING SCENE
 // =====================================================================
-function Intro(next, seek = 0) {
+function Intro(next, seek = 0, opts = {}) {
   if (!IN_KEYS) IN_KEYS = introKeys();
   let t = seek, started = false, t0 = 0, audio = null, evI = 0, done = false, fade = 0, prevT = seek;
   let track = null, trackGain = null, waitTrack = 0;
@@ -905,7 +905,8 @@ function Intro(next, seek = 0) {
       // savage BANG flash
       if (false) { const k = (t - 38.4) / 0.9; ctx.fillStyle = `rgba(255,250,235,${0.85 * (1 - k)})`; ctx.fillRect(0, 0, W, H); inBurst(W * 0.72, 170, 'BANG!', k, '#ff6a3a'); }
       // fade in from black at the start, white flash into the finale
-      if (t < 1.2) { ctx.fillStyle = `rgba(18,10,4,${1 - t / 1.2})`; ctx.fillRect(0, 0, W, H); }
+      if (opts.brim) flyBrim(t);   // coming down from the fly-down: his hat brim lifts off your eyes
+      else if (t < 1.2) { ctx.fillStyle = `rgba(18,10,4,${1 - t / 1.2})`; ctx.fillRect(0, 0, W, H); }
       if (t > IN_FINALE && t < IN_FINALE + 0.6) { ctx.fillStyle = `rgba(255,245,225,${1 - (t - IN_FINALE) / 0.6})`; ctx.fillRect(0, 0, W, H); }
       const freeze = t > IN_FINALE + 14;
       filmLook(fx, freeze);
