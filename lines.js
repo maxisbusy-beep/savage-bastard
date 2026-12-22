@@ -175,7 +175,7 @@ const LUNCH_LINES = {
   lose:       "My restaurant! ...Everybody GIT!",
 };
 
-// ---------- Fixer-Upper (the old homestead). Nothing here ever gets finished. ----------
+// ---------- Carlsbad (the old homestead). Nothing here ever gets finished. ----------
 const FIX_LINES = {
   menu: ['There is one job to do.', 'Build the fort.', 'Finish it, and you are done.'],
   menuSub: 'how hard can it be?',

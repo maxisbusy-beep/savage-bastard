@@ -25,7 +25,7 @@ const TOWN_GAMES = {
   jerry: { name: 'Hey, Loser!', medal: 'jerry', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
   german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
   janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
-  house: { name: 'Fixer-Upper', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
+  house: { name: 'Carlsbad', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
 };
 
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
@@ -248,7 +248,7 @@ function Town() {
           hits.push({ p, box: { x: f.x - 100, y: f.y - 370, w: 200, h: 340 } });
           continue;
         }
-        if (p.key === 'house') { fxHouse(f.x, f.y - 45 * z, t, 0.85 * z); hits.push({ p, box: { x: f.x - 130 * z, y: f.y - 320 * z, w: 260 * z, h: 290 * z } }); continue; }   // the homestead on the first lot (Fixer-Upper)
+        if (p.key === 'house') { fxHouse(f.x, f.y - 45 * z, t, 0.85 * z); hits.push({ p, box: { x: f.x - 130 * z, y: f.y - 320 * z, w: 260 * z, h: 290 * z } }); continue; }   // the homestead on the first lot (Carlsbad)
         const a = INTRO_ANIM[p.key], spec = a && (a.gag);
         const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
         ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();

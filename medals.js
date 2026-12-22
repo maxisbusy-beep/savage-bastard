@@ -14,7 +14,7 @@ const MEDAL_GAMES = [
     goals: ['Beat all 5 levels', 'Earn 10 stars', 'Earn all 15 stars'] },
   { key: 'lunch', who: 'janet', title: 'Lunch Rush',
     goals: ['Feed the whole town', 'Feed the town with the Ruckus under half', 'Feed the town without anyone getting hangry'] },
-  { key: 'fixer', who: 'house', title: 'Fixer-Upper',
+  { key: 'fixer', who: 'house', title: 'Carlsbad',
     goals: ['Move out of the house', 'Move out by age 20', 'Move out at 18'] },
 ];
 const LAKE_TINS = 11;
@@ -251,7 +251,7 @@ function drawTownChanges(w2s, z, t, glow) {
     const hop = Math.sin(t * 0.9) > 0.8 ? Math.abs(Math.sin(t * 9)) * 16 : 0;
     if (typeof lrTumbleweed === 'function') lrTumbleweed(0, -hop, 44, Math.sin(t * 0.5) * 0.2, 0, true, t);
   });
-  // Fixer-Upper: unfinished things in the empty lots
+  // Carlsbad: unfinished things in the empty lots
   if (has('fixer2')) at(3500, 850, () => { ctx.scale(0.72, 0.72); fxFort(0, 0, 98, Math.sin(t * 1.3) * 0.3); });
   if (has('fixer3')) at(3625, 880, () => { ctx.scale(0.42, 0.42); fxPile(0, 0, 1); });
   if (has('fixer1')) at(3165, 895, () => { ctx.scale(0.6, 0.6); fxStove(0, 0, 92, [0, 9, -4], t, false); });
