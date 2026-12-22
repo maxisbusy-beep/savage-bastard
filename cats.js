@@ -24,7 +24,7 @@ const CAT_IMG = {};
 function catSheet(id) { let im = CAT_IMG[id]; if (!im) { im = CAT_IMG[id] = new Image(); im.src = `intro/cats/${id}.webp?v=2`; } return im; }
 function catReady(id) { const im = catSheet(id); return im.complete && im.naturalWidth > 0; }
 for (const c of CATS) catSheet(c.key + '4');                      // Main Street comes up first; the rest load when needed
-for (const id of ['W3', 'G3', 'O3']) catSheet(id);
+for (const id of ['W3', 'M3', 'G3', 'O3']) catSheet(id);
 function catsPreloadGame() { for (const c of CATS) { catSheet(c.key + '1'); catSheet(c.key + '2'); } }
 
 // Draw one frame (0 to 23), paws on (x, feetY). k = scale of the art; flip = face left.
@@ -100,11 +100,10 @@ function TownCats() {
 }
 
 // ---------- the opening: the porch of From the Dirt Blacksmith ----------
-// x, y = spot in the shop picture (fractions); size = scale of the art; seq = frames to play (default: the whole sheet)
+// x, y = spot in the shop picture (fractions); size = scale of the art
 const CAT_PORCH = [
   { sheet: 'W3', x: 0.405, y: 0.835, size: 0.62 },
-  // Until the Maine Coon's own porch sheet (M3) arrives, it uses its Main Street poses here.
-  { sheet: 'M4', x: 0.745, y: 0.865, size: 1.36, flip: true, seq: [0, 1, 2, 3, 4, 5, 6, 7, 8, 7, 8, 9, 10, 11, 18, 19, 20, 21, 22, 23, 23, 23, 23, 23] },
+  { sheet: 'M3', x: 0.745, y: 0.865, size: 1.17 },
   { sheet: 'G3', x: 0.20, y: 0.855, size: 0.68 },
   { sheet: 'O3', x: 0.93, y: 0.90, size: 0.74, flip: true },
 ];
@@ -112,7 +111,7 @@ function fpCats(lt, ox, oy, sc) {
   // the first row loops while the name cards are up, then each cat does its thing
   for (const c of CAT_PORCH) {
     const x = ox + c.x * W * sc, feet = oy + c.y * H * sc, k = c.size * sc * H / 720, i = lt < 2.4 ? Math.floor(Math.max(0, lt) * 4) % 6 : Math.min(23, 6 + Math.floor((lt - 2.4) * 6.5));
-    catShadow(x, feet, k); catFrame(c.sheet, c.seq ? c.seq[i] : i, x, feet, k, c.flip);
+    catShadow(x, feet, k); catFrame(c.sheet, i, x, feet, k, c.flip);
   }
 }
 
