@@ -104,6 +104,14 @@ const PET_BARKS = {
   bigdog: ['WOOF!', 'Woof.', 'BORF!'],
 };
 
+// What Wes and Germán's cats say: W = little white one, M = Maine Coon, G = lazy gray one, O = outside cat
+const CAT_MEOWS = {
+  W: ['Mew!', 'Mip!', 'Mrrp?'],
+  M: ['MROWR.', 'Hmph.', 'Meow, peasant.'],
+  G: ['...meh.', 'mrrf.', '*yawn*'],
+  O: ['HSSS!', 'Mrow.', 'Hsss... meow?'],
+};
+
 // ---------- Story scenes (tap-to-continue talk boxes). who = name shown ('' = narrator) ----------
 const STORY = {
   lakeIntro: [
