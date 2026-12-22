@@ -1,5 +1,5 @@
 // =====================================================================
-//  THE SAVAGE BASTARD  -  Fixer-Upper (the old homestead on Main Street)
+//  THE SAVAGE BASTARD  -  Carlsbad (the old homestead on Main Street)
 //  You start one job, and just before it's finished, another one starts.
 //  Nothing ever gets finished. You win by moving out of the house.
 //  (All the words are in lines.js, FIX_LINES. The art is a drawn stand-in for now.)
@@ -184,7 +184,7 @@ function FixerMenu() {
     update(dt) { t += dt; },
     draw() {
       fxYard(0, t); fxHouse(290, 610, t, 1.25); drawMustache(560, 640, 0.8, { t, fuzz: true });
-      bigText('FIXER-UPPER', W / 2 + 230, 110, 84, '#ffe14a');
+      bigText('CARLSBAD', W / 2 + 230, 110, 84, '#ffe14a');
       FIX_LINES.menu.forEach((l, i) => bigText(l, W / 2 + 230, 215 + i * 52 * Math.min(UI, 1.2), 34, '#fff3d0'));
       const m = medalOf('fixer');
       if (m) { for (let k = 1; k <= 3; k++) drawMedal(W / 2 + 160 + (k - 1) * 70, 420, 24, m >= k ? k : 0, t + k); bigText(bestText('fixer') + '  ·  ' + nextGoal('fixer'), W / 2 + 230, 468, 22, '#fff3d0'); }
