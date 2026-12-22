@@ -329,7 +329,7 @@ function Town() {
       if (inside(bTitle, x, y)) { townMusicStop(); sfx('swish'); go(Title()); return; }
       if (inside(bSettings, x, y)) { townMusicStop(); sfx('swish'); go(SettingsScene(() => go(Menu()))); return; }
       if (inside(bMedals, x, y)) { townMusicStop(); sfx('swish'); go(MedalBoard(() => go(Menu()))); return; }
-      if (inside(bOpening, x, y)) { townMusicStop(); go(Intro(() => go(Menu()))); return; }
+      if (inside(bOpening, x, y)) { townMusicStop(); go(openingScene()); return; }
       if (pets.tap(x, y) || cats.tap(x, y)) return;
       // name plates first, then people, then their buildings
       for (const h of (this.plates || [])) if (inside(h.box, x, y)) { TOWN_GAMES[h.p.key] ? enter(h.p) : say(h.p); return; }

@@ -1,0 +1,389 @@
+// ============================================================
+// THE FLY-DOWN: the cinematic opening before the first-person walk.
+// High over Allen Gulch, miles to the horizon, the camera slowly drops through the clouds,
+// over the rooftops, down to the street behind the Savage Bastard, pushes in on his hat,
+// and the brim lifts away into his own view (the walk in intro.js). No words on screen.
+// Art: intro/fly/ (sky, bird, roof = the three aerial paintings; country cut-outs).
+// ============================================================
+
+// Off on the live site until the real Savage Bastard art is in. Test with ?fly=1
+const FLY_ON = /[?&]fly=1/.test(location.search);
+const FLY_END = 16.6;            // seconds; then the brim lifts into the walk
+const FLY_IMG = {};
+for (const n of ['sky', 'bird', 'roof', 'casino', 'train', 'riders', 'cattle', 'cowboy', 'eagle']) {
+  const im = new Image(); im.src = 'intro/fly/' + n + '.webp?v=1'; FLY_IMG[n] = im;
+}
+const flyLoaded = () => Object.values(FLY_IMG).every(im => im.complete && im.naturalWidth > 0) && FP_IMG.street.complete && FP_IMG.street.naturalWidth > 0;
+const FLY_TRACK = { raw: null, buf: null, failed: false, decoding: false };
+fetch('intro/fly.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { FLY_TRACK.raw = b; }).catch(() => { FLY_TRACK.failed = true; });
+function flyTrackReady() {
+  if (FLY_TRACK.buf || FLY_TRACK.failed) return true;
+  if (ac && FLY_TRACK.raw && !FLY_TRACK.decoding) {
+    FLY_TRACK.decoding = true;
+    try { ac.decodeAudioData(FLY_TRACK.raw.slice(0), b => { FLY_TRACK.buf = b; }, () => { FLY_TRACK.failed = true; }); } catch (e) { FLY_TRACK.failed = true; }
+  }
+  return false;
+}
+
+// The three paintings are 1672 x 941. The jail + general store pair lines them up:
+// where it sits in each picture, and how much bigger it gets from one picture to the next.
+const FLY_IW = 1672, FLY_IH = 941;
+const FLY_VIEWS = {
+  sky: { anchor: [862, 420], scale: 1 },
+  bird: { anchor: [843, 330], scale: 1.96 },
+  roof: { anchor: [840, 432], scale: 1.96 * 1.46 },
+};
+// sky-view spots (in sky picture pixels)
+const FLY_SPOT = { ranch: [330, 372], casino: [1520, 548], trackFar: [960, 262], depot: [1196, 428] };
+// the camera: which picture, from/to centre and zoom (1 = whole picture), and how it speeds up
+const FLY_SHOTS = [
+  { view: 'sky', t0: 0, t1: 5.0, c0: [836, 470], c1: [858, 491], z0: 1, z1: 1.96, pow: 1.5 },
+  { view: 'bird', t0: 5.0, t1: 7.8, c0: [836, 470], c1: [840, 356], z0: 1, z1: 1.46, pow: 1 },
+  { view: 'roof', t0: 7.8, t1: 11.6, c0: [836, 470], c1: [812, 760], z0: 1, z1: 2.7, pow: 1.35 },
+];
+const FLY_CLOUDS = [5.0, 7.8];          // fly through a cloud at each change of picture
+const FLY_LAND = 11.0;                 // dust swirls and we drop to the street
+const FLY_PUSH = 15.0;                 // push in over his shoulder until the hat fills the screen
+
+// soft cloud puffs, drawn once
+let FLY_PUFFS = null;
+function flyPuffs() {
+  if (FLY_PUFFS) return FLY_PUFFS;
+  FLY_PUFFS = [];
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 4; k++) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 300; const g = c.getContext('2d');
+    for (let i = 0; i < 26; i++) {
+      const x = 90 + rnd() * 332, y = 120 + rnd() * 90 - (Math.abs(x - 256) < 120 ? rnd() * 50 : 0), r = 40 + rnd() * 60;
+      const gr = g.createRadialGradient(x, y - r * 0.2, 0, x, y, r);
+      gr.addColorStop(0, 'rgba(255,248,236,0.95)'); gr.addColorStop(0.55, 'rgba(250,236,214,0.7)'); gr.addColorStop(1, 'rgba(240,215,185,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+    }
+    // a warm shadow along the underside
+    g.globalCompositeOperation = 'source-atop';
+    const sh = g.createLinearGradient(0, 120, 0, 290); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(150,100,70,0.35)');
+    g.fillStyle = sh; g.fillRect(0, 0, 512, 300);
+    FLY_PUFFS.push(c);
+  }
+  return FLY_PUFFS;
+}
+
+function FlyDown(next, skip) {
+  let t = 0, started = false, t0 = 0, done = false, wait = 0, track = null, trackGain = null;
+  const skipB = { x: W - 196, y: 20, w: 176, h: 58 };
+  const ease = x => x * x * (3 - 2 * x);
+  const hash = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  function stopTrack() {
+    if (trackGain) { try { trackGain.gain.setTargetAtTime(0, ac.currentTime, 0.15); setTimeout(() => { try { track.stop(); trackGain.disconnect(); } catch (e) {} }, 900); } catch (e) {} }
+  }
+  function finish(skipped) {
+    if (done) return; done = true;
+    if (skipped) { stopTrack(); skip(); } else { setTimeout(stopTrack, 1500); next(); }   // the swell rings on into the theme
+  }
+
+  // ----- the camera -----
+  function shotAt(tt) {
+    let S = FLY_SHOTS[0];
+    for (const s of FLY_SHOTS) if (tt >= s.t0) S = s;
+    const p = Math.pow(clamp((tt - S.t0) / (S.t1 - S.t0), 0, 1), S.pow);
+    const z = S.z0 * Math.pow(S.z1 / S.z0, p);
+    let cx = S.c0[0] + (S.c1[0] - S.c0[0]) * p, cy = S.c0[1] + (S.c1[1] - S.c0[1]) * p;
+    cx = clamp(cx, FLY_IW / (2 * z), FLY_IW - FLY_IW / (2 * z)); cy = clamp(cy, FLY_IH / (2 * z), FLY_IH - FLY_IH / (2 * z));
+    const s = W / FLY_IW * z;
+    return { view: S.view, z, s, cx, cy, toScr: (x, y) => [(x - cx) * s + W / 2, (y - cy) * s + H / 2] };
+  }
+  // a point (and size) given in sky-picture pixels, moved into another picture
+  function fromSky(view, x, y) {
+    const a = FLY_VIEWS.sky.anchor, b = FLY_VIEWS[view].anchor, k = FLY_VIEWS[view].scale;
+    return [b[0] + (x - a[0]) * k, b[1] + (y - a[1]) * k, k];
+  }
+  function sheet(img, cols, rows, f, row, x, y, h, flip) {   // a frame, standing with its feet at x, y
+    const cw = img.naturalWidth / cols, ch = img.naturalHeight / rows, w = h * cw / ch;
+    ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, (f % cols) * cw, row * ch, cw, ch, -w / 2, -h, w, h); ctx.restore();
+  }
+
+  // ----- what lives in the country (all worked out from the clock, so any moment can be drawn) -----
+  function trainAt(tt) {
+    const u = 1 - Math.pow(1 - clamp(tt / 8.2, 0, 1), 1.7);       // rolls in and slows at the depot
+    const [ax, ay] = FLY_SPOT.trackFar, [bx, by] = FLY_SPOT.depot;
+    return { x: ax + (bx - ax) * u, y: ay + (by - ay) * u, w: 3 + 11 * u };
+  }
+  function drawCountry(cam) {
+    const v = cam.view, P = (x, y) => { const [vx, vy, k] = fromSky(v, x, y); const [sx, sy] = cam.toScr(vx, vy); return [sx, sy, k * cam.s]; };
+    // cattle grazing on the ranch, with the cowboy circling them
+    if (v !== 'roof') {
+      const [rx, ry] = FLY_SPOT.ranch;
+      for (let i = 0; i < 14; i++) {
+        const ox = (hash(i) - 0.5) * 130, oy = (hash(i + 40) - 0.5) * 46, ph = hash(i + 80) * 6;
+        const wob = Math.sin(t * 0.35 + ph) * 7, dir = Math.cos(t * 0.35 + ph) >= 0;
+        const [x, y, k] = P(rx + ox + wob, ry + oy);
+        if (x < -40 || x > W + 40 || y < -20 || y > H + 20) continue;
+        ctx.fillStyle = 'rgba(70,40,10,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, 5 * k, 1.5 * k, 0, 0, 7); ctx.fill();
+        sheet(FLY_IMG.cattle, 8, 2, Math.floor(t * 5 + i * 3), i % 2, x, y, 9 * k, !dir);
+      }
+      const a = t * 0.55, [x, y, k] = P(rx + Math.cos(a) * 82, ry + Math.sin(a) * 30 + 4);
+      if (x > -60 && x < W + 60) {
+        ctx.fillStyle = 'rgba(70,40,10,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, 6 * k, 1.8 * k, 0, 0, 7); ctx.fill();
+        sheet(FLY_IMG.cowboy, 8, 1, Math.floor(t * 9), 0, x, y, 17 * k, Math.sin(a) > 0);
+      }
+    }
+    // the giant teepee casino, its neon sign buzzing
+    {
+      const [x, y, k] = P(FLY_SPOT.casino[0], FLY_SPOT.casino[1]);
+      const img = FLY_IMG.casino, h = 66 * k, w = h * img.naturalWidth / img.naturalHeight;
+      if (x > -w && x < W + w) {
+        ctx.fillStyle = 'rgba(70,40,10,0.3)'; ctx.beginPath(); ctx.ellipse(x + w * 0.15, y, w * 0.55, h * 0.07, 0, 0, 7); ctx.fill();
+        ctx.drawImage(img, x - w / 2, y - h, w, h);
+        const fl = Math.sin(t * 31) + Math.sin(t * 17.3) + Math.sin(t * 7.1);
+        const on = fl > -1.6 ? 1 : 0.15, buzz = 0.75 + 0.25 * Math.sin(t * 60);
+        const sx = x - w / 2 + w * 0.14, sy = y - h + h * 0.255, sw = w * 0.56, shh = h * 0.09;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * on * buzz;
+        ctx.drawImage(img, img.naturalWidth * 0.14, img.naturalHeight * 0.255, img.naturalWidth * 0.56, img.naturalHeight * 0.09, sx, sy, sw, shh);
+        const g = ctx.createRadialGradient(sx + sw / 2, sy + shh / 2, 0, sx + sw / 2, sy + shh / 2, sw * 0.9);
+        g.addColorStop(0, 'rgba(255,90,140,0.5)'); g.addColorStop(1, 'rgba(255,90,140,0)');
+        ctx.fillStyle = g; ctx.fillRect(sx - sw, sy - sw, sw * 3, sw * 2 + shh); ctx.restore();
+      }
+    }
+    // the steam train coming down the line toward the depot, smoke trailing back
+    {
+      const tr = trainAt(t), img = FLY_IMG.train;
+      const [x, y, k] = P(tr.x, tr.y), w = tr.w * k, h = w * img.naturalHeight / img.naturalWidth;
+      const [fx, fy] = FLY_SPOT.trackFar, ang = Math.atan2(tr.x - fx, -(tr.y - fy)) * 0.62;
+      // smoke: a puff every 0.14 s from the stack, drifting back up the line and spreading
+      for (let i = Math.floor((t - 2.4) / 0.14); i <= Math.floor(t / 0.14); i++) {
+        const born = i * 0.14; if (born < 0) continue;
+        const age = t - born, b = trainAt(born);
+        const [px, py, pk] = P(b.x - age * 6 + Math.sin(i) * 2, b.y - b.w * 2.0 - age * 9);
+        const r = (b.w * 0.45 + age * 5) * pk;
+        ctx.fillStyle = `rgba(235,228,215,${0.5 * (1 - age / 2.4)})`; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+      }
+      if (x > -h && x < W + h) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+        ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
+      }
+    }
+  }
+  // smoke from the blacksmith's chimney (spots in the bird's-eye and rooftop pictures)
+  function chimney(cam) {
+    const spot = { bird: [1154, 470], roof: [1484, 500] }[cam.view]; if (!spot) return;
+    for (let i = Math.floor((t - 3) / 0.2); i <= Math.floor(t / 0.2); i++) {
+      const age = t - i * 0.2; if (age < 0) continue;
+      const [x, y] = cam.toScr(spot[0] + age * 10 + Math.sin(i * 1.7) * 3, spot[1] - age * 22);
+      ctx.fillStyle = `rgba(90,80,75,${0.32 * (1 - age / 3)})`; ctx.beginPath(); ctx.arc(x, y, (5 + age * 9) * cam.z * 0.8, 0, 7); ctx.fill();
+    }
+  }
+  // big cloud shadows sliding over the land
+  function cloudShadows(cam) {
+    ctx.save(); ctx.globalCompositeOperation = 'multiply';
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = cam.toScr(((300 + i * 620 + t * 14) % 1900) - 120, 380 + i * 170);
+      const r = 260 * cam.s * (1 + i * 0.2);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(170,140,120,0.45)'); g.addColorStop(1, 'rgba(170,140,120,0)');
+      ctx.fillStyle = g; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.45); ctx.translate(-x, -y);
+      ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore();
+    }
+    ctx.restore();
+  }
+  // a few clouds drifting between us and the ground
+  function driftClouds() {
+    const P = flyPuffs();
+    for (let i = 0; i < 5; i++) {
+      const life = 3.6, ph = (t + i * 1.3) / life, n = Math.floor(ph), u = ph - n, id = n * 5 + i;
+      if (t > FLY_LAND - 0.5 || n < 0) continue;
+      const side = hash(id) > 0.5 ? 1 : -1, sc = 0.6 + u * 2.4;
+      const x = W / 2 + side * (180 + hash(id + 9) * 300 + u * 700), y = H * (0.2 + hash(id + 3) * 0.5) + u * 220;
+      ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI);
+      const img = P[id % 4]; ctx.drawImage(img, x - 256 * sc, y - 150 * sc, 512 * sc, 300 * sc);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // flying through a cloud: puffs rush past from the middle, the screen goes milky white, the picture changes
+  function cloudWipe(tc) {
+    const d = 0.9; if (Math.abs(t - tc) > d) return;
+    const P = flyPuffs(), u = (t - (tc - d)) / (2 * d);
+    for (let i = 0; i < 16; i++) {
+      const a = hash(i + tc) * 6.283, start = hash(i + 50 + tc) * 0.5, q = clamp((u - start) / 0.55, 0, 1);
+      if (q <= 0 || q >= 1) continue;
+      const zz = 2.6 * (1 - q) + 0.12, sc = 1.1 / zz, r = 260 / zz;
+      const x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r * 0.6;
+      ctx.globalAlpha = Math.min(1, q * 4) * Math.min(1, (1 - q) * 3);
+      ctx.drawImage(P[i % 4], x - 256 * sc, y - 150 * sc, 512 * sc, 300 * sc);
+    }
+    const k = 1 - clamp(Math.abs(t - tc) / 0.42, 0, 1);
+    ctx.globalAlpha = ease(k); ctx.fillStyle = '#fbefe0'; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+  // the golden eagle that crosses close in front of us
+  function eagle(tA, tB, y0, h0, flip) {
+    if (t < tA || t > tB) return;
+    const u = (t - tA) / (tB - tA), img = FLY_IMG.eagle;
+    const x = flip ? W + 260 - u * (W + 520) : -260 + u * (W + 520), y = y0 + u * 120 + Math.sin(u * 5) * 18;
+    const cyc = (t - tA) % 1.6, f = cyc < 0.75 ? Math.floor(cyc / 0.125) % 6 : 6 + (cyc > 1.2 ? 1 : 0);
+    sheet(img, 8, 1, f, 0, x, y, h0 * (0.85 + u * 0.4), flip);
+  }
+  // the Navajo riders on the mesa rim, close below us at the start, slipping away as we fly out
+  function riders() {
+    if (t > 4.2) return;
+    const img = FLY_IMG.riders, u = ease(clamp(t / 4.2, 0, 1));
+    const w = W * (0.8 + u * 0.45), h = w * img.naturalHeight / img.naturalWidth;
+    const bottom = H + 110 + u * (h + 40);
+    ctx.drawImage(img, W / 2 - w / 2 + u * 40, bottom - h, w, h);
+  }
+
+  // ----- on the street: behind the Savage Bastard -----
+  function streetCam() {
+    // we land: the street starts tipped up (still looking down a bit), then levels out
+    const k = ease(clamp((t - FLY_LAND) / 1.6, 0, 1));
+    return { z: 1.35 - 0.35 * k, oy: -(1 - k) * 140, roll: (1 - k) * 0.03 };
+  }
+  function drawStreet(z, oy, roll) {
+    const img = FP_IMG.street, iw = img.naturalWidth, ih = img.naturalHeight;
+    const sw = iw / z, sh = ih / z, sx = FP_VP[0] * iw * (1 - 1 / z), sy = clamp(FP_VP[1] * ih * (1 - 1 / z), 0, ih - sh);
+    ctx.save(); ctx.translate(W / 2, H / 2 + oy); ctx.rotate(roll); ctx.scale(1.03, 1.03);
+    ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
+  }
+  // a stand-in figure until Max's painting of him arrives (intro/fly/bastard*.webp)
+  function drawBastard(x, y, s, gust) {
+    const wind = Math.sin(t * 2.1) * 0.5 + Math.sin(t * 3.7) * 0.3 + gust;
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    const dark = '#2b1d14', felt = '#3b2a1d', rim = 'rgba(255,214,150,0.55)';
+    // the long duster, the hem flapping in the wind
+    ctx.fillStyle = dark; ctx.beginPath();
+    ctx.moveTo(-70, -330); ctx.quadraticCurveTo(-96, -200, -118 - wind * 14, 10);
+    for (let i = 0; i <= 8; i++) { const xx = -118 + i * 30 + wind * (8 + i * 4), yy = 10 + Math.sin(t * 6 + i * 1.3) * (6 + gust * 10) + (i % 2) * 6; ctx.lineTo(xx, yy); }
+    ctx.quadraticCurveTo(100, -200, 70, -330); ctx.closePath(); ctx.fill();
+    // the split up the back of the coat
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -130); ctx.lineTo(wind * 10, 14); ctx.stroke();
+    // shoulders and arms
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -330, 84, 34, 0, 0, 7); ctx.fill();
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 86, -240, 22, 96, sd * 0.12, 0, 7); ctx.fill(); }
+    // the two rubber chickens hanging in the holsters
+    for (const sd of [-1, 1]) {
+      const hx = sd * 104, hy = -150, sway = Math.sin(t * 2.6 + sd) * 0.12 + wind * 0.05;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(sway);
+      ctx.fillStyle = '#5a3a20'; rrect(-14, -18, 28, 40, 6); ctx.fill();                 // holster
+      ctx.fillStyle = '#f2cf3a'; ctx.beginPath(); ctx.ellipse(0, 40, 13, 30, 0, 0, 7); ctx.fill();   // body
+      ctx.beginPath(); ctx.ellipse(0, 78, 6, 16, 0, 0, 7); ctx.fill();                      // limp neck
+      ctx.beginPath(); ctx.arc(0, 96, 10, 0, 7); ctx.fill();                                 // head, upside down
+      ctx.fillStyle = '#e0402c'; ctx.beginPath(); ctx.arc(-4, 106, 5, 0, 7); ctx.arc(4, 108, 5, 0, 7); ctx.fill();   // comb
+      ctx.fillStyle = '#f08a1e'; ctx.beginPath(); ctx.moveTo(sd * 6, 96); ctx.lineTo(sd * 16, 92); ctx.lineTo(sd * 6, 90); ctx.fill();   // beak
+      ctx.restore();
+    }
+    // head and the battered wide-brim hat
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -372, 30, 34, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = felt; ctx.beginPath(); ctx.ellipse(0 + wind * 2, -392, 128, 24, wind * 0.02, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-50, -394); ctx.quadraticCurveTo(-54, -452, -20, -458); ctx.quadraticCurveTo(0, -446, 20, -458); ctx.quadraticCurveTo(54, -452, 50, -394); ctx.fill();
+    ctx.fillStyle = '#1e140d'; ctx.fillRect(-50, -410, 100, 12);     // hat band
+    // the sun ahead catches his edges
+    ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0 + wind * 2, -392, 128, 24, wind * 0.02, Math.PI, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, -330, 84, 34, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+    ctx.restore();
+  }
+  function drawLanding() {
+    const c = streetCam();
+    const push = ease(clamp((t - FLY_PUSH) / (FLY_END - FLY_PUSH), 0, 1)), hp = Math.pow(push, 2.2);
+    // the hat sits here on screen; on the push-in everything swells toward it, him faster than the street
+    const BS = 1.1, BY = H + 30, hx = W / 2, hy = BY - 400 * BS, zs = 1 + hp * 0.6, zb = Math.exp(hp * Math.log(11));
+    ctx.save(); ctx.translate(hx, hy); ctx.scale(zs, zs); ctx.translate(-hx, -hy);
+    drawStreet(c.z, c.oy, c.roll);
+    ctx.restore();
+    // wind-blown dust along the street, a stronger gust halfway through
+    const gust = Math.max(0, Math.sin((t - 12.6) / 1.4 * Math.PI)) * (t > 12.6 && t < 14 ? 1 : 0);
+    for (let i = 0; i < 40; i++) {
+      const sp = 260 + hash(i) * 260, ph = (t * sp / W + hash(i + 7)) % 1.2;
+      const x = -60 + ph * W, y = H * (0.62 + hash(i + 3) * 0.36) - Math.sin(ph * 5 + i) * 10;
+      ctx.fillStyle = `rgba(230,195,140,${0.18 + gust * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 2 + hash(i + 5) * 4 + gust * 3, 0, 7); ctx.fill();
+    }
+    // the Savage Bastard, his back to us, looking up Main Street (he walks into the shot as we land)
+    const inK = ease(clamp((t - FLY_LAND - 0.3) / 1.4, 0, 1));
+    ctx.save(); ctx.translate(hx, hy); ctx.scale(zb, zb); ctx.translate(-hx, -hy);
+    ctx.globalAlpha = inK;
+    drawBastard(W / 2, BY + (1 - inK) * 140, BS, gust);
+    ctx.restore(); ctx.globalAlpha = 1;
+    // the last moment: nothing but hat felt
+    if (push > 0.75) { ctx.fillStyle = `rgba(59,42,29,${clamp((push - 0.75) / 0.22, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+  }
+
+  return {
+    enter() {},
+    update(dt) {
+      if (done) return;
+      if (!flyLoaded()) return;
+      if (typeof introTrackReady === 'function') introTrackReady();   // get the theme ready to follow straight on
+      if (!started && ac && !flyTrackReady() && (wait += dt) < 2.5) return;
+      if (!started) { started = true; if (ac) t0 = ac.currentTime - t + 0.05; }
+      if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+      if (ac && ac.state === 'running') t = ac.currentTime - t0; else { t += dt; if (ac) t0 = ac.currentTime - t; }
+      flyTrackReady();
+      if (ac && ac.state === 'running' && FLY_TRACK.buf && !track && t < FLY_END - 1) {
+        try {
+          track = ac.createBufferSource(); trackGain = ac.createGain(); track.buffer = FLY_TRACK.buf; trackGain.gain.value = 0.9;
+          track.connect(trackGain); trackGain.connect(bus('music'));
+          const now = ac.currentTime + 0.02; track.start(now, Math.max(0, now - t0));
+        } catch (e) { track = null; }
+      }
+      if (t >= FLY_END) finish(false);
+    },
+    draw() {
+      ctx.fillStyle = '#120a04'; ctx.fillRect(0, 0, W, H);
+      if (!flyLoaded() || !started) {
+        // just the dark and a faint wind until everything is ready (no words: it's a mystery)
+        return;
+      }
+      if (t < FLY_LAND + 1.2) {
+        const cam = shotAt(t), img = FLY_IMG[cam.view];
+        const sw = W / cam.s, sh = H / cam.s;
+        ctx.drawImage(img, cam.cx - sw / 2, cam.cy - sh / 2, sw, sh, 0, 0, W, H);
+        cloudShadows(cam);
+        drawCountry(cam);
+        chimney(cam);
+        driftClouds();
+        eagle(1.4, 5.6, 150, 200, false);
+        eagle(5.4, 8.6, 260, 120, true);
+        riders();
+        for (const tc of FLY_CLOUDS) cloudWipe(tc);
+      }
+      // dropping to the street: a swirl of warm dust hides the change
+      if (t > FLY_LAND - 0.2) {
+        const k = clamp((t - FLY_LAND) / 0.9, 0, 1);
+        ctx.save(); ctx.globalAlpha = ease(k); drawLanding(); ctx.restore();
+        const dk = 1 - Math.abs(t - FLY_LAND - 0.25) / 0.6;
+        if (dk > 0) { ctx.fillStyle = `rgba(228,196,150,${ease(clamp(dk, 0, 1)) * 0.92})`; ctx.fillRect(0, 0, W, H); }
+      }
+      // warm afternoon glow and a soft vignette
+      const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H / 2, W * 0.75);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,18,0,0.38)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      // fade up from black
+      if (t < 1.6) { ctx.fillStyle = `rgba(18,10,4,${1 - ease(t / 1.6)})`; ctx.fillRect(0, 0, W, H); }
+      // skip button
+      if (t < FLY_PUSH) {
+        ctx.globalAlpha = 0.6; ctx.fillStyle = 'rgba(26,15,8,0.7)'; rrect(skipB.x, skipB.y, skipB.w, skipB.h, 14); ctx.fill();
+        ctx.strokeStyle = '#f5d27a'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#f5d27a'; ctx.font = 'bold 28px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Skip ▶▶', skipB.x + skipB.w / 2, skipB.y + skipB.h / 2 + 1);
+        ctx.globalAlpha = 1;
+      }
+    },
+    tap(x, y) {
+      if (inside({ x: skipB.x - 20, y: 0, w: skipB.w + 40, h: skipB.h + 40 }, x, y)) finish(true);
+    },
+    seek(tt) { t = tt; started = true; },    // test hook
+  };
+}
+
+// The hat brim lifting off your eyes at the start of the walk (drawn by intro.js)
+function flyBrim(k) {
+  if (k >= 1) return;
+  const e = k * k * (3 - 2 * k), edge = H * 1.15 * (1 - e) - 60;
+  ctx.save();
+  ctx.fillStyle = '#3b2a1d'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(W, -10); ctx.lineTo(W, edge - 40);
+  ctx.quadraticCurveTo(W / 2, edge + 70, 0, edge - 40); ctx.closePath(); ctx.fill();
+  // the worn edge catching the light, and its shadow on the street
+  ctx.strokeStyle = 'rgba(255,214,150,0.35)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(W, edge - 40); ctx.quadraticCurveTo(W / 2, edge + 70, 0, edge - 40); ctx.stroke();
+  const g = ctx.createLinearGradient(0, edge, 0, edge + 160); g.addColorStop(0, `rgba(30,15,5,${0.45 * (1 - e)})`); g.addColorStop(1, 'rgba(30,15,5,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, edge, W, 160);
+  ctx.restore();
+}

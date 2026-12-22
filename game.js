@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v44 RB menu';
+const VERSION = 'v45 fly-down (off)';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -336,6 +336,11 @@ cv.addEventListener('pointerup', e => {
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 function go(s) { scene = s; s.enter && s.enter(); }
+// the opening: the fly-down (when it's switched on) straight into the first-person walk
+function openingScene() {
+  if (typeof FLY_ON !== 'undefined' && FLY_ON) return FlyDown(() => go(Intro(() => go(Menu()), 0, { brim: true })), () => go(Menu()));
+  return Intro(() => go(Menu()));
+}
 
 // ---------- dialogue scene ----------
 // lines: [{who:'Jerry Mark', text:'...'}]; bg: function(t) draws background + characters
@@ -375,7 +380,7 @@ function Title() {
       ctx.font = '16px Georgia'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.textAlign = 'right'; ctx.fillText(VERSION, W - 10, H - 10);
     },
     tap() {
-      go(Intro(() => go(Menu())));
+      go(openingScene());
     },
   };
 }
@@ -862,7 +867,7 @@ function SoapToss() {
 
 // ---------- main loop ----------
 const qs = new URLSearchParams(location.search);
-const jump = { intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush, fixer: FixerMenu, fixerplay: () => FixerUpper(+(qs.get('step') || 0)), fixerlater: FixerLater }[qs.get('scene')];
+const jump = { fly: () => { const s = openingScene(); if (s.seek && qs.get('at')) s.seek(+qs.get('at')); return s; }, intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush, fixer: FixerMenu, fixerplay: () => FixerUpper(+(qs.get('step') || 0)), fixerlater: FixerLater }[qs.get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
