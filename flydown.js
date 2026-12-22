@@ -8,14 +8,24 @@
 
 // On. ?fly=0 skips it (straight to the walk), for testing
 const FLY_ON = !/[?&]fly=0/.test(location.search);
-const FLY_END = 16.6;            // seconds; then the brim lifts into the walk
+// His movement after we land (Max's 96 frames, two sheets of 8 x 6): calm, a gust, the chickens pop up startled,
+// he settles, grabs one, squeezes it (a puff from the beak and a squeak), lets go, the left one flops back.
+// Times per frame in ms; the settle (frames 40-47) runs at double speed to keep it moving.
+const FLY_MOVE = { cols: 8, rows: 6, per: 48, cell: [388, 610], cx: 0.4214, top: 0.0074, boots: 0.9971,
+  ms: [167,167,167,167,167,167,167,167,167,83,83,42,42,42,42,42,42,42,42,42,42,42,42,42,42,83,83,83,83,83,83,83,83,83,83,83,83,83,83,167,167,208,208,167,125,167,167,83,42,42,42,42,42,42,42,42,42,42,42,42,42,83,83,83,83,83,83,83,83,125,125,167,167,167,125,83,83,83,83,83,125,125,42,42,42,42,42,42,125,125,125,125,167,125,83,125] };
+FLY_MOVE.ms = FLY_MOVE.ms.map((v, i) => i >= 40 && i < 48 ? v / 2 : v);
+FLY_MOVE.at = []; { let c = 0; for (const v of FLY_MOVE.ms) { FLY_MOVE.at.push(c / 1000); c += v; } FLY_MOVE.len = c / 1000; }
+const FLY_MOVE_T0 = 11.3;                                   // he starts moving as the dust clears
+const FLY_GUST = FLY_MOVE_T0 + FLY_MOVE.at[9], FLY_PUFF = FLY_MOVE_T0 + FLY_MOVE.at[65];
+const FLY_PUSH = FLY_MOVE_T0 + FLY_MOVE.len + 0.3;          // push in over his shoulder until the hat fills the screen
+const FLY_END = FLY_PUSH + 1.6;                            // seconds; then the brim lifts into the walk
 const FLY_IMG = {};
 for (const n of ['sky', 'bird', 'roof', 'casino', 'train', 'riders', 'cattle', 'cowboy', 'eagle', 'bastard', 'bastard_close', 'brim']) {
   const im = new Image(); im.src = 'intro/fly/' + n + '.webp?v=2'; FLY_IMG[n] = im;
 }
 const flyLoaded = () => Object.values(FLY_IMG).every(im => im.complete && im.naturalWidth > 0) && FP_IMG.street.complete && FP_IMG.street.naturalWidth > 0;
 const FLY_TRACK = { raw: null, buf: null, failed: false, decoding: false };
-fetch('intro/fly.mp3?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { FLY_TRACK.raw = b; }).catch(() => { FLY_TRACK.failed = true; });
+fetch('intro/fly.mp3?v=2').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { FLY_TRACK.raw = b; }).catch(() => { FLY_TRACK.failed = true; });
 function flyTrackReady() {
   if (FLY_TRACK.buf || FLY_TRACK.failed) return true;
   if (ac && FLY_TRACK.raw && !FLY_TRACK.decoding) {
@@ -43,7 +53,6 @@ const FLY_SHOTS = [
 ];
 const FLY_CLOUDS = [5.0, 7.8];          // fly through a cloud at each change of picture
 const FLY_LAND = 11.0;                 // dust swirls and we drop to the street
-const FLY_PUSH = 15.0;                 // push in over his shoulder until the hat fills the screen
 
 // soft cloud puffs, drawn once
 let FLY_PUFFS = null;
@@ -69,6 +78,9 @@ function flyPuffs() {
 }
 
 function FlyDown(next, skip) {
+  // the two movement sheets are big (about 90 MB once decoded), so they load for this opening only
+  const move = [1, 2].map(k => { const im = new Image(); im.src = 'intro/fly/move' + k + '.webp?v=1'; return im; });
+  const moveReady = () => move.every(im => im.complete && im.naturalWidth > 0);
   let t = 0, started = false, t0 = 0, done = false, wait = 0, track = null, trackGain = null;
   const skipB = { x: W - 196, y: 20, w: 176, h: 58 };
   const ease = x => x * x * (3 - 2 * x);
@@ -79,6 +91,7 @@ function FlyDown(next, skip) {
   }
   function finish(skipped) {
     if (done) return; done = true;
+    for (const im of move) im.src = '';
     if (skipped) { stopTrack(); skip(); } else { setTimeout(stopTrack, 1500); next(); }   // the swell rings on into the theme
   }
 
@@ -248,11 +261,22 @@ function FlyDown(next, skip) {
   // Max's painting of him from behind (intro/fly/bastard.webp); his movement sheets come later
   function drawBastard(alpha) {
     const img = FLY_IMG.bastard, h = 560, w = h * img.naturalWidth / img.naturalHeight;
-    const sway = Math.sin(t * 1.3) * 0.004, breathe = 1 + Math.sin(t * 2.2) * 0.005;
     ctx.save(); ctx.globalAlpha *= alpha;
     ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(W / 2, 703, w * 0.42, 14, 0, 0, 7); ctx.fill();
-    ctx.translate(W / 2, 705); ctx.rotate(sway); ctx.scale(1, breathe);
-    ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
+    // which frame of his movement (the painting itself before and after it)
+    const lt = t - FLY_MOVE_T0, M = FLY_MOVE;
+    let still = 1;
+    if (moveReady() && lt >= 0) {
+      let f = 0; while (f < M.ms.length - 1 && lt >= M.at[f + 1]) f++;
+      still = clamp((lt - M.len) / 0.3, 0, 1);           // the last frame melts into the painting before the push-in
+      if (still < 1) {
+        const im = move[f < M.per ? 0 : 1], k = f % M.per, cw = M.cell[0], ch = M.cell[1];
+        const fh = h / (M.boots - M.top), fw = fh * cw / ch;   // same height as the painting, boots on the same spot
+        ctx.drawImage(im, (k % M.cols) * cw, Math.floor(k / M.cols) * ch, cw, ch, W / 2 - M.cx * fw, 705 - M.boots * fh, fw, fh);
+      }
+    }
+    if (still > 0) { ctx.globalAlpha *= still; ctx.drawImage(img, W / 2 - w / 2, 705 - h, w, h); }
+    ctx.restore();
   }
   // where his hat brim is on the full-body painting and on the close-up (fractions of each picture)
   const STILL_BRIM = [0.4676, 0.0705, 0.4393], CLOSE_BRIM = [0.4958, 0.3088, 0.7804];
@@ -268,7 +292,7 @@ function FlyDown(next, skip) {
     drawStreet(c.z, c.oy, c.roll);
     ctx.restore();
     // wind-blown dust along the street, a stronger gust halfway through
-    const gust = Math.max(0, Math.sin((t - 12.6) / 1.4 * Math.PI)) * (t > 12.6 && t < 14 ? 1 : 0);
+    const gust = t > FLY_GUST - 0.2 && t < FLY_GUST + 1.2 ? Math.sin((t - FLY_GUST + 0.2) / 1.4 * Math.PI) : 0;
     for (let i = 0; i < 40; i++) {
       const sp = 260 + hash(i) * 260, ph = (t * sp / W + hash(i + 7)) % 1.2;
       const x = -60 + ph * W, y = H * (0.62 + hash(i + 3) * 0.36) - Math.sin(ph * 5 + i) * 10;
@@ -353,7 +377,8 @@ function FlyDown(next, skip) {
     tap(x, y) {
       if (inside({ x: skipB.x - 20, y: 0, w: skipB.w + 40, h: skipB.h + 40 }, x, y)) finish(true);
     },
-    seek(tt) { t = tt; started = true; },    // test hook
+    seek(tt) { t = tt; started = true; },    // test hooks
+    moveReady,
   };
 }
 
