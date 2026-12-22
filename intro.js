@@ -905,7 +905,7 @@ function Intro(next, seek = 0, opts = {}) {
       // savage BANG flash
       if (false) { const k = (t - 38.4) / 0.9; ctx.fillStyle = `rgba(255,250,235,${0.85 * (1 - k)})`; ctx.fillRect(0, 0, W, H); inBurst(W * 0.72, 170, 'BANG!', k, '#ff6a3a'); }
       // fade in from black at the start, white flash into the finale
-      if (opts.brim) flyBrim(clamp(t / 0.9, 0, 1));   // coming down from the fly-down: his hat brim lifts off your eyes
+      if (opts.brim) flyBrim(t);   // coming down from the fly-down: his hat brim lifts off your eyes
       else if (t < 1.2) { ctx.fillStyle = `rgba(18,10,4,${1 - t / 1.2})`; ctx.fillRect(0, 0, W, H); }
       if (t > IN_FINALE && t < IN_FINALE + 0.6) { ctx.fillStyle = `rgba(255,245,225,${1 - (t - IN_FINALE) / 0.6})`; ctx.fillRect(0, 0, W, H); }
       const freeze = t > IN_FINALE + 14;

@@ -6,12 +6,12 @@
 // Art: intro/fly/ (sky, bird, roof = the three aerial paintings; country cut-outs).
 // ============================================================
 
-// Off on the live site until the real Savage Bastard art is in. Test with ?fly=1
-const FLY_ON = /[?&]fly=1/.test(location.search);
+// On. ?fly=0 skips it (straight to the walk), for testing
+const FLY_ON = !/[?&]fly=0/.test(location.search);
 const FLY_END = 16.6;            // seconds; then the brim lifts into the walk
 const FLY_IMG = {};
-for (const n of ['sky', 'bird', 'roof', 'casino', 'train', 'riders', 'cattle', 'cowboy', 'eagle']) {
-  const im = new Image(); im.src = 'intro/fly/' + n + '.webp?v=1'; FLY_IMG[n] = im;
+for (const n of ['sky', 'bird', 'roof', 'casino', 'train', 'riders', 'cattle', 'cowboy', 'eagle', 'bastard', 'bastard_close', 'brim']) {
+  const im = new Image(); im.src = 'intro/fly/' + n + '.webp?v=2'; FLY_IMG[n] = im;
 }
 const flyLoaded = () => Object.values(FLY_IMG).every(im => im.complete && im.naturalWidth > 0) && FP_IMG.street.complete && FP_IMG.street.naturalWidth > 0;
 const FLY_TRACK = { raw: null, buf: null, failed: false, decoding: false };
@@ -245,49 +245,26 @@ function FlyDown(next, skip) {
     ctx.save(); ctx.translate(W / 2, H / 2 + oy); ctx.rotate(roll); ctx.scale(1.03, 1.03);
     ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
   }
-  // a stand-in figure until Max's painting of him arrives (intro/fly/bastard*.webp)
-  function drawBastard(x, y, s, gust) {
-    const wind = Math.sin(t * 2.1) * 0.5 + Math.sin(t * 3.7) * 0.3 + gust;
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    const dark = '#2b1d14', felt = '#3b2a1d', rim = 'rgba(255,214,150,0.55)';
-    // the long duster, the hem flapping in the wind
-    ctx.fillStyle = dark; ctx.beginPath();
-    ctx.moveTo(-70, -330); ctx.quadraticCurveTo(-96, -200, -118 - wind * 14, 10);
-    for (let i = 0; i <= 8; i++) { const xx = -118 + i * 30 + wind * (8 + i * 4), yy = 10 + Math.sin(t * 6 + i * 1.3) * (6 + gust * 10) + (i % 2) * 6; ctx.lineTo(xx, yy); }
-    ctx.quadraticCurveTo(100, -200, 70, -330); ctx.closePath(); ctx.fill();
-    // the split up the back of the coat
-    ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -130); ctx.lineTo(wind * 10, 14); ctx.stroke();
-    // shoulders and arms
-    ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -330, 84, 34, 0, 0, 7); ctx.fill();
-    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 86, -240, 22, 96, sd * 0.12, 0, 7); ctx.fill(); }
-    // the two rubber chickens hanging in the holsters
-    for (const sd of [-1, 1]) {
-      const hx = sd * 104, hy = -150, sway = Math.sin(t * 2.6 + sd) * 0.12 + wind * 0.05;
-      ctx.save(); ctx.translate(hx, hy); ctx.rotate(sway);
-      ctx.fillStyle = '#5a3a20'; rrect(-14, -18, 28, 40, 6); ctx.fill();                 // holster
-      ctx.fillStyle = '#f2cf3a'; ctx.beginPath(); ctx.ellipse(0, 40, 13, 30, 0, 0, 7); ctx.fill();   // body
-      ctx.beginPath(); ctx.ellipse(0, 78, 6, 16, 0, 0, 7); ctx.fill();                      // limp neck
-      ctx.beginPath(); ctx.arc(0, 96, 10, 0, 7); ctx.fill();                                 // head, upside down
-      ctx.fillStyle = '#e0402c'; ctx.beginPath(); ctx.arc(-4, 106, 5, 0, 7); ctx.arc(4, 108, 5, 0, 7); ctx.fill();   // comb
-      ctx.fillStyle = '#f08a1e'; ctx.beginPath(); ctx.moveTo(sd * 6, 96); ctx.lineTo(sd * 16, 92); ctx.lineTo(sd * 6, 90); ctx.fill();   // beak
-      ctx.restore();
-    }
-    // head and the battered wide-brim hat
-    ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(0, -372, 30, 34, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = felt; ctx.beginPath(); ctx.ellipse(0 + wind * 2, -392, 128, 24, wind * 0.02, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(-50, -394); ctx.quadraticCurveTo(-54, -452, -20, -458); ctx.quadraticCurveTo(0, -446, 20, -458); ctx.quadraticCurveTo(54, -452, 50, -394); ctx.fill();
-    ctx.fillStyle = '#1e140d'; ctx.fillRect(-50, -410, 100, 12);     // hat band
-    // the sun ahead catches his edges
-    ctx.strokeStyle = rim; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0 + wind * 2, -392, 128, 24, wind * 0.02, Math.PI, 2 * Math.PI); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(0, -330, 84, 34, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-    ctx.restore();
+  // Max's painting of him from behind (intro/fly/bastard.webp); his movement sheets come later
+  function drawBastard(alpha) {
+    const img = FLY_IMG.bastard, h = 560, w = h * img.naturalWidth / img.naturalHeight;
+    const sway = Math.sin(t * 1.3) * 0.004, breathe = 1 + Math.sin(t * 2.2) * 0.005;
+    ctx.save(); ctx.globalAlpha *= alpha;
+    ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(W / 2, 703, w * 0.42, 14, 0, 0, 7); ctx.fill();
+    ctx.translate(W / 2, 705); ctx.rotate(sway); ctx.scale(1, breathe);
+    ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
   }
+  // where his hat brim is on the full-body painting and on the close-up (fractions of each picture)
+  const STILL_BRIM = [0.4676, 0.0705, 0.4393], CLOSE_BRIM = [0.4958, 0.3088, 0.7804];
   function drawLanding() {
     const c = streetCam();
-    const push = ease(clamp((t - FLY_PUSH) / (FLY_END - FLY_PUSH), 0, 1)), hp = Math.pow(push, 2.2);
-    // the hat sits here on screen; on the push-in everything swells toward it, him faster than the street
-    const BS = 1.1, BY = H + 30, hx = W / 2, hy = BY - 400 * BS, zs = 1 + hp * 0.6, zb = Math.exp(hp * Math.log(11));
-    ctx.save(); ctx.translate(hx, hy); ctx.scale(zs, zs); ctx.translate(-hx, -hy);
+    const push = clamp((t - FLY_PUSH) / (FLY_END - FLY_PUSH), 0, 1), hp = Math.pow(push, 2.0);
+    const still = FLY_IMG.bastard, sh0 = 560, sw0 = sh0 * still.naturalWidth / still.naturalHeight;
+    // his brim on screen before the push: we zoom toward it while it drifts down toward the middle
+    const bx0 = W / 2 - sw0 / 2 + STILL_BRIM[0] * sw0, by0 = 705 - sh0 + STILL_BRIM[1] * sh0;
+    const zb = Math.exp(hp * Math.log(16)), zs = 1 + hp * 0.8, e = ease(clamp(push * 1.4, 0, 1));
+    const px = bx0 + (W / 2 - bx0) * e, py = by0 + (H * 0.42 - by0) * e;
+    ctx.save(); ctx.translate(px, py); ctx.scale(zs, zs); ctx.translate(-bx0, -by0);
     drawStreet(c.z, c.oy, c.roll);
     ctx.restore();
     // wind-blown dust along the street, a stronger gust halfway through
@@ -297,14 +274,20 @@ function FlyDown(next, skip) {
       const x = -60 + ph * W, y = H * (0.62 + hash(i + 3) * 0.36) - Math.sin(ph * 5 + i) * 10;
       ctx.fillStyle = `rgba(230,195,140,${0.18 + gust * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 2 + hash(i + 5) * 4 + gust * 3, 0, 7); ctx.fill();
     }
-    // the Savage Bastard, his back to us, looking up Main Street (he walks into the shot as we land)
-    const inK = ease(clamp((t - FLY_LAND - 0.3) / 1.4, 0, 1));
-    ctx.save(); ctx.translate(hx, hy); ctx.scale(zb, zb); ctx.translate(-hx, -hy);
-    ctx.globalAlpha = inK;
-    drawBastard(W / 2, BY + (1 - inK) * 140, BS, gust);
-    ctx.restore(); ctx.globalAlpha = 1;
+    // the Savage Bastard, his back to us, looking up Main Street; he's there as the dust clears
+    const inK = ease(clamp((t - FLY_LAND) / 0.5, 0, 1));
+    const cross = clamp((zb - 4.8) / 1.0, 0, 1);       // the full body melts into the close-up of his hat and shoulders
+    if (cross < 1) {
+      ctx.save(); ctx.translate(px, py); ctx.scale(zb, zb); ctx.translate(-bx0, -by0);
+      drawBastard(inK); ctx.restore();
+    }
+    if (cross > 0) {
+      const img = FLY_IMG.bastard_close, cw = sw0 * STILL_BRIM[2] * zb / CLOSE_BRIM[2], ch = cw * img.naturalHeight / img.naturalWidth;
+      ctx.save(); ctx.globalAlpha = ease(cross);
+      ctx.drawImage(img, px - CLOSE_BRIM[0] * cw, py - CLOSE_BRIM[1] * ch, cw, ch); ctx.restore();
+    }
     // the last moment: nothing but hat felt
-    if (push > 0.75) { ctx.fillStyle = `rgba(59,42,29,${clamp((push - 0.75) / 0.22, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+    if (zb > 9) { ctx.fillStyle = `rgba(53,44,36,${ease(clamp((zb - 9) / 6.5, 0, 1))})`; ctx.fillRect(0, 0, W, H); }
   }
 
   return {
@@ -374,16 +357,12 @@ function FlyDown(next, skip) {
   };
 }
 
-// The hat brim lifting off your eyes at the start of the walk (drawn by intro.js)
-function flyBrim(k) {
-  if (k >= 1) return;
-  const e = k * k * (3 - 2 * k), edge = H * 1.15 * (1 - e) - 60;
-  ctx.save();
-  ctx.fillStyle = '#3b2a1d'; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(W, -10); ctx.lineTo(W, edge - 40);
-  ctx.quadraticCurveTo(W / 2, edge + 70, 0, edge - 40); ctx.closePath(); ctx.fill();
-  // the worn edge catching the light, and its shadow on the street
-  ctx.strokeStyle = 'rgba(255,214,150,0.35)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(W, edge - 40); ctx.quadraticCurveTo(W / 2, edge + 70, 0, edge - 40); ctx.stroke();
-  const g = ctx.createLinearGradient(0, edge, 0, edge + 160); g.addColorStop(0, `rgba(30,15,5,${0.45 * (1 - e)})`); g.addColorStop(1, 'rgba(30,15,5,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, edge, W, 160);
-  ctx.restore();
+// The hat brim lifting off your eyes at the start of the walk (drawn by intro.js; t = seconds into the walk):
+// the underside of his brim fills the screen, lifts to where you'd see it under your own hat, then tips up and away
+function flyBrim(t) {
+  const img = FLY_IMG.brim; if (t > 1.5 || !img.naturalWidth) return;
+  const e = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const S = 3.4 - 2.4 * e(t / 0.6), up = e((t - 0.85) / 0.6) * H * 0.75;
+  const w = W * S, h = H * S;
+  ctx.drawImage(img, W / 2 - w / 2, -up, w, h);
 }
