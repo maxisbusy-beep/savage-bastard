@@ -225,6 +225,15 @@ function ldTableSpot(i) { const [x, y] = LD.tables[i]; return { x: x + 125, y: y
 // Janet's 6-frame walk with a plate, from Max's art (cells 266x531, head centred, feet at the bottom).
 const LD_JWALK = { img: new Image(), cw: 266, ch: 531 };
 LD_JWALK.img.src = 'lunch/janet-walk.webp?v=1';
+// Janet's 6 poses from Max's art (cells 318x478, feet at the bottom middle):
+// 0 smiling, 1 notepad, 2 ringing the bell, 3 "Git!" pointing, 4 arms wide (motherly), 5 kneeling with a bandage.
+const LD_JPOSE = { img: new Image(), cw: 318, ch: 478 };
+LD_JPOSE.img.src = 'lunch/janet-poses.webp?v=1';
+function ldJanetPose(f, x, feetY, flip) {
+  const P = LD_JPOSE, h = LD.janetH * 1.1, w = h * P.cw / P.ch;
+  ctx.save(); ctx.translate(x, feetY); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(P.img, f * P.cw, 0, P.cw, P.ch, -w / 2, -h, w, h); ctx.restore();
+}
 // Donald's 4 poses from Max's art: 0 flipping a patty, 1 "Order up!", 2 wiping his brow, 3 thumbs up.
 // Cells are 360x600; HX = his head's centre in each cell, cap top is at about y 51.
 const LD_DON = { img: new Image(), cw: 360, ch: 600, hx: [114, 164, 180, 193] };
@@ -320,7 +329,7 @@ function LunchRush() {
   if (teach) queue.unshift({ kind: 'town', who: 'farmer', tut: true });
   const goal = LR.goal + (teach ? 1 : 0);
   const line = [], tables = LD.tables.map(() => null), pass = LD.pass.map(() => null);
-  const janet = { x: 680, y: 330, tx: 680, ty: 330, acts: [], busy: 0, tickets: [], carry: [], face: 1, gag: -1 };
+  const janet = { x: 680, y: 330, tx: 680, ty: 330, acts: [], busy: 0, tickets: [], carry: [], face: 1, gag: -1, pose: 0, poseT: 0 };
   const donald = { queue: [], cur: null, k: 0, shout: 0 };
   let fed = 0, score = 0, ruck = 0, maxRuck = 0, angryCount = 0, heart = 0, spawnT = 0.5, shake = 0, newest = null;
   let janetSay = null, janetT = 0, donaldSay = null, donaldT = 0, tumble = null, result = null, picked = null, drag = null, dropped = false;
@@ -331,6 +340,7 @@ function LunchRush() {
   let endButtons = [];
   const progress = () => fed / LR.goal;
   function janetLine(text, gag) { janetSay = text; janetT = 2.8; if (gag) janet.gag = 0; lrSay('janet', text); }
+  function janetPose(f, secs) { janet.pose = f; janet.poseT = secs; }
   function donaldLine(text) { donaldSay = text; donaldT = 2; lrSay('donald', text); }
   function pop(x, y, txt, s = 32, col) { pops.push({ x, y, txt, s, t: 1.2, col }); }
   function setLater(s, fn) { later.push({ s, fn }); }
@@ -369,11 +379,11 @@ function LunchRush() {
     const c = a.kind === 'kitchen' || a.kind === 'pickup' ? null : tables[a.ref];
     if (a.kind === 'order') {
       if (!c || c.state !== 'order') return;
-      c.state = 'waitfood'; bump(c, 0.2); score += 20; janet.tickets.push({ table: a.ref, order: c.order.slice(), c }); pop(LD.tables[a.ref][0], LD.tables[a.ref][1] - 170, 'Order taken!', 26, '#fff3d0'); sfx('coin');
+      c.state = 'waitfood'; janetPose(1, 0.7); janet.busy = 0.5; bump(c, 0.2); score += 20; janet.tickets.push({ table: a.ref, order: c.order.slice(), c }); pop(LD.tables[a.ref][0], LD.tables[a.ref][1] - 170, 'Order taken!', 26, '#fff3d0'); sfx('coin');
     } else if (a.kind === 'kitchen') {
       if (!janet.tickets.length) return;
       for (const k of janet.tickets) { donald.queue.push(k); if (k.c) bump(k.c, 0.1); score += 10; }
-      janet.tickets = []; sfx('coin'); if (Math.random() < 0.4) donaldLine(pick(LUNCH_LINES.donaldGot));
+      janet.tickets = []; janetPose(2, 0.7); janet.busy = 0.5; sfx('coin'); if (Math.random() < 0.4) donaldLine(pick(LUNCH_LINES.donaldGot));
     } else if (a.kind === 'pickup') {
       const pl = pass[a.ref]; if (!pl) return;
       if (janet.carry.length >= 2) { pop(janet.x, janet.y - 230, 'Hands full!', 26, '#fff3d0'); return; }
@@ -404,7 +414,7 @@ function LunchRush() {
   }
   const leaving = [];
   function stormOut(c) {
-    ruck += 10; say(c, pick(LUNCH_LINES.storm)); setLater(0.6, () => janetLine(pick(LUNCH_LINES.janetGit)));
+    ruck += 10; say(c, pick(LUNCH_LINES.storm)); setLater(0.6, () => { janetLine(pick(LUNCH_LINES.janetGit)); janetPose(3, 1.4); });
     const li = line.indexOf(c); if (li >= 0) line.splice(li, 1);
     if (c.table !== undefined && tables[c.table] === c) { tables[c.table] = null; c.lx = LD.tables[c.table][0]; } else c.lx = c.x;
     c.state = 'leave'; c.t = 0; c.angryLeave = true; leaving.push(c);
@@ -413,7 +423,7 @@ function LunchRush() {
   }
   function motherly() {
     if (heart < LR.heartNeed || state !== 'play') return;
-    heart = 0; heartHint = -1; janetLine(LUNCH_LINES.motherly, true); sfx('win');
+    heart = 0; heartHint = -1; janetLine(LUNCH_LINES.motherly); janetPose(4, 1.8); sfx('win');
     for (const c of line.concat(tables.filter(Boolean))) { c.p = 1; c.hangry = false; floats.push({ x: (c.table !== undefined && tables[c.table] === c) ? LD.tables[c.table][0] : c.x, y: 260, vy: -80, t: 0, max: 1.3, heart: true }); }
     ruck = Math.max(0, ruck - 20);
   }
@@ -459,6 +469,7 @@ function LunchRush() {
       t += dt; endT += dt; shake = Math.max(0, shake - dt * 20);
       janetT = Math.max(0, janetT - dt); donaldT = Math.max(0, donaldT - dt); donald.shout = Math.max(0, donald.shout - dt);
       if (janet.gag >= 0) { janet.gag += dt; if (janet.gag > 1) janet.gag = -1; }
+      if (janet.poseT > 0) janet.poseT -= dt;
       for (const p of pops) p.t -= dt; for (let i = pops.length - 1; i >= 0; i--) if (pops[i].t <= 0) pops.splice(i, 1);
       for (const f of floats) { f.t += dt; if (f.vy) f.y += f.vy * dt; } for (let i = floats.length - 1; i >= 0; i--) if (floats[i].t > floats[i].max) floats.splice(i, 1);
       for (const c of line.concat(tables.filter(Boolean), leaving)) { c.bob += dt * 3; c.sayT = Math.max(0, c.sayT - dt); }
@@ -581,6 +592,11 @@ function LunchRush() {
         ctx.save(); ctx.translate(janet.x, janet.y + 4 - (moving ? Math.abs(Math.sin(t * 10 * Math.PI / 3)) * 3 : 0)); ctx.scale(dir, 1);
         ctx.drawImage(JW.img, f * JW.cw, 0, JW.cw, JW.ch, -w / 2, -h, w, h); ctx.restore();
         janet.carry.forEach((pl, k) => ldTicket(janet.x + dir * w * 0.33 + k * 16, janet.y - h * 0.86, pl.table + 1, 0.55));
+      } else if (LD_JPOSE.img.complete && LD_JPOSE.img.naturalWidth && !moving && !(tumble && Math.abs(tumble.x - tumble.tx) < 60)) {
+        // standing still: her pose for what she's doing, or a smile
+        ldJanetPose(janet.poseT > 0 ? janet.pose : 0, janet.x, janet.y + 4, janet.poseT > 0 && janet.pose === 3);
+      } else if (tumble && Math.abs(tumble.x - tumble.tx) < 60) {
+        // she's off helping the tumbleweed
       } else if (ja) {
         if (janet.gag >= 0 && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janet.gag * 5) % 3), janet.x, janet.y, LD.janetH * 1.02);
         else if (INTRO_IMG[ja.walk[0]].complete) inFrame(ja.walk, moving ? Math.floor(t * 9) % 4 : 0, janet.x, janet.y - (moving ? Math.abs(Math.sin(t * 9)) * 5 : 0), LD.janetH);
@@ -622,6 +638,7 @@ function LunchRush() {
       if (tumble) {
         ctx.fillStyle = 'rgba(26,15,8,0.45)'; ctx.fillRect(0, 70, W, H - 70);
         const k = tumble, hop = k.doneT ? Math.abs(Math.sin(t * 9)) * 30 : Math.abs(Math.sin(k.wobble * 5)) * 12;
+        if (Math.abs(k.x - k.tx) < 60 && !(k.doneT > 1.4) && LD_JPOSE.img.complete) ldJanetPose(5, k.x + 150, k.y + 80, false);   // Janet kneels to help
         lrTumbleweed(k.x, k.y - hop, 110, k.rot, k.hurt, k.band, t);
         if (!k.doneT && Math.abs(k.x - k.tx) < 30 && k.hurt) { banner('Tap the tumbleweed to pull its thorns out!'); hand(k.x + 60, k.y + 20 + Math.sin(t * 8) * 8, false); }
         if (k.doneT) for (let i = 0; i < 3; i++) lrHeart(k.x + (i - 1) * 60, k.y - 150 - Math.sin(t * 4 + i) * 10, 1);
