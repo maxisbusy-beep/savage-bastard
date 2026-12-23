@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -315,17 +315,13 @@ function BandPhoto() {
   return {
     update(dt) {
       t += dt; swDecode(); townMusicStop(); swMusic('florida', { vol: 0.6, fade: 0.5 }); bits.update(dt); flash = Math.max(0, flash - dt * 2.4); if (k < 11 && t > 1 + k * 0.95) { const w = who[k % 7], s = SPOT[k % 7]; swSay(w, WL.home); ch.push({ x: s[0], y: s[1], t: 0, s: 0.95 + (k > 6 ? 0.35 : 0) }); k++; } for (const c of ch) c.t += dt;
-      while (fi < F.length && t >= F[fi][0]) { old = F[fi][1]; flash = 0.7; swFx('pop', 0.6, 0.6); fi++; } if (t > 9 && t - dt <= 9) swDuck(0.3, 1.2); if (t > 12.6) wake();
+      while (fi < F.length && t >= F[fi][0]) { old = F[fi][1]; flash = 0.7; swFx('pop', 0.6, 0.6); fi++; } if (t > 9 && t - dt <= 9) swDuck(0.3, 1.2); if (t > 13.7) wake();
     },
     draw() {
       ctx.fillStyle = '#ffd9b8'; ctx.fillRect(0, 0, W, H); const z = 1 + t * 0.012; ctx.save(); ctx.translate(W / 2, H / 2 + 40); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2 - 40);
-      if (!old) { if (swReady('friends')) ctx.drawImage(SW_IMG.friends, 0, 0, W, H); } else {   // the old west side: put together from cut-outs until the painted one is here
-      const tw = INTRO_IMG.town; if (tw.complete && tw.naturalWidth) ctx.drawImage(tw, 1650, 215, 1254, 705, 0, 0, W, H);
-      const P = { tough: [235, 612, 262], gator: [430, 560, 250], mouse: [500, 640, 268], drifter: [800, 625, 284], grandma: [748, 690, 262], retiree: [540, 706, 252], python: [1010, 640, 240] }, L = Object.entries(P).map(([n, [x, y, h]], i) => [y, () => { swShadow(x, y, h * 0.32, 0.22); swChar(n, x, y - Math.abs(Math.sin(t * 5 + i)) * (n === 'gator' || n === 'tough' ? 3 : 9), h, { lean: Math.sin(t * 4 + i) * 0.03 }); }]);
-      L.push([700, () => { swShadow(642, 700, 62); const im = INTRO_IMG.wes_walk; if (old && im.complete && im.naturalWidth) { const fw = im.naturalWidth / 4, h = 296, w = h * fw / im.naturalHeight; ctx.drawImage(im, 0, 0, fw, im.naturalHeight, 642 - w / 2, 700 - h, w, h); } else swChar('jw', 642, 700, 292, { lean: Math.sin(t * 2) * 0.012 }); }]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1](); }
-      if (old) { ctx.fillStyle = 'rgba(120,72,24,0.3)'; ctx.fillRect(-50, -50, W + 100, H + 100); } bits.draw(); ctx.restore();
+      const im = old ? 'friends_old' : 'friends'; if (swReady(im)) ctx.drawImage(SW_IMG[im], 0, 0, W, H); bits.draw(); ctx.restore();
       for (const c of ch) { const a = Math.min(1, c.t * 4) * clamp((2.6 - c.t) * 1.2, 0, 1); if (a <= 0) continue; ctx.save(); ctx.globalAlpha = a; ctx.translate(clamp(c.x, 215, W - 215), c.y - c.t * 13); const s = c.s * swPop(c.t * 3); ctx.scale(s, s); swScript(WL.home, 0, 0, 46, old ? '#ffe7a8' : '#fff', old ? '#4a2410' : '#d8418a', 0.2); ctx.restore(); }
-      if (t < 4) { const e = 1 - swEase((t - 3) / 0.9); ctx.strokeStyle = `rgba(255,255,255,${e})`; ctx.lineWidth = 60; ctx.strokeRect(0, 0, W, H + 40); } wbFade('#fff', flash); wbFade('#080404', (t - 10.8) / 1.6); swSkip();
+      if (t < 4) { const e = 1 - swEase((t - 3) / 0.9); ctx.strokeStyle = `rgba(255,255,255,${e})`; ctx.lineWidth = 60; ctx.strokeRect(0, 0, W, H + 40); } wbFade('#fff', flash); wbFade('#080404', (t - 12) / 1.5); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) wake(); }, debug: () => ({ t, old }),
   };
