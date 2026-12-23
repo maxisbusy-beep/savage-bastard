@@ -24,7 +24,7 @@ const INTRO_CARDS = {
   jimmy:  ['Marshal Jimmy', 'Somehow seemingly normal.', 'Starring'],
   nancy:  ['Nancy', 'The original girl next door.', ''],
   angel:  ['Angel', 'Chose to be an Allen.', ''],
-  jerry:  ['Jerry Mark', 'The last full baby.', ''],
+  jerry:  ['Jerry Mark', 'The full baby of the family.', ''],
   janet:  ['Miss Janet', 'Way too nice.', ''],
   wes:    ['The Drifter Wes', "Couldn't wait to leave.", ''],
   german: ['& Germán', 'From a good home.', ''],
