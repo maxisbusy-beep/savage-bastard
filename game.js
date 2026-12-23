@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v63 just the names';
+const VERSION = 'v64 a stroll in the park';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -867,7 +867,8 @@ function SoapToss() {
 
 // ---------- main loop ----------
 const qs = new URLSearchParams(location.search);
-const jump = { fly: () => { const s = openingScene(); if (s.seek && qs.get('at')) s.seek(+qs.get('at')); return s; }, intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush, fixer: FixerMenu, fixerplay: () => FixerUpper(+(qs.get('step') || 0)), fixerlater: FixerLater }[qs.get('scene')];
+const jump = { fly: () => { const s = openingScene(); if (s.seek && qs.get('at')) s.seek(+qs.get('at')); return s; }, intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush, fixer: FixerMenu, fixerplay: () => FixerUpper(+(qs.get('step') || 0)), fixerlater: FixerLater,
+  stroll: StrollMenu, forge: StrollForge, twister: StrollTwister, tv: () => StrollTV(+(qs.get('at') || 0)), walk: () => StrollWalk(+(qs.get('at') || 60)), possetitle: PosseTitle, possehow: PosseHow, posse: () => PosseChase(+(qs.get('block') || 0)), florida: () => StrollFlorida(), wake: () => StrollWake(), strollend: () => StrollEnd(22, 1) }[qs.get('scene')];
 go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {

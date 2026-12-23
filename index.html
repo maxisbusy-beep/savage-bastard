@@ -10,6 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <style>
   @font-face{font-family:'Rye';src:url('fonts/rye.woff2') format('woff2');font-display:swap}
+  @font-face{font-family:'Pacifico';src:url('fonts/pacifico.woff2') format('woff2');font-display:swap}
   html,body{margin:0;height:100%;background:#1a0f08;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
   #turn{display:none;position:fixed;inset:0;background:#1a0f08;color:#f5d27a;font:bold 28px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}
@@ -24,19 +25,22 @@
   window.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') return; const d = document.getElementById('turn'); d.style.display = 'flex'; d.style.fontSize = '18px'; d.textContent = 'Oops: ' + (e.message || 'a file did not load') + ' (' + (e.filename || (e.target && e.target.src) || '') + ')'; }, true);
 </script>
 <script src="settings.js?v=1"></script>
-<script src="lines.js?v=13"></script>
+<script src="lines.js?v=14"></script>
 <script src="intro.js?v=33"></script>
 <script src="flydown.js?v=4"></script>
-<script src="town.js?v=32"></script>
+<script src="town.js?v=33"></script>
 <script src="lib/matter.min.js"></script>
 <script src="birds.js?v=17"></script>
-<script src="medals.js?v=6"></script>
+<script src="medals.js?v=7"></script>
 <script src="pets.js?v=3"></script>
 <script src="cats.js?v=3"></script>
 <script src="crowd.js?v=2"></script>
 <script src="lunch.js?v=16"></script>
 <script src="fixer.js?v=2"></script>
-<script src="game.js?v=61"></script>
+<script src="stroll-art.js?v=1"></script>
+<script src="stroll.js?v=1"></script>
+<script src="posse.js?v=1"></script>
+<script src="game.js?v=62"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>

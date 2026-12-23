@@ -25,6 +25,7 @@ const TOWN_GAMES = {
   jerry: { name: 'Hey, Loser!', medal: 'jerry', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
   german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
   janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
+  wes: { name: 'A Stroll in the Park', medal: 'stroll', start: () => go(StrollMenu()), done: () => save.strollDone },
   house: { name: 'Carlsbad', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
 };
 
@@ -39,8 +40,8 @@ const TOWN_PEOPLE = [
   { key: 'angel',  name: 'Angel',          x: 1110, in: 67, b: [945, 1330] },
   { key: 'jerry',  name: 'Jerry Mark',     x: 1395, in: 70, b: [1330, 1460] },
   { key: 'janet',  name: 'Miss Janet',     x: 1720, in: 65, b: [1460, 1940] },
-  { key: 'wes',    name: 'Wes',            x: 2085, in: 70, b: [1950, 2190], plateX: 2010 },
-  { key: 'german', name: 'Germán',         x: 2265, in: 68, b: [2190, 2400], plateX: 2290 },
+  { key: 'wes',    name: 'Wes',            x: 2085, in: 70, b: [1950, 2190], plateX: 1992 },
+  { key: 'german', name: 'Germán',         x: 2265, in: 68, b: [2190, 2400], plateX: 2300 },
   { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, in: 76, b: [2400, 2900] },
   { key: 'house',  name: 'The Homestead',  x: 3035, in: 82, b: [2900, 3170], plateX: 3000 },
   { key: 'savage', name: 'The Savage Bastard', x: 3300, in: 0, b: [3170, 3660], plateX: 3345 },
@@ -159,11 +160,12 @@ function Town() {
     if (game) {
       const pulse = 1 + Math.sin(t * 4 + p.x) * 0.045;
       ctx.save(); ctx.translate(sx, ry + 20); ctx.scale(pulse, pulse);
-      ctx.font = '26px ' + IN_RYE; const gw = ctx.measureText(label).width + 50;
+      const fs = game.name.length > 14 ? 19 : 26;   // long names get smaller letters, so the signs don't bump
+      ctx.font = fs + 'px ' + IN_RYE; const gw = ctx.measureText(label).width + (fs < 26 ? 36 : 50);
       ctx.shadowColor = 'rgba(255,210,80,0.9)'; ctx.shadowBlur = 18 + Math.sin(t * 4) * 8;
       plank(-gw / 2, -21, gw, 42, true); ctx.shadowBlur = 0;
-      inText(label, 0, 2, 26, '#fff', IN_RYE, 6);
-      if (md) drawMedal(-gw / 2 + 34, 4, 15, md, t + p.x);
+      inText(label, 0, 2, fs, '#fff', IN_RYE, 6);
+      if (md) drawMedal(-gw / 2 + (fs < 26 ? 26 : 34), 4, 15, md, t + p.x);
       ctx.restore();
       return { x: sx - nw / 2 - 20, y: ny - 10, w: nw + 40, h: 110 };
     }
