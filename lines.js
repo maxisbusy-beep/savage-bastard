@@ -151,6 +151,9 @@ const LUNCH_LINES = {
     fussy:      ["Roast beef. Light on the beef, ma'am."],
   },
   tutOrder: "Howdy, Miss Janet! One roast beef, please.",
+  // Donald, Janet's husband, the cook (all in black)
+  donaldUp:  ["Order up!", "Order up!", "Hot plate!", "Come and get it!", "Too much beef? No such thing."],
+  donaldGot: ["Got it, hon.", "On it.", "Beef's on!"],
   newFood:  "New on the menu: {food}!",
   happy:   ["Thank ya kindly!", "Mmm-MM!", "Best in the West!", "Now THAT'S a sandwich!", "Much obliged, ma'am!"],
   wrong:   ["That ain't what I ordered!", "Ma'am, that's not mine.", "Huh? I didn't order that!"],
