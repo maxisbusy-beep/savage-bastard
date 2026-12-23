@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v61 on the rails';
+const VERSION = 'v62 full baby';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

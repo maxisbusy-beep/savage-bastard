@@ -57,7 +57,7 @@ const IN_STOPS = [
   { t: 36, key: 'savage', img: null,        bx: 3049, dx: 190 },
   { t: 40, key: 'stache', img: 'stache',    bx: 3830, h: 330, dx: -110 },
 ];
-const IN_FINALE = 44, IN_END = 68;
+const IN_FINALE = 48, IN_END = 72;   // the finale lands on a downbeat of the theme: if this moves, intro/theme.mp3 has to change too
 // =====================================================================
 //  FIRST-PERSON WALK (v15): you walk down Main Street and look left and
 //  right at each shop. Owner positions are fractions of the shop picture.
@@ -125,7 +125,7 @@ let IN_KEYS = null;
 // The theme song is a recording (intro/theme.mp3) played by real sampled instruments.
 // If it can't load, the old built-in synth plays the same tune instead.
 const IN_TRACK = { raw: null, buf: null, failed: false, decoding: false };
-fetch('intro/theme.mp3?v=6').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
+fetch('intro/theme.mp3?v=7').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => { IN_TRACK.raw = b; }).catch(() => { IN_TRACK.failed = true; });
 function introTrackReady() {
   if (IN_TRACK.buf || IN_TRACK.failed) return true;
   if (ac && IN_TRACK.raw && !IN_TRACK.decoding) {
@@ -342,6 +342,8 @@ function introEvents() {
   // sound effects that go with the pictures
   at(0.1, (V, w) => V.wind(w, 3));
   at(52, (V, w) => { V.whip(w); V.timp(w, 0.7); });
+  // Jimmy and Nancy stay up longer: bars 36-40 s play twice, and everything after moves 4 s later (same as in the recording)
+  for (const e of [...ev]) { if (e.t >= 36 && e.t < 40) ev.push({ t: e.t + 4, f: e.f }); else if (e.t >= 40) e.t += 4; }
   ev.sort((a, b) => a.t - b.t);
   return ev;
 }
