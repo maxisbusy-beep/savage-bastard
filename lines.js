@@ -20,8 +20,7 @@ const LINES = {
 
 // ---------- Opening name cards: [name on the sign, joke underneath, small word above (or '')] ----------
 const INTRO_CARDS = {
-  tagline: 'Out where the mustaches grow wild...',
-  jimmy:  ['Marshal Jimmy', 'Somehow seemingly normal.', 'Starring'],
+  jimmy:  ['Marshal Jimmy', 'Somehow seemingly normal.', ''],
   nancy:  ['Nancy', 'The original girl next door.', ''],
   angel:  ['Angel', 'Chose to be an Allen.', ''],
   jerry:  ['Jerry Mark', 'The full baby of the family.', ''],

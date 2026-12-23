@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v62 full baby';
+const VERSION = 'v63 just the names';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
