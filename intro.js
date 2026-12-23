@@ -12,7 +12,7 @@ const INTRO_ANIM = {
   jimmy:  { walk: ['jimmy_walk', 4, 0.51, 0.999], gag: ['jimmy_gag', 3, 0.538, 0.97],  seq: [[0, 0], [1.75, 1], [2.8, 2]] },
   nancy:  { walk: ['nancy_walk', 4, 0.503, 0.994], gag: ['nancy_gag', 3, 0.485, 0.999], seq: [[0, 0], [0.95, 1], [1.4, 2]] },
   angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_gag', 3, 0.344, 0.999], seq: [[0, 0], [1.2, 1], [2.6, 2]] },
-  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.992], gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
+  jerry:  { walk: ['jerry_walk', 4, 0.519, 0.991], gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
   wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_gag', 3, 0.489, 0.921],   seq: [[0, 2], [0.8, 0], [1.1, 1], [1.45, 0], [1.9, 1], [2.25, 0], [2.7, 1], [3.15, 2]] },
   german: { walk: ['german_walk', 4, 0.503, 0.995], gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
   dusty:  { walk: ['dusty_walk', 4, 0.5, 0.999], gag: ['dusty_gag', 3, 0.52, 0.986],  seq: [[0, 0], [1.3, 1], [2.7, 2]] },
@@ -22,7 +22,7 @@ const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...Object.values(INTRO_ANIM).flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
-  const im = new Image(); im.src = 'intro/' + n + '.webp?v=4'; INTRO_IMG[n] = im;
+  const im = new Image(); im.src = 'intro/' + n + '.webp?v=5'; INTRO_IMG[n] = im;
 }
 const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
@@ -68,10 +68,10 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 }
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
-  // Jerry saws (40 frames), then notices you and waves (his head gleams mid-wave)
-  jerry: { work: ['jerry_work', 40, 0.479, 0.982], greet: ['jerry_greet', 40, 0.5, 0.941], rate: 6, look: 1.4, cover: [39, 0.53, 0.6],
-           // only the frames where he waves with the same hand, at an easy pace (switching hands every frame looked frantic)
-           gseq: [0, 3, 5, 7, 8, 10, 12, 14, 16, 17, 19, 21, 23, 24, 26, 28, 30, 31, 33, 34, 35, 36, 38, 39].map((f, i) => [i * 0.13, f]) },
+  // Jerry saws, then notices you and waves. Max's original 4-frame sheets: keep this face (Max, 2026-12-23: don't change faces with upgrades)
+  jerry: { work: ['jerry_work', 4, 0.536, 0.990], greet: ['jerry_greet', 4, 0.562, 0.991], rate: 2.5, look: 1.4, cover: [0, 0.56, 0.6],
+           // surprised, hand up, then an easy wave (each pose held, quick melt between)
+           gseq: [[0, 0], [0.45, 0], [0.5, 1], [0.85, 1], [0.9, 2], [1.35, 2], [1.4, 3], [1.85, 3], [1.9, 2], [2.35, 2], [2.4, 3], [2.85, 3], [2.9, 2], [3.3, 2], [3.35, 1], [3.6, 1]] },
   wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
   // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
@@ -85,7 +85,7 @@ const FP_ANIM = {
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=5'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=6'; INTRO_IMG[v[0]] = im;
 }
 const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
