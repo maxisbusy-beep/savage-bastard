@@ -9,10 +9,14 @@
 const INTRO_ANIM = {
   janet: { walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_bell', 3, 0.499, 0.998] },
   // pose sheets with no walk yet: seq = [seconds after arriving, frame] pairs
-  jimmy:  { walk: ['jimmy_walk', 4, 0.51, 0.999], gag: ['jimmy_gag', 3, 0.538, 0.97],  seq: [[0, 0], [1.75, 1], [2.8, 2]] },
-  nancy:  { walk: ['nancy_walk', 4, 0.503, 0.994], gag: ['nancy_gag', 3, 0.485, 0.999], seq: [[0, 0], [0.95, 1], [1.4, 2]] },
+  jimmy:  { walk: ['jimmy_walk', 4, 0.51, 0.999], gag: ['jimmy_show', 16, 0.5, 0.917],
+            // breath, hat up from behind his shoulders, a slow tip, hat back, thumbs up (Max's 16 frames)
+            seq: [[0, 0], [0.1, 1], [0.5, 2], [0.62, 3], [0.74, 4], [0.9, 5], [1.02, 6], [1.15, 7], [1.42, 8], [1.6, 9], [2.0, 10], [2.2, 11], [2.35, 12], [2.48, 13], [2.6, 14], [3.25, 15]] },
+  nancy:  { walk: ['nancy_walk', 4, 0.503, 0.994], gag: ['nancy_show', 16, 0.5, 0.951],
+            // hands on hips, a look, a wagging finger, a laugh, then thumbs up and a wink (Max's 16 frames)
+            seq: [[0, 0], [0.1, 1], [0.4, 2], [0.75, 3], [0.85, 4], [0.97, 5], [1.2, 6], [1.35, 7], [1.5, 8], [1.7, 9], [1.85, 10], [2.2, 11], [2.35, 12], [2.47, 13], [3.05, 14], [3.25, 15]] },
   angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_gag', 3, 0.344, 0.999], seq: [[0, 0], [1.2, 1], [2.6, 2]] },
-  jerry:  { walk: ['jerry_walk', 4, 0.519, 0.991], gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
+  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.991], gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
   wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_gag', 3, 0.489, 0.921],   seq: [[0, 2], [0.8, 0], [1.1, 1], [1.45, 0], [1.9, 1], [2.25, 0], [2.7, 1], [3.15, 2]] },
   german: { walk: ['german_walk', 4, 0.503, 0.995], gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
   dusty:  { walk: ['dusty_walk', 4, 0.5, 0.999], gag: ['dusty_gag', 3, 0.52, 0.986],  seq: [[0, 0], [1.3, 1], [2.7, 2]] },
@@ -22,7 +26,7 @@ const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...Object.values(INTRO_ANIM).flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
-  const im = new Image(); im.src = 'intro/' + n + '.webp?v=5'; INTRO_IMG[n] = im;
+  const im = new Image(); im.src = 'intro/' + n + '.webp?v=6'; INTRO_IMG[n] = im;
 }
 const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
