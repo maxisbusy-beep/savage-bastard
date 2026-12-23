@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v63 just the names';
+const VERSION = 'v64 moody Jerry';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -769,55 +769,122 @@ function OutOfWeapons() {
 function SoapToss() {
   const GOAL = 5, MAXSAID = 3, HOME = { x: W / 2, y: 640 }, HIT_R = 90;
   let t = 0, round = 0, soaped = 0, said = 0, throws = 0;
-  let line = '', typed = 0, phase = 'wait', phaseT = 1.2, jt = 0, jx = W / 2, jy = 290;
+  let line = '', typed = 0, talkT = 0, phase = 'wait', phaseT = 1.2, jt = 0, jx = W / 2, jy = 290;
   let soap = { x: HOME.x, y: HOME.y, vx: 0, vy: 0, state: 'home', rot: 0 }, drag = null, sudsT = -1, popups = [], over = false, overT = 0;
+  // ----- Jerry's personality engine: he reacts to everything you do -----
+  // anger 0..100 (red face, steam), hitRow / missRow streaks, a quip bubble on his left side
+  const mood = { anger: 0, hitRow: 0, missRow: 0 };
+  let quip = null, idleT = 0, laughT = -1, flinchT = -1, dodge = null, dodgedThisRound = false, closest = 1e9, lastSaid = {}, finalLine = '';
+  function say(pool, dur = 1.8, force = false) {
+    if (!force && quip && quip.t > 0.6) return;
+    const list = LINES[pool] || [pool]; let txt = pick(list);
+    if (list.length > 1) while (txt === lastSaid[pool]) txt = pick(list);
+    lastSaid[pool] = txt; quip = { txt, t: dur };
+  }
+  const cocky = () => mood.missRow >= 2;           // he gets lazy when you keep missing (game eases off)
+  const alert = () => mood.hitRow >= 2;            // he gets jumpy when you keep hitting
+  function onMiss() {
+    mood.missRow++; mood.hitRow = 0; mood.anger = Math.max(0, mood.anger - 12); laughT = 0;
+    say(closest < HIT_R * 2 ? 'jerryNearMiss' : 'jerryLaugh', 1.8, true);
+  }
+  function onHit() {
+    mood.hitRow++; mood.missRow = 0; mood.anger = Math.min(100, mood.anger + 28); laughT = -1;
+    const fast = talkT < 1.2;                      // soaped him before he barely started
+    if (mood.hitRow >= 3 || (fast && soaped > 1)) say('jerryCheat', 2.2, true);
+    else if (mood.anger >= 85) say('jerryFurious', 2, true);
+    else if (mood.anger >= 60) say('jerryMadder', 2, true);
+    else if (mood.anger >= 40) say('jerryMad', 2, true);
+    else say(Math.random() < 0.3 ? 'jerryHurt' : 'jerryComplain', 1.8, true);
+  }
   const firstLines = ["Hey loser, you think you're the golden boy?!"];
-  function newLine() { line = round === 0 ? firstLines[0] : round === GOAL - 1 ? "You're a Bastard!" : pick(LINES.jerryTaunts); typed = 0; phase = 'talk'; }
+  function newLine() { line = round === 0 ? firstLines[0] : round === GOAL - 1 ? "You're a Bastard!" : pick(LINES.jerryTaunts); typed = 0; talkT = 0; phase = 'talk'; }
   function resetSoap() { soap = { x: HOME.x, y: HOME.y, vx: 0, vy: 0, state: 'home', rot: 0 }; }
-  const talkRate = () => 6 + round * 1.0;          // letters per second
-  const moveAmp = () => Math.min(140, 30 + round * 22);
+  const talkRate = () => (6 + round * 1.0) * (cocky() ? 0.8 : 1) * (1 + mood.anger / 400);   // letters per second (angry = talks faster)
+  const moveAmp = () => Math.min(140, 30 + round * 22) * (cocky() ? 0.55 : 1);
   const moveSpd = () => 1.0 + round * 0.2;
   function dragVel() {
     const pts = drag.pts, a = pts[0], b = pts[pts.length - 1];
     const dt = Math.max(0.016, b.t - a.t); let vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt;
     const sp = Math.hypot(vx, vy), k = sp > 2300 ? 2300 / sp : 1; return { vx: vx * k, vy: vy * k, sp };
   }
+  function launched() {
+    throws++; idleT = 0; closest = 1e9;
+    // a jumpy Jerry sometimes sidesteps (at most once a round, only after 2+ hits in a row)
+    if (alert() && !dodgedThisRound && phase === 'talk' && Math.random() < 0.3) {
+      dodgedThisRound = true; dodge = { t: 0, dir: jx > W / 2 ? -1 : 1 }; say('jerryDodge', 1.4, true);
+    }
+  }
+  function dodgeOff() {
+    if (!dodge) return 0; const d = dodge.t;
+    return 180 * dodge.dir * (d < 0.15 ? d / 0.15 : Math.max(0, 1 - (d - 0.15) / 0.9));
+  }
   return {
     update(dt) {
       t += dt; jt += dt; popups.forEach(p => { if (p.wait > 0) { p.wait -= dt; return; } p.t -= dt; p.y -= 50 * dt; }); popups = popups.filter(p => p.t > 0);
       if (sudsT >= 0) sudsT += dt;
+      if (quip) { quip.t -= dt; if (quip.t <= 0) quip = null; }
+      if (laughT >= 0) { laughT += dt; if (laughT > 1.4) laughT = -1; }
+      if (flinchT >= 0) { flinchT += dt; if (flinchT > 0.8) flinchT = -1; }
+      if (dodge) { dodge.t += dt; if (dodge.t > 1.1) dodge = null; }
       if (over) { overT += dt; return; }
-      if (phase !== 'soaped') { jx = W / 2 + Math.sin(jt * moveSpd()) * moveAmp(); jy = 290 + Math.sin(jt * moveSpd() * 1.7) * Math.min(40, round * 10); }
+      mood.anger = Math.max(0, mood.anger - dt * 1.5);   // he cools off slowly
+      if (phase !== 'soaped') {
+        jx = W / 2 + Math.sin(jt * moveSpd()) * moveAmp() + dodgeOff();
+        jy = 290 + Math.sin(jt * moveSpd() * 1.7) * Math.min(40, round * 10);
+        if (laughT >= 0) jy += Math.abs(Math.sin(laughT * 14)) * -14;   // shaking with laughter
+      }
+      // waiting around with the soap in your hand makes him impatient
+      if (soap.state === 'home' && !drag) { idleT += dt; if (idleT > 3.5 && (soaped + said > 0 || idleT > 5)) { idleT = 0; say('jerryImpatient', 2); } } else idleT = 0;
       phaseT -= dt;
       if (phase === 'wait' && phaseT <= 0) newLine();
       if (phase === 'talk') {
-        typed += talkRate() * dt;
+        typed += talkRate() * dt; talkT += dt;
         if (typed >= line.length) {
-          said++; phase = 'said'; phaseT = 1.6; sfx('hit');
+          said++; phase = 'said'; phaseT = 1.6; sfx('hit'); mood.hitRow = 0;
           popups.push({ x: W / 2, y: 140, txt: 'He got it out!', t: 1.2 });
-          if (said >= MAXSAID) over = true;
+          if (said >= MAXSAID) { over = true; finalLine = pick(LINES.jerryLetYouWin); quip = null; }
+          else say('jerryGloat', 1.5, true);
         }
       }
-      if ((phase === 'said' || phase === 'soaped') && phaseT <= 0) { round++; phase = 'wait'; phaseT = 0.9; sudsT = -1; if (soap.state !== 'flying') resetSoap(); }
+      if ((phase === 'said' || phase === 'soaped') && phaseT <= 0) { round++; phase = 'wait'; phaseT = 0.9; sudsT = -1; dodgedThisRound = false; if (soap.state !== 'flying') resetSoap(); }
       if (soap.state === 'flying') {
         soap.vy += 1100 * dt; soap.x += soap.vx * dt; soap.y += soap.vy * dt; soap.rot += dt * 8;
-        if (phase === 'talk' && Math.hypot(soap.x - jx, soap.y - jy) < HIT_R) {
+        const dist = Math.hypot(soap.x - jx, soap.y - jy); closest = Math.min(closest, dist);
+        if (phase === 'talk' && dist < HIT_R) {
           soaped++; phase = 'soaped'; phaseT = 1.8; sudsT = 0; soap.state = 'stuck'; sfx('block');
           popups.push({ x: jx, y: jy - 160, txt: pick(['MMMPH!', 'GLUG!', 'BLECH!', 'Language!']), t: 1.3 });
-          if (Math.random() < 0.5) popups.push({ x: jx + 200, y: jy - 60, txt: pick(LINES.jerryHurt), t: 1.4, wait: 0.6 });   // shows up 0.6s later, on the game clock
-          if (soaped >= GOAL) { over = true; sfx('win'); }
-        } else if (soap.y > H + 80 || soap.x < -80 || soap.x > W + 80 || soap.y < -200) resetSoap();
+          if (soaped >= GOAL) { over = true; sfx('win'); finalLine = pick(LINES.jerryDistracted); quip = null; }
+          else onHit();
+        } else if (soap.y > H + 80 || soap.x < -80 || soap.x > W + 80 || soap.y < -200) { resetSoap(); onMiss(); }
       }
       if (soap.state === 'stuck') { soap.x = jx; soap.y = jy; }
     },
     draw() {
       townBackground(470);
-      drawJerryAt(jx, jy, 900, { t, hit: phase === 'soaped' });
+      const a = mood.anger / 100;
+      const angerFilter = a > 0.05 ? `sepia(${(a * 0.7).toFixed(2)}) saturate(${(1 + a * 2.5).toFixed(2)}) hue-rotate(${(-25 * a).toFixed(0)}deg)` : undefined;
+      let lean = cocky() ? -0.06 : 0;
+      if (laughT >= 0) lean -= 0.08 * Math.sin(Math.min(1, laughT * 3) * Math.PI / 2);
+      if (flinchT >= 0) lean += 0.1 * Math.sin(flinchT / 0.8 * Math.PI);
+      if (dodge) lean += 0.12 * dodge.dir * Math.max(0, 1 - dodge.t);
+      drawJerryAt(jx, jy, 900, { t: t * (1 + a * 3), hit: phase === 'soaped', filter: angerFilter, lean });
+      if (a > 0.5) {   // steam out of his ears
+        const sa = Math.min(1, (a - 0.5) * 2.5);
+        ctx.fillStyle = `rgba(255,255,255,${(0.9 * sa).toFixed(2)})`; ctx.strokeStyle = `rgba(90,90,100,${(0.8 * sa).toFixed(2)})`; ctx.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+          const k = (t * 1.4 + i / 8) % 1, side = i % 2 ? 1 : -1;
+          ctx.globalAlpha = 1 - k * 0.7;
+          ctx.beginPath(); ctx.arc(jx + side * (95 + k * 50), jy - 90 - k * 130, 12 + k * 20, 0, 7); ctx.fill(); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (laughT >= 0 && laughT < 1.2) ['HA!', 'HA!', 'HA!'].forEach((h, i) => { if (laughT > i * 0.3) bigText(h, jx + 120 + i * 40, jy - 175 - i * 28 - laughT * 15, 30, '#fff8e6'); });
       if (soap.state === 'stuck') soapBar(soap.x, soap.y, 0.2, 0.8);
       if (sudsT >= 0) suds(jx, jy, sudsT);
       const bx = Math.min(W - 230, jx + 230);
       if (phase === 'talk' || phase === 'said') bubble(line.slice(0, Math.ceil(typed)) + (phase === 'talk' ? '...' : ''), bx, jy - 50, 420, true);
       if (phase === 'soaped') bubble(line.slice(0, Math.max(1, Math.floor(typed))) + ' - MMMPH!', bx, jy - 50, 420, true);
+      if (quip && !over) bubble(quip.txt, Math.max(170, jx - 250), jy - 110, 300, true);
       // aim line while dragging
       if (drag && drag.pts.length > 1) {
         const v = dragVel();
@@ -835,16 +902,20 @@ function SoapToss() {
       if (over && overT > 1) {
         ctx.fillStyle = 'rgba(26,15,8,0.6)'; ctx.fillRect(0, 0, W, H);
         const won = soaped >= GOAL;
+        bubble('Jerry Mark: ' + finalLine, W / 2, 215, 560, true);
         bigText(won ? 'Mouth: washed.' : 'He got his say!', W / 2, 300, 70);
         if (won) { const m = said === 0 ? 3 : said <= 1 ? 2 : 1; drawMedal(W / 2, 445, 50, m, overT); bigText(MEDAL_NAMES[m] + ' medal  ·  ' + throws + ' throws', W / 2, 530, 36); }
         bigText(won ? 'Tap to continue' : 'Tap to try again', W / 2, won ? 610 : 420, 40);
       }
     },
-    debug: () => ({ jx, jy, phase, soaped, said }),
-    testThrow(vx, vy) { if (soap.state === 'home') { soap.vx = vx; soap.vy = vy; soap.state = 'flying'; throws++; } },   // test hook
+    debug: () => ({ jx, jy, phase, soaped, said, anger: mood.anger, hitRow: mood.hitRow, missRow: mood.missRow, quip: quip && quip.txt, dodge: !!dodge, finalLine }),
+    testThrow(vx, vy) { if (soap.state === 'home') { soap.vx = vx; soap.vy = vy; soap.state = 'flying'; launched(); } },   // test hook
     down(x, y) {
       if (over) return;
-      if (soap.state === 'home' && Math.hypot(x - soap.x, y - soap.y) < 120) drag = { pts: [{ x, y, t: performance.now() / 1000 }] };
+      if (soap.state === 'home' && Math.hypot(x - soap.x, y - soap.y) < 120) {
+        drag = { pts: [{ x, y, t: performance.now() / 1000 }] };
+        if (Math.random() < 0.35) { flinchT = 0; say('jerryFlinch', 1.3); }   // he flinches when you pick it up
+      }
     },
     move(x, y) {
       if (!drag) return;
@@ -854,7 +925,7 @@ function SoapToss() {
       if (!drag) return;
       const n = drag.pts.length, v = dragVel(); drag = null;
       if (n < 2 || v.sp < 250 || !(v.vy < -100)) { resetSoap(); return; }
-      soap.vx = v.vx; soap.vy = v.vy; soap.state = 'flying'; throws++; sfx('swish');
+      soap.vx = v.vx; soap.vy = v.vy; soap.state = 'flying'; sfx('swish'); launched();
     },
     tap() {
       if (!over || overT <= 1) return;
