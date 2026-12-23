@@ -299,7 +299,7 @@ function StrollTV(at = 0) {
       ctx.fillStyle = 'rgba(255,220,150,0.18)'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = clamp(lt * 2 - 0.6, 0, 1); swScript(SL.tv.live, W / 2, 100, 44, '#fff', '#b0457a', 0.18); ctx.globalAlpha = 1; }
     else if (kind.startsWith('hair')) { const h = +kind[4], z = 1.17 + lt * 0.05 + (fz ? 0.05 : 0); swPortrait(h, z, h === 1 ? 60 : h === 2 ? -30 : 0, 40, (h === 1 ? 0.05 : h === 2 ? -0.05 : 0) + Math.sin(lt * 2) * 0.012);
       if (!fz) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; for (let i = 0; i < 9; i++) { const y = 60 + i * 74, x = ((lt * 1500 + i * 390) % 1900) - 300; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 180, y - 8); ctx.stroke(); } } }
-    else if (kind === 'ladies') { swStreet({ x: 1240, y: 210, z: 1 }); const L = [['g1', 160], ['a3', 330], ['book', 520], ['g7', 730], ['a1', 910], ['smith', 1100]]; const jx = -100 + lt * 980;
+    else if (kind === 'ladies') { swStreet({ x: 1240, y: 210, z: 1 }); const L = WB.on ? [['tammy', 300], ['bru', 640], ['blo', 980]] : [['g1', 160], ['a3', 330], ['book', 520], ['g7', 730], ['a1', 910], ['smith', 1100]]; const jx = -100 + lt * 980;
       L.forEach(([n, x], i) => { const near = clamp(1 - Math.abs(jx - x) / 260, 0, 1), faint = jx > x + 60 ? swEase((jx - x - 60) / 200) : 0; swChar(n, x, 640, swTall(n) * 1.25, { lean: -faint * (i % 2 ? 0.5 : 0.3), sq: near * 0.2, flip: jx > x }); if (jx > x - 60 && Math.random() < 0.35) bits.add({ x: x + rand(-40, 40), y: 640 - swTall(n) * 1.2, vy: -160, vx: rand(-50, 50), max: 0.9, r: rand(9, 17), kind: 'heart', col: '#ff5a8a' }); });
       swChar('jw', jx, 705, 330, { walk: lt * 8 }); }
     else if (kind === 'finale') { const k = clamp(lt / 2.3, 0, 1); if (!fz) { swPortrait(2, 1.62 - k * 0.42, 190 * (1 - swEase(k)), 60, 0.12 * (1 - swEase(k))); for (let i = 0; i < 9; i++) { const y = 40 + i * 80, x = ((lt * 1700 + i * 390) % 1900) - 300; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 200, y - 8); ctx.stroke(); } } else swPortrait(3, 1.24, 0, 96); }
@@ -317,7 +317,7 @@ function StrollTV(at = 0) {
       SW_SHOTS.forEach((s, i) => { if (T >= s[1] && !frozen[i]) { frozen[i] = 1; buzz(30); if (s[2] === 'finale') { bits.burst(W / 2, 260, 50, SW_CONF, 620, 500); swFx('heal', 0.6, 1.3, 0.5); } } });
       if (T > END) this.leave();
     },
-    leave() { swMusicStop(0.5); go(StrollWalk()); },
+    leave() { swMusicStop(0.5); go(WB.on ? BandTitle() : StrollWalk()); },
     draw() {
       ctx.fillStyle = '#120a14'; ctx.fillRect(0, 0, W, H);
       if (T < 0) {   // the set warms up
@@ -333,7 +333,7 @@ function StrollTV(at = 0) {
           ctx.save(); ctx.translate(W / 2, 500); ctx.rotate(-0.045); const s = swPop(k * 1.9); ctx.scale(s, s); swScript(SL.tv.title[0], -120, -8, 88, '#ffe9a8', '#3a1248', 0.18); ctx.restore();
           if (k > 0.45) { ctx.save(); ctx.translate(W / 2, 606); ctx.rotate(-0.045); const q = swPop((k - 0.45) * 2); ctx.scale(q, q); swScript(SL.tv.title[1], 8, 8, 132, '#4fc3c8', null); swScript(SL.tv.title[1], 0, 0, 132, '#ff5a9a', '#fff', 0.12); swScript(SL.tv.title[1], 0, 0, 132, '#ff5a9a', null); ctx.restore(); }
           if (k > 0.7 && k < 1.6) { const r = Math.sin((k - 0.7) / 0.9 * Math.PI) * 34; inSparkle(W / 2 + 3, 353, r); }   // the tooth
-          if (k > 2.2) { ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.4; bigText('Tap to go for a walk', W / 2, 40, 28, '#fff'); ctx.globalAlpha = 1; }
+          if (k > 2.2) { ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.4; bigText(WB.on ? 'Tap to start' : 'Tap to go for a walk', W / 2, 40, 28, '#fff'); ctx.globalAlpha = 1; }
         } else if (card) swNameCard(SL.tv[card], k / 1.4);
         if (k < 0.16) { ctx.fillStyle = `rgba(255,255,255,${1 - k / 0.16})`; ctx.fillRect(0, 0, W, H); }
       }

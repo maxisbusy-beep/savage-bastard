@@ -340,3 +340,26 @@ MEDAL_LINES.push(
   ['stroll', 2, 'janet', 'Those are nice tomatoes, Wes. Dream tomatoes.'],
   ['stroll', 3, 'jimmy', "There's a horseless carriage behind the shop. I'm not askin'."],
 );
+
+// Wes's game, the band version (band.js). John Wesley and his friends are on their way to band practice.
+const BAND_LINES = {
+  title: ['John Wesley', 'Band Practice'],
+  forge: { hint: 'Tap to hammer!', rope: 'Querido... that rope?', wes: "It's a good rope.", yell: '¡QUERIDO!', last: 'Huh.' },
+  how: ['Drag your finger. John Wesley follows it.', 'Shake hands with every family. They have your instruments.'],
+  start: 'Off to band practice!',
+  // what each family hands over: [instrument, what they say]
+  prickets: ['triangle', 'It has a nice little ring to it!'], greens: ['drums', 'We ALL play the drums!'], drakes: ['clarinet', "I've been told I sound like one."],
+  pages: ['flute', 'Bring it back. It is due Tuesday.'], bakers: ['cymbals', 'Careful, they were pie pans!'], adams: ['cello', 'We only play it at midnight.'],
+  smiths: ['sousaphone', 'Made it myself. Out of a tub.'], proctors: ['trumpet', 'You may begin... now.'], mckinneys: ['bagpipes', 'Every band needs the pipes, lad!'],
+  walk: [[200, 'tammy', "We can't have practice with no instruments, John Wesley!"], [1950, 'boomer', 'BOOMER!'], [2040, 'chip', 'SOONER!'], [4150, 'bru', "Y'all, we sound good!"], [6300, 'blo', 'John Wesley, stand by me!'], [8200, 'john', 'I like this neighborhood.']],
+  missed: (n) => n + ' of 9. Close enough!',
+  all: 'The whole band!',
+  band: 'Practice makes perfect!',
+  // the comic book scene. The first four lines are Max's words
+  comic: { john: ['The people coming from that church want to put their hands on us.', 'What could go wrong?'], bru: 'What happened to John?', blo: 'Like, I think, like he was...', jw: 'RUN!' },
+  card: ['JOHN', 'Best friend. Trumpet.', 'Status: FINE', 'Status: SAVED'], cardBlo: ['STATUS', 'Mid-sentence.', 'Status: FINE', 'Status: SAVED'],
+  green: ['Ahh.', 'Nice evening.', 'Huh.', 'Mornin\'.'],
+  car: 'Get to the Beretta!', go: 'Hang on!',
+  honk: 'Tap to honk',
+  home: "You're home now",
+};
