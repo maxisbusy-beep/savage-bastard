@@ -64,7 +64,7 @@ const IN_FINALE = 44, IN_END = 68;
 // =====================================================================
 const FP_IMG = {};
 for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', 'stef', 'jail-store']) {
-  const im = new Image(); im.src = 'intro/fp/' + n + '.webp?v=1'; FP_IMG[n] = im; INTRO_IMG['fp_' + n] = im;
+  const im = new Image(); im.src = 'intro/fp/' + n + '.webp?v=2'; FP_IMG[n] = im; INTRO_IMG['fp_' + n] = im;
 }
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
@@ -95,7 +95,7 @@ const FP_LOOKS = [
   { img: 'stef', side: 1, hold: 3.0, mirror: true, cards: ['stef'], people: [] },
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
-const FP_SIZE = 0.78;   // how big the shop owners are next to their shops (1 = original size)
+const FP_SIZE = 0.68;   // how big the shop owners are next to their shops (1 = original size)
 const FP_WALK = 1.0, FP_TURN = 0.8, FP_HOLD = 4.0, FP_START = 3.0, FP_VP = [0.484, 0.53];
 // lay the walk out on the clock
 (function () {
