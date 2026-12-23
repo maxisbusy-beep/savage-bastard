@@ -79,21 +79,23 @@ function ppGlow(x, y, r, col, a = 1) {
 }
 
 // ---------- the chase ----------
-function PosseChase(startBlock = 0) {
+function PosseChase(startBlock = 0, o = {}) {   // o = the band version (see band.js): easier, and it ends in the Beretta
   swLoad(); swDecode();
-  const Z = 0.82, camY = 1008 - H / Z, VW = W / Z, TOP = 716, BOT = SW_ROAD.bot, starts = [0]; PP.blocks.forEach((b, i) => starts.push(starts[i] + b.len)); const END = starts[3] + 900;
+  const P = o.pp || PP, ALL = P.blocks.reduce((a, b) => a + b.who.length, 0);
+  const Z = 0.82, camY = 1008 - H / Z, VW = W / Z, TOP = 716, BOT = SW_ROAD.bot, starts = [0]; P.blocks.forEach((b, i) => starts.push(starts[i] + b.len)); const END = starts[3] + 900;
   let t = 0, bi = clamp(startBlock, 0, 2), camX = starts[bi] - 200, shake = 0, slow = 0, phase = 'run', phT = 0, touched = 0, touchedAll = 0, healed = new Set(), healedAtStart = new Set(), fails = 0, shotUsed = false, shotT = 0, bub = [], pops = [], toast = null, dusk = 1, playT = 0;
   const me = { x: starts[bi] + 160, y: 830, ph: 0, flip: false, moving: false, face: 1, inv: 1.5, stun: 0, slip: 0, slipV: 0, slowT: 0, noRun: 0, hidden: false, dance: 0 };
+  let blockT = 0, leave = null; const green = o.pp ? wbGreen() : null;
   let posse = [], queue = [], spawnT = 1.2, tools = [], toolT = 1.5, bag = [], held = [], pud = [], shots = [], fx = null, happy = [], gate = 0, gateT = 0, talkT = 2, johnBack = 0;
   const bits = SwBits(), touches = new Map(); let steer = null, keys = {}; const flips = [];
-  const block = () => PP.blocks[Math.min(bi, 2)], inBlock = () => block().who.filter(n => healed.has(n)).length, need = () => Math.max(0, block().need - inBlock());
+  const block = () => P.blocks[Math.min(bi, 2)], inBlock = () => block().who.filter(n => healed.has(n)).length, need = () => o.pp && blockT > P.patience ? 0 : Math.max(0, block().need - inBlock()), CAR = starts[3] + 420;
   const say = (who, text, at) => { bub = bub.filter(b => b.at !== at); bub.push({ who, text, at, t: 1.1 + text.length * 0.045 }); if (bub.length > 3) bub.shift(); swSay(who, text); };
   const pop = (x, y, txt, col = '#ffe27a', size = 40) => pops.push({ x, y, txt, col, size, t: 1.2 });
   const slotBox = i => ({ x: W - 156 - i * 150, y: H - 156, w: 138, h: 138 });
   function startBlock_(i, fresh) {
-    bi = i; gate = 0; gateT = 0; queue = block().who.filter(n => !healed.has(n)); spawnT = fresh ? 1.4 : 0.6; tools = []; toolT = 0.6; pud = []; shots = [];
+    bi = i; blockT = 0; gate = 0; gateT = 0; queue = block().who.filter(n => !healed.has(n)); spawnT = fresh ? 1.4 : 0.6; tools = []; toolT = 0.6; pud = []; shots = [];
   }
-  function spawn(n, x, y) { posse.push({ n, x, y, vx: 0, vy: 0, ph: rand(0, 6), flip: false, sp: (PP.pace[n] || 104) * block().pace * (1 - Math.min(0.3, fails * 0.1)) * rand(0.94, 1.06), cd: rand(2.5, 5), dash: 0, warn: 0, push: 0, px: 0, py: 0, turn: 0 }); }
+  function spawn(n, x, y) { posse.push({ n, x, y, vx: 0, vy: 0, ph: rand(0, 6), flip: false, sp: (P.pace[n] || 104) * block().pace * (1 - Math.min(0.3, fails * 0.1)) * rand(0.94, 1.06), cd: rand(2.5, 5), dash: 0, warn: 0, push: 0, px: 0, py: 0, turn: 0 }); }
   function heal(p, why) {
     if (p.gone) return; p.gone = true; healed.add(p.n); const n = p.n; happy.push({ n, x: p.x, y: p.y, t: 0, hx: p.x + rand(-60, 60), hy: rand(652, 672), ph: rand(0, 6) }); swFx('heal', 0.7, rand(0.92, 1.12)); buzz(20); bits.burst(p.x, p.y - 120, 18, SW_CONF, 340); bits.burst(p.x, p.y - 150, 4, ['#ff5a8a'], 160, -60, 'heart');
     combo.n++; combo.t = 0.7; if (Math.random() < 0.5 || n === 'john') say(n, n === 'john' ? SL.johnBack[0] : pick(SL.healed), happy[happy.length - 1]);
@@ -119,9 +121,10 @@ function PosseChase(startBlock = 0) {
   function touchedBy(p) {
     if (me.inv > 0 || me.hidden || phase !== 'run' || (fx && (fx.n === 'album' || fx.n === 'car'))) return; me.inv = 2.3; me.stun = 0.45; shake = 0.5; buzz([60, 30, 60]);
     for (const q of posse) { const dx = q.x - me.x, dy = q.y - me.y, d = Math.hypot(dx, dy) || 1; if (d < 330) { q.push = 0.45; q.px = dx / d * 560; q.py = dy / d * 200; } }
-    if (touched + 1 >= PP.touches && !shotUsed) { shotUsed = true; shotT = 2.2; sfx('bang'); for (const q of posse) { q.push = 0.7; q.px *= 1.5; } touched = 1; pop(me.x, me.y - 300, 'They let go!', '#b8f07a'); return; }   // somebody out there is looking out for him
-    touched++; touchedAll++; swFx('touch', 0.9); pop(me.x, me.y - 290, 'HANDS LAID!', '#ffb0c8', 46); if (touched < PP.touches) say('jw', pick(SL.touched), me);
-    if (touched >= PP.touches) { phase = 'caught'; phT = 0; swMusicStop(0.3); swFx('amen', 1, 1, 0.3); me.inv = 99; }
+    if (o.pp && touched + 1 >= P.touches) { touched = 0; me.inv = 3; pop(me.x, me.y - 300, 'They let go!', '#b8f07a'); return; }   // the easy version never ends early
+    if (touched + 1 >= P.touches && !shotUsed) { shotUsed = true; shotT = 2.2; sfx('bang'); for (const q of posse) { q.push = 0.7; q.px *= 1.5; } touched = 1; pop(me.x, me.y - 300, 'They let go!', '#b8f07a'); return; }   // somebody out there is looking out for him
+    touched++; touchedAll++; swFx('touch', 0.9); pop(me.x, me.y - 290, 'HANDS LAID!', '#ffb0c8', 46); if (touched < P.touches) say('jw', pick(SL.touched), me);
+    if (touched >= P.touches) { phase = 'caught'; phT = 0; swMusicStop(0.3); swFx('amen', 1, 1, 0.3); me.inv = 99; }
   }
   function special(p, dt) {   // every family has its own way of being helpful
     const d = Math.hypot(p.x - me.x, p.y - me.y); p.cd -= dt; if (p.warn > 0) { p.warn -= dt; if (p.warn <= 0) { if (p.n === 'duck') { p.dash = 0.75; swFx('quack', 0.8); } if (p.n === 'smith') { shake = 0.4; swFx('clang', 0.8, 0.6); fx2.push({ x: p.x, y: p.y, t: 0 }); } } return; }
@@ -135,13 +138,14 @@ function PosseChase(startBlock = 0) {
     else p.cd = 9;
   }
   const fx2 = [];   // hammer rings
+  function drive() { phase = 'leave'; phT = 0; me.hidden = true; swMusicStop(1.6); swFx('engine', 1); swFx('horn', 0.9, 1, 0.5); buzz(60); leave = { x: CAR, v: 0 }; say('boomer', WL.go, leave); }
   function win() { phase = 'florida'; phT = 0; swMusicStop(1.4); }
   function retry() {
     healed = new Set(healedAtStart); happy = happy.filter(h => healed.has(h.n)); fails++; touched = 0; posse = []; held = ['album']; fx = null; bub = []; pops = []; fx2.length = 0; phase = 'run'; phT = 0; Object.assign(me, { x: starts[bi] + 160, y: 830, inv: 2, stun: 0, slip: 0, slowT: 0, noRun: 0, hidden: false }); steer = null; johnBack = 0; camX = me.x - 300;
     const left = leftovers(); left.forEach((n, i) => spawn(n, me.x - 700 - i * 90, rand(TOP, BOT))); startBlock_(bi, true);
   }
-  const leftovers = () => PP.blocks.slice(0, bi).flatMap(b => b.who).filter(n => !healed.has(n));
-  if (bi) { for (const b of PP.blocks.slice(0, bi)) for (const n of b.who) healed.add(n); healedAtStart = new Set(healed); }
+  const leftovers = () => P.blocks.slice(0, bi).flatMap(b => b.who).filter(n => !healed.has(n));
+  if (bi) { for (const b of P.blocks.slice(0, bi)) for (const n of b.who) healed.add(n); healedAtStart = new Set(healed); }
   startBlock_(bi, true);
 
   // Two fingers at once (one steers, one taps a tool), so this scene listens for itself.
@@ -162,12 +166,13 @@ function PosseChase(startBlock = 0) {
       if (combo.t > 0 && (combo.t -= dt) <= 0) { if (combo.n >= 3) { pop(me.x, me.y - 330, combo.n >= 6 ? 'HALLELUJAH! x' + combo.n : combo.n >= 4 ? 'AMEN! x' + combo.n : 'x' + combo.n + '!', '#ffe27a', 62); if (combo.n >= 5) swFx('amen', 0.7, 1.25); } combo.n = 0; }
       for (const h of happy) { h.t += dt; if (h.t > 0.6) { h.x += (h.hx - h.x) * Math.min(1, dt * 2.2); h.y += (h.hy - h.y) * Math.min(1, dt * 2.2); } }
       if (phase === 'caught') { if (phT > 0.6 && phT - real <= 0.6) buzz(120); return; }
+      if (phase === 'leave') { leave.v += (phT > 1 ? 900 : 0) * real; leave.x += leave.v * real; if (leave.v > 50 && Math.random() < 0.7) bits.add({ x: leave.x - 170, y: me.y - 10, vx: -80, vy: -30, max: 0.7, r: rand(8, 18), kind: 'dot', col: 'rgba(230,225,240,0.6)' }); for (const p of posse) { p.ph += dt * 4; p.x += (leave.x > p.x ? 1 : -1) * 60 * dt; p.flip = leave.x < p.x; } if (green) green.update(dt, camX, VW); if (phT > 3.6) { off(); WB.healed = healed.size; go(BandDrive()); } return; }
       if (phase === 'florida') { me.x += 300 * dt; me.ph += 300 * dt / 32; me.moving = true; me.flip = false; camX += (me.x - 500 - camX) * Math.min(1, dt * 2); if (phT > 2.2) { off(); go(StrollFlorida(healed.size, touchedAll)); } return; }
-      playT += dt; me.inv = Math.max(0, me.inv - dt); me.stun = Math.max(0, me.stun - dt); me.slip = Math.max(0, me.slip - dt); me.slowT = Math.max(0, me.slowT - dt); me.noRun = Math.max(0, me.noRun - dt); me.dance = Math.max(0, me.dance - dt);
+      playT += dt; blockT += dt; if (green) green.update(dt, camX, VW); me.inv = Math.max(0, me.inv - dt); me.stun = Math.max(0, me.stun - dt); me.slip = Math.max(0, me.slip - dt); me.slowT = Math.max(0, me.slowT - dt); me.noRun = Math.max(0, me.noRun - dt); me.dance = Math.max(0, me.dance - dt);
       // John Wesley follows the finger (or the arrow keys)
       let dx = 0, dy = 0, v = 0; const f = steer !== null && touches.get(steer);
-      if (f) { dx = camX + f.x / Z - me.x; dy = clamp(camY + f.y / Z, TOP, BOT) - me.y; const d = Math.hypot(dx, dy); if (d > 12) { v = Math.min(PP.speed, d * 7); dx /= d; dy /= d; } }
-      const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0); if (kx || ky) { const d = Math.hypot(kx, ky); dx = kx / d; dy = ky / d; v = PP.speed; }
+      if (f) { dx = camX + f.x / Z - me.x; dy = clamp(camY + f.y / Z, TOP, BOT) - me.y; const d = Math.hypot(dx, dy); if (d > 12) { v = Math.min(P.speed, d * 7); dx /= d; dy /= d; } }
+      const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0); if (kx || ky) { const d = Math.hypot(kx, ky); dx = kx / d; dy = ky / d; v = P.speed; }
       if (me.slowT > 0) v *= 0.42; if (me.noRun > 0) v *= 0.5; if (me.stun > 0 || me.hidden) v = 0; if (me.slip > 0) { dx = me.slipV; dy = 0; v = 420; }
       me.moving = v > 20; if (v) { me.x += dx * v * dt; me.y += dy * v * 0.85 * dt; me.ph += v * dt / 34; if (Math.abs(dx) > 0.15) { me.flip = dx < 0; me.face = dx < 0 ? -1 : 1; } }
       me.y = clamp(me.y, TOP, BOT); me.x = clamp(me.x, starts[bi] + 50 - (gate ? 0 : 0), gate || bi > 2 ? END + 400 : starts[bi + 1] - 120);
@@ -192,17 +197,17 @@ function PosseChase(startBlock = 0) {
       for (const s of shots) { s.t += dt; const k = Math.min(1, s.t / s.len); if (s.kind === 'tom') { s.x = swMix(s.sx, s.p.x, k); s.y = swMix(s.sy, s.p.y - 130, k) - Math.sin(k * Math.PI) * 130; if (k >= 1) { s.dead = true; swFx('splat', 0.8, rand(0.9, 1.2)); bits.burst(s.p.x, s.p.y - 130, 12, ['#d8281e', '#ff5a3a', '#7ac04a'], 300, 700, 'dot'); heal(s.p); } } else { s.x = swMix(s.sx, s.tx, k); s.y = swMix(s.sy, s.ty, k) - Math.sin(k * Math.PI) * 190; if (k >= 1) { s.dead = true; if (!me.hidden && Math.hypot(s.tx - me.x, (s.ty - me.y) * 1.8) < 64 && me.inv <= 0) { me.slowT = 1.3; pop(me.x, me.y - 270, 'A pamphlet!', '#fff'); swFx('pop', 0.8, 0.5); } } } } shots = shots.filter(s => !s.dead);
       for (const r of fx2) { r.t += dt; const R = r.t * 520; if (!r.hit && R < 330 && !me.hidden && me.inv <= 0 && Math.abs(Math.hypot(r.x - me.x, (r.y - me.y) * 2) - R) < 26) { r.hit = true; me.stun = 0.55; shake = 0.3; pop(me.x, me.y - 270, 'WOBBLE!', '#ffcf8a'); } } while (fx2.length && fx2[0].t > 0.65) fx2.shift();
       // healing tools turn up somewhere away from him
-      if (tools.length < 2 && held.length + tools.length < 3) { toolT -= dt; if (toolT <= 0 && (posse.length || queue.length)) { toolT = PP.toolEvery; if (!bag.length) bag = PP_TOOLS.slice().sort(() => Math.random() - 0.5); let x = 0, y = 0; for (let i = 0; i < 20; i++) { x = clamp(me.x + rand(-700, 900), starts[bi] + 160, (gate ? END - 700 : starts[bi + 1]) - 200); y = rand(TOP + 20, BOT - 10); if (Math.abs(x - me.x) > 330) break; } tools.push({ n: bag.pop(), x, y, t: 0 }); } }
-      for (const q of tools) { q.t += dt; if (held.length < PP.hold && !me.hidden && Math.hypot(q.x - me.x, (q.y - me.y) * 1.5) < 72) { q.got = true; held.push(q.n); swFx('pop', 1, 1.3); swFx('heal', 0.35, 1.5); buzz(25); toast = { t: 1.8, text: SL.tools[q.n] + '! Tap its button to use it' }; } } tools = tools.filter(q => !q.got);
+      if (tools.length < 2 && held.length + tools.length < 3) { toolT -= dt; if (toolT <= 0 && (posse.length || queue.length)) { toolT = P.toolEvery; if (!bag.length) bag = PP_TOOLS.slice().sort(() => Math.random() - 0.5); let x = 0, y = 0; for (let i = 0; i < 20; i++) { x = clamp(me.x + rand(-700, 900), starts[bi] + 160, (gate ? END - 700 : starts[bi + 1]) - 200); y = rand(TOP + 20, BOT - 10); if (Math.abs(x - me.x) > 330) break; } tools.push({ n: bag.pop(), x, y, t: 0 }); } }
+      for (const q of tools) { q.t += dt; if (held.length < P.hold && !me.hidden && Math.hypot(q.x - me.x, (q.y - me.y) * 1.5) < 72) { q.got = true; held.push(q.n); swFx('pop', 1, 1.3); swFx('heal', 0.35, 1.5); buzz(25); toast = { t: 1.8, text: SL.tools[q.n] + '! Tap its button to use it' }; } } tools = tools.filter(q => !q.got);
       // the road opens
       if (!gate && need() === 0 && bi <= 2) { gate = 0.01; bub = []; swFx('heal', 1, 0.8); swFx('horn', 0.6); shake = 0.4; pop(me.x, me.y - 380, SL.open, '#b8f07a', 54); bits.burst(starts[bi + 1], 820, 50, SW_CONF.concat(['#c89456', '#fff']), 640, 900); }
-      if (gate) { gateT += dt; if (bi < 2 && me.x > starts[bi + 1] + 60) { for (const n of queue) spawn(n, camX - 150 - rand(0, 300), rand(TOP, BOT)); healedAtStart = new Set(healed); startBlock_(bi + 1); touched = Math.max(0, touched - 1); } if (bi === 2 && me.x > END - 60) win(); }
+      if (gate) { gateT += dt; if (bi < 2 && me.x > starts[bi + 1] + 60) { for (const n of queue) spawn(n, camX - 150 - rand(0, 300), rand(TOP, BOT)); healedAtStart = new Set(healed); startBlock_(bi + 1); touched = Math.max(0, touched - 1); } if (bi === 2 && !o.pp && me.x > END - 60) win(); if (bi === 2 && o.pp && me.x > CAR - 60) { drive(); return; } }
       if (johnBack > 0) { const a = johnBack; johnBack += dt; const jh = happy.find(h => h.n === 'john'); if (a < 2.6 && johnBack >= 2.6) say('jw', SL.johnBack[1], me); if (a < 4.4 && johnBack >= 4.4 && jh) say('john', SL.johnBack[2], jh); }
     },
     draw() {
       if (!swReady('street1', 'street2', 'pals', 'folks', 'posse', 'florida')) { ctx.fillStyle = '#2a1044'; ctx.fillRect(0, 0, W, H); swScript('Here they come...', W / 2, H / 2, 60, '#ffe27a', null); return; }
       const sun = clamp((camX + VW * 0.5 - starts[3]) / 900, 0, 1); ctx.save(); if (shake > 0) ctx.translate(rand(-16, 16) * shake, rand(-16, 16) * shake);
-      swStreet({ x: camX, y: camY, z: Z }, -1536); const warm = healed.size / PP_ALL * 0.2; ctx.fillStyle = `rgba(40,14,84,${(0.56 - warm) * (1 - sun)})`; ctx.fillRect(0, 0, W, H);
+      swStreet({ x: camX, y: camY, z: Z }, -1536); const warm = healed.size / ALL * 0.2; ctx.fillStyle = `rgba(40,14,84,${(0.56 - warm) * (1 - sun)})`; ctx.fillRect(0, 0, W, H);
       if (sun > 0) { const g = ctx.createLinearGradient(W, 0, 0, 0); g.addColorStop(0, `rgba(255,170,120,${0.7 * sun})`); g.addColorStop(1, 'rgba(255,190,150,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
       ctx.save(); ctx.scale(Z, Z); ctx.translate(-camX, -camY); const vis = (x, m = 320) => x > camX - m && x < camX + VW + m;
       for (const h of happy) if (vis(h.x)) ppGlow(h.x, h.y, 210, 'rgba(255,214,120,0.75)', 0.7); for (const q of tools) ppGlow(q.x, q.y, 130 + Math.sin(t * 5) * 14, 'rgba(255,240,150,1)', 0.9); ppGlow(me.x, me.y, 240, 'rgba(255,220,200,0.6)', 0.55);
@@ -211,8 +216,10 @@ function PosseChase(startBlock = 0) {
       if (fx && fx.n === 'album') { const r = Math.min(380, fx.t * 420), a = Math.min(1, (fx.len - fx.t) * 2); ctx.save(); ctx.globalAlpha = a * 0.62; for (let i = 0; i < 16; i++) { ctx.fillStyle = SW_CONF[(i + Math.floor(fx.t * 6)) % 6]; ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.ellipse(me.x, me.y, r, r * 0.42, 0, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.fill(); } ctx.globalAlpha = a; ctx.restore(); }
       const list = [];
       // the potluck across the road
-      PP.blocks.forEach((b, i) => { const x = starts[i + 1]; if (!vis(x, 500) || (i < bi) || (i === bi && gate && gateT > 1.4)) return; const f = i === bi && gate ? gateT : 0; for (let q = 0; q < 4; q++) list.push([706 + q * 82, () => ppTable(x + (q % 2) * 26, 706 + q * 82, q, f, t)]); list.push([970, () => { if (!f) ppGateSign(x - 26, 700, t); }]); });
-      if (vis(END, 700)) list.push([690, () => ppFloridaSign(END - 40, 700, t)]);
+      P.blocks.forEach((b, i) => { const x = starts[i + 1]; if (!vis(x, 500) || (i < bi) || (i === bi && gate && gateT > 1.4)) return; const f = i === bi && gate ? gateT : 0; for (let q = 0; q < 4; q++) list.push([706 + q * 82, () => ppTable(x + (q % 2) * 26, 706 + q * 82, q, f, t)]); list.push([970, () => { if (!f) ppGateSign(x - 26, 700, t); }]); });
+      if (green && vis(green.x)) list.push([green.y, () => green.draw(t)]);
+      if (o.pp && vis(CAR, 500)) { const cx = leave ? leave.x : CAR; list.push([870, () => { swShadow(cx, 868, 175, 0.35); ppTool('car', cx, 812 + (leave ? Math.sin(t * 40) * 2 : 0), 300); if (!leave && gate) { const b = Math.sin(t * 6) * 10; ctx.fillStyle = '#b8f07a'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx, 700 + b); ctx.lineTo(cx - 34, 655 + b); ctx.lineTo(cx + 34, 655 + b); ctx.closePath(); ctx.fill(); ctx.stroke(); } }]); if (!leave) ['boomer', 'tammy', 'bru', 'chip'].forEach((n, i) => { const fx_ = CAR + [-215, 200, 270, 335][i], fy = 800 + (i % 2) * 60; list.push([fy, () => { swShadow(fx_, fy, 50); swChar(n, fx_, fy, swTall(n) * swDepth(fy), { flip: true, lean: Math.sin(t * 7 + i) * 0.06 }); }]); }); }
+      if (!o.pp && vis(END, 700)) list.push([690, () => ppFloridaSign(END - 40, 700, t)]);
       for (const h of happy) if (vis(h.x)) list.push([h.y, () => { const k = swDepth(h.y), q = clamp(h.t / 0.5, 0, 1), b = Math.abs(Math.sin(t * 7.2 + h.ph)); swShadow(h.x, h.y, 50 * k); swChar(q < 0.5 ? h.n + '_t' : h.n, h.x, h.y - (q < 1 ? Math.sin(q * 3.14) * 90 : b * 20), swTall(h.n) * k, { sx: Math.max(0.1, Math.abs(1 - 2 * q)), lean: Math.sin(t * 7.2 + h.ph) * 0.09, sq: q >= 1 ? (0.5 - b) * 0.16 : 0, flip: q >= 1 && Math.floor(t * 1.15 + h.ph) % 2 === 0 }); }]);
       for (const p of posse) if (vis(p.x)) list.push([p.y, () => { const k = swDepth(p.y), h = swTall(p.n) * k; swShadow(p.x, p.y, 54 * k, 0.4); swChar(p.n + '_t', p.x + (p.warn > 0 ? Math.sin(t * 60) * 4 : 0), p.y, h, { walk: p.n === 'a1' ? null : p.ph, flip: p.flip, stride: 0.3, sway: 0.05, lean: Math.sin(t * 2.2 + p.ph * 0.2) * 0.04 + (p.dash > 0 ? (p.flip ? -0.22 : 0.22) : 0), ax: p.n === 'a1' ? 0.4 : 0.5, sq: p.warn > 0 ? 0.35 : 0 }); swHalo(p.x, p.y - h - 22, k, t + p.x * 0.01); if (p.warn > 0) bigText('!', p.x, p.y - h - 66, 60, '#ff5a3a'); }]);
       for (const q of tools) if (vis(q.x)) list.push([q.y, () => { swShadow(q.x, q.y, 40); ppTool(q.n, q.x, q.y - 62 + Math.sin(t * 4 + q.x) * 8, 112 * swPop(q.t * 2.5)); if (Math.sin(t * 5 + q.x) > 0.3) inSparkle(q.x + 48, q.y - 104, 9); }]);
@@ -233,22 +240,23 @@ function PosseChase(startBlock = 0) {
       if (shotT > 0) savageFlash(shotT * 0.8);
       if (phase === 'caught') ppCaught(phT, bRetry);
       if (phase === 'florida') { ctx.fillStyle = `rgba(255,214,178,${swEase((phT - 0.8) / 1.3)})`; ctx.fillRect(0, 0, W, H); }
+      if (phase === 'leave' && phT > 2.7) { ctx.fillStyle = `rgba(255,214,178,${swEase((phT - 2.7) / 0.9)})`; ctx.fillRect(0, 0, W, H); } if (o.pp && phase === 'run') swSkip();
       if (t < 0.5) { ctx.fillStyle = `rgba(30,8,50,${1 - t * 2})`; ctx.fillRect(0, 0, W, H); }
     },
     hud(sun) {
       if (phase !== 'run') return; const u = Math.min(UI, 1.2);
       // laid-on hands: three of these and he's saved
-      ctx.fillStyle = 'rgba(30,10,50,0.62)'; rrect(18, 16, 216, 62, 31); ctx.fill(); for (let i = 0; i < PP.touches; i++) ppHand(58 + i * 66, 47, 22, i < touched, t);
-      const w = 420 * u, x = W / 2 - w / 2; ctx.fillStyle = 'rgba(30,10,50,0.62)'; rrect(x, 16, w, 62, 31); ctx.fill(); swHeart(x + 36, 47, 16); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `bold ${Math.round(30 * u)}px Georgia, serif`; ctx.fillText(healed.size + ' of ' + PP_ALL, x + 64, 48);
-      const bw = w - 64 - 175 * u, bx = x + 60 + 150 * u; ctx.fillStyle = 'rgba(255,255,255,0.25)'; rrect(bx, 38, bw, 18, 9); ctx.fill(); ctx.fillStyle = '#ff5a8a'; if (healed.size) { rrect(bx, 38, Math.max(18, bw * healed.size / PP_ALL), 18, 9); ctx.fill(); }
+      ctx.fillStyle = 'rgba(30,10,50,0.62)'; rrect(18, 16, 216, 62, 31); ctx.fill(); for (let i = 0; i < P.touches; i++) ppHand(58 + i * 66, 47, 22, i < touched, t);
+      const w = 420 * u, x = W / 2 - w / 2; ctx.fillStyle = 'rgba(30,10,50,0.62)'; rrect(x, 16, w, 62, 31); ctx.fill(); swHeart(x + 36, 47, 16); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = `bold ${Math.round(30 * u)}px Georgia, serif`; ctx.fillText(healed.size + ' of ' + ALL, x + 64, 48);
+      const bw = w - 64 - 175 * u, bx = x + 60 + 150 * u; ctx.fillStyle = 'rgba(255,255,255,0.25)'; rrect(bx, 38, bw, 18, 9); ctx.fill(); ctx.fillStyle = '#ff5a8a'; if (healed.size) { rrect(bx, 38, Math.max(18, bw * healed.size / ALL), 18, 9); ctx.fill(); }
       const msg = toast ? toast.text : gate ? SL.open + '  ▶' : SL.need(need()); swScript(msg, W / 2, 110, 32 * u, toast ? '#ffe27a' : gate ? '#b8f07a' : '#fff', '#2a0e44', 0.24);
       if (gate) { ctx.save(); ctx.translate(W - 70 + Math.sin(t * 7) * 12, 330); ctx.fillStyle = '#b8f07a'; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-34, -18); ctx.lineTo(4, -18); ctx.lineTo(4, -42); ctx.lineTo(48, 0); ctx.lineTo(4, 42); ctx.lineTo(4, 18); ctx.lineTo(-34, 18); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
-      for (let i = 0; i < PP.hold; i++) { const b = slotBox(i), n = held[i], p = n ? 1 + Math.sin(t * 6 + i) * 0.03 : 1; ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale(p, p); ctx.fillStyle = n ? '#ffe27a' : 'rgba(30,10,50,0.45)'; ctx.strokeStyle = n ? INK : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 66, 0, 7); ctx.fill(); ctx.stroke(); if (n) { ppTool(n, 0, -6, 88); ctx.font = 'bold 20px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText('USE', 0, 48); ctx.fillStyle = '#b0206a'; ctx.fillText('USE', 0, 48); } ctx.restore(); }
+      for (let i = 0; i < P.hold; i++) { const b = slotBox(i), n = held[i], p = n ? 1 + Math.sin(t * 6 + i) * 0.03 : 1; ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.scale(p, p); ctx.fillStyle = n ? '#ffe27a' : 'rgba(30,10,50,0.45)'; ctx.strokeStyle = n ? INK : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 66, 0, 7); ctx.fill(); ctx.stroke(); if (n) { ppTool(n, 0, -6, 88); ctx.font = 'bold 20px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.strokeText('USE', 0, 48); ctx.fillStyle = '#b0206a'; ctx.fillText('USE', 0, 48); } ctx.restore(); }
       for (const q of tools) { const x = (q.x - camX) * Z; if (x > 40 && x < W - 40) continue; const L = x <= 40; ctx.save(); ctx.translate(L ? 52 : W - 52, clamp((q.y - 60 - camY) * Z, 160, 540)); ctx.fillStyle = '#ffe27a'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(L ? -48 : 48, 0); ctx.lineTo(L ? -34 : 34, -11); ctx.lineTo(L ? -34 : 34, 11); ctx.closePath(); ctx.fillStyle = '#ffe27a'; ctx.fill(); ctx.stroke(); ppTool(q.n, 0, 0, 46); ctx.restore(); }
       if (playT < 7 && bi === 0) { ctx.globalAlpha = Math.min(1, 7 - playT); bigText('Hold your finger where he should run', W / 2, 660, 34, '#fff'); ctx.globalAlpha = 1; }
       ctx.fillStyle = 'rgba(30,10,50,0.5)'; rrect(bQuit.x, bQuit.y, bQuit.w, bQuit.h, 23); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = 'bold 22px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Quit', bQuit.x + bQuit.w / 2, bQuit.y + bQuit.h / 2);
     },
-    tap(x, y) { if (phase === 'caught' && phT > 1.6 && inside(bRetry, x, y)) { swFx('pop'); retry(); } else if (phase === 'run' && inside(bQuit, x, y)) { off(); swMusicStop(); go(StrollMenu()); } },
+    tap(x, y) { if (o.pp && phase === 'run' && swSkipHit(x, y)) { off(); WB.healed = healed.size; go(BandDrive()); return; } if (o.pp && phase === 'run' && inside(bQuit, x, y)) { off(); swMusicStop(); go(BandMenu()); return; } if (phase === 'caught' && phT > 1.6 && inside(bRetry, x, y)) { swFx('pop'); retry(); } else if (phase === 'run' && inside(bQuit, x, y)) { off(); swMusicStop(); go(StrollMenu()); } },
     move() {},   // steering is handled above; this tells the game not to treat drags as swipes
     debug: () => ({ x: me.x, y: me.y, bi, phase, touched, healed: healed.size, posse: posse.map(p => ({ n: p.n, x: p.x, y: p.y, dash: p.dash })), tools: tools.map(q => ({ ...q })), held: held.slice(), gate, fx: fx && fx.n, fails, playT, me, camX, need: need(), end: END, pud }),
     steerTo(wx, wy) { touches.set('bot', { x: (wx - camX) * Z, y: (wy - camY) * Z }); steer = 'bot'; }, use: i => useTool(i), give: n => held.push(n), cheat: n => { for (const p of posse.slice()) heal(p); },
@@ -323,7 +331,7 @@ function StrollWake(healed = 0, touched = 0) {
     [17.6, () => { whisper = [W_.dream[0], 2.4]; swSay('wes', W_.dream[0]); }], [20.2, () => { whisper = [W_.dream[1], 2.6]; swSay('wes', W_.dream[1]); }], [23, () => { whisper = [W_.dream[2], 2.2]; swSay('wes', W_.dream[2]); }], [25.4, () => say('angel', W_.angel, ...ppHead('angel'))],
     [27.6, () => pat()], [28.05, () => pat()], [28.8, () => say('german', W_.back[0], 860, 210, 1.7)], [30.7, () => say('german', W_.back[1], 860, 210, 2.6)], [33.4, () => { pan = 0; bub = null; }],
   ]; let whisper = null; const pat = () => { taps++; shake = 0.22; swFx('pat', 1); buzz(45); };
-  const end = () => { go(StrollEnd(healed, touched)); };
+  const end = () => { go(WB.on ? BandEnd() : StrollEnd(healed, touched)); };
   // how far open his eyes are
   const lids = () => { const f = [[0, 0], [1.4, 0], [1.9, 0.34], [2.3, 0.1], [2.9, 0.42], [4.2, 0.38], [4.45, 0], [4.7, 0.5], [6.6, 0.55], [6.8, 0.06], [7.1, 0.75], [8.4, 0.8], [8.55, 0], [8.8, 1.1], [16, 1.1], [16.1, 0], [16.3, 1.1], [99, 1.1]]; for (let i = 1; i < f.length; i++) if (t < f[i][0]) return swMix(f[i - 1][1], f[i][1], swEase((t - f[i - 1][0]) / (f[i][0] - f[i - 1][0]))); return 1.1; };
   return {
