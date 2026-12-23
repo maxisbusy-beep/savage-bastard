@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v52 paperboy';
+const VERSION = 'v53 tonic';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
