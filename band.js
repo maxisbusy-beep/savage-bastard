@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -128,8 +128,10 @@ function BandForge() {
         if (k < 1.5) rope(W / 2 + tw, -60, W / 2 - tw, 560, 86, n); else { const s = (k - 1.5) * 1500; rope(W / 2, -60, W / 2 + Math.sin(t * 40) * 26, 230 - s * 0.2, 86, 0.3); rope(W / 2, 330 + s, W / 2, 620 + s, 86, 0.3); } anvil(W / 2, 640 + (k > 1.5 ? (k - 1.5) * 1700 : 0), 560); ctx.restore(); ppGlow(W, 300, 700, 'rgba(255,140,40,0.8)', 0.5); }
       else if (shot === 'german') { room(2.5 + k * 0.25, 345, 420, { gone: true }); }
       else if (shot === 'wes') { room(2.3 + k * 0.2, 640, 440, { gone: true, shadow: 0.6 }); wbFade('#0a0402', swEase(k / 1.2) * 0.45); }
-      else if (shot === 'fall') {   // straight up, in slow motion
-        const q = k / 2, e = Math.pow(q, 3.2); ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.12 + k * 0.05); ctx.scale(1.5 + k * 0.1, 1.5 + k * 0.1); ctx.translate(-W / 2, -170); if (swReady('shop')) ctx.drawImage(SW_IMG.shop, 0, 0, W, H); ctx.restore(); wbFade('#120802', 0.62); lines(clamp(k, 0, 1)); anvil(W / 2 + Math.sin(k * 3) * 14 * (1 - e), H / 2 - 30 + e * 40, 150 + e * 2300, -0.5 + k * 0.32); }
+      else if (shot === 'fall') {   // from up in the beams, in slow motion: he looks up, the anvil drops away from us toward him
+        const q = k / 2, z = 1.02 + swEase(q) * 0.5 + Math.pow(q, 8) * 1.6, fx = 622, fy = 262; ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(Math.sin(k * 1.4) * 0.03); ctx.scale(z, z); ctx.translate(-swMix(W / 2, fx, swEase(q)), -swMix(H / 2, fy + 40, swEase(q)));
+        if (swReady('lookup')) ctx.drawImage(SW_IMG.lookup, 0, 0, W, H); ctx.fillStyle = `rgba(0,0,0,${0.1 + q * 0.4})`; ctx.beginPath(); ctx.ellipse(660, 560, 90 + q * 130, 50 + q * 70, 0, 0, 7); ctx.fill(); ctx.restore(); wbFade('#120802', q * 0.2); lines(clamp(k - 0.3, 0, 1) * 0.8);
+        const e = Math.pow(q, 1.6); anvil(swMix(1120, W / 2, e), swMix(-330, H / 2 - 150, e), swMix(1000, 230, e), -0.5 + k * 0.5); }
       else { const pan = swEase((q0 - 1.6) / 1.2); room(1.5 - swEase(q0 / 1.4) * 0.35 + pan * 0.05, 640 + pan * 60, 400 + pan * 50, { gone: true, after: () => {
           const b = q0 < 0.75 ? 0 : q0 - 0.75, x = WX + 6 + b * 300 * (b < 0.55 ? 1 : 0.55 / b), y = b < 0.55 ? 302 + Math.max(0, 0.3 - q0) * -40 - b * 260 + b * b * 1690 : 654; anvil(x, y, 160, b < 0.55 ? b * 5 : Math.PI * 2 * 0);
           const lay = swEase((q0 - 1.5) / 0.7); for (let i = 0; i < 6; i++) { const a = q0 * 4 + i * 1.05; inSparkle(WX + lay * 330 + Math.cos(a) * 110, swMix(300, 560, lay) + Math.sin(a) * 28, 13); } } });

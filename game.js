@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v68 a stroll in the park';
+const VERSION = 'v73 band practice (test)';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -26,9 +26,11 @@ const poster = new Image();
 poster.src = 'poster.jpg';
 // Character cut-outs from Max's art
 const IMG = {};
-for (const n of ['jerry', 'youngjimmy']) { IMG[n] = new Image(); IMG[n].src = n + '.webp'; }
+for (const n of ['youngjimmy']) { IMG[n] = new Image(); IMG[n].src = n + '.webp'; }
 // The Mustache's drawn poses, side by side (500 x 580 each): 0-3 walking, 4 standing, 5 crouched, 6 bristling
 IMG.moves = new Image(); IMG.moves.src = 'mustache-moves.webp?v=1';
+// Jerry Mark's drawn poses (720 x 1112 each): 0 fists up, 1 shouting, 2 laughing, 3 furious, 4 mouth full of soap, 5 flinching, 6 shouting red-faced
+IMG.jposes = new Image(); IMG.jposes.src = 'jerry-poses.webp?v=1';
 const ready = n => IMG[n].complete && IMG[n].naturalWidth > 0;
 // Draw a cut-out so that its anchor point (ax, ay as fractions of the image) lands on (x, y).
 function sprite(img, x, y, h, o = {}) {
@@ -396,7 +398,27 @@ function Menu() { return Town(); }
 // =====================================================================
 //  LAKE DAY (tutorial)
 // =====================================================================
+const lakeImg = new Image(); lakeImg.src = 'lake.webp?v=1';   // Max's painted lake
+const LAKE_SHINE = Array.from({ length: 26 }, (_, i) => ({ x: 0.5 + ((i * 0.618) % 1) * 0.42, y: 0.57 + ((i * 0.377) % 1) * 0.3, p: i * 1.7 }));
 function lakeBackground(t, scroll = 0) {
+  if (lakeImg.complete && lakeImg.naturalWidth) {
+    const w = W * 1.25, h = w * 9 / 16, x0 = -Math.min(1, scroll / 9500) * (w - W), y0 = 403 - h * 0.5556;   // the far shore drifts by slowly; waterline at 403
+    ctx.drawImage(lakeImg, x0, y0, w, h);
+    for (const q of LAKE_SHINE) {   // sunlight twinkling on the water
+      const a = Math.sin(t * 2.2 + q.p) * 0.5 + 0.5; if (a < 0.45) continue;
+      const x = x0 + q.x * w, y = y0 + q.y * h, r = 3 + a * 6;
+      ctx.fillStyle = `rgba(255,248,210,${((a - 0.45) * 1.5).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(x, y, r * 2, r * 0.35, 0, 0, 7); ctx.ellipse(x, y, r * 0.3, r, 0, 0, 7); ctx.fill();
+    }
+  } else lakeFlat(scroll);
+  // ripples
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const near = i % 3, sp = 0.25 + near * 0.18, rx = ((i * 211 - scroll * sp) % (W + 200) + W + 200) % (W + 200) - 100, ry = 440 + near * 38, len = 34 + near * 18;
+    ctx.beginPath(); ctx.moveTo(rx, ry); ctx.quadraticCurveTo(rx + len / 2, ry - 5 + Math.sin(t * 2 + i) * 4, rx + len, ry); ctx.stroke();
+  }
+  lakeDock(scroll);
+  const v = ctx.createRadialGradient(W / 2, H / 2, 400, W / 2, H / 2, 860); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(70,35,10,0.35)'); }
+function lakeFlat(scroll) {   // plain shapes, only until the painting has loaded
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f6d58e'); g.addColorStop(0.55, '#f0a860'); g.addColorStop(0.56, '#4f8a96'); g.addColorStop(1, '#2d5d6a');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   // sun
@@ -404,15 +426,21 @@ function lakeBackground(t, scroll = 0) {
   // far hills
   ctx.fillStyle = '#6f8a52'; ctx.beginPath(); ctx.moveTo(0, 400);
   for (let x = 0; x <= W + 40; x += 40) ctx.lineTo(x, 360 + Math.sin((x + scroll * 0.2) * 0.008) * 30); ctx.lineTo(W, 400); ctx.fill();
-  // ripples
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3;
-  for (let i = 0; i < 12; i++) { const rx = ((i * 157 - scroll * 0.5) % (W + 200) + W + 200) % (W + 200) - 100; const ry = 430 + (i % 4) * 30; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + 50, ry); ctx.stroke(); }
-  // dock
+}
+// Max's painted pieces, side by side (300 x 215 each): 0 frog sitting, 1 leaping, 2 landing, 3 tackle box, 4 fly wings up, 5 wings down, 6 bait bucket, 7 wax tin
+const lakeThings = new Image(); lakeThings.src = 'lake-things.webp?v=1';
+const lakeDockImg = new Image(); lakeDockImg.src = 'lake-dock.webp?v=1';   // one repeating piece of dock
+const loadedImg = im => im.complete && im.naturalWidth > 0;
+// draw piece i with its bottom middle at (0, 0); k = size
+function lakeThing(i, k) { ctx.drawImage(lakeThings, i * 300, 0, 300, 215, -150 * k, -215 * k, 300 * k, 215 * k); }
+function lakeDock(scroll) {
+  if (loadedImg(lakeDockImg)) {
+    const w = Math.round(lakeDockImg.naturalWidth * 0.8), h = lakeDockImg.naturalHeight * 0.8;
+    for (let x = -(((scroll % w) + w) % w); x < W; x += w) ctx.drawImage(lakeDockImg, x, 528, w + 1, h);
+    return;
+  }
   ctx.fillStyle = '#8b5a2b'; ctx.fillRect(0, 560, W, 30); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-5, 560, W + 10, 30);
   for (let i = 0; i < 20; i++) { const px = ((i * 90 - scroll) % 1800 + 1800) % 1800 - 60; ctx.fillStyle = '#6b4220'; ctx.fillRect(px, 590, 22, 130); ctx.strokeRect(px, 590, 22, 130); ctx.beginPath(); ctx.moveTo(px + 70, 560); ctx.lineTo(px + 70, 590); ctx.stroke(); }
-  // 70s photo vignette
-  const v = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 800); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(70,35,10,0.45)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 
 function Lake() {
@@ -467,9 +495,9 @@ function LakeRun() {
         th.t += dt; th.x -= sp * dt;
         if (th.kind === 'frog') th.y = GROUND - Math.abs(Math.sin(th.t * 3)) * 110;
         if (th.kind === 'fly') th.y += Math.sin(th.t * 6) * 1.2;
-        if (th.dead) continue;
+        if (th.dead) { if (th.gone >= 0) th.gone += dt; continue; }
         const dx = th.x - PX, dy = th.y - (m.y - 60);
-        if (th.kind === 'fly' && m.bristle > 0 && Math.abs(dx) < 150 && Math.abs(dy) < 120) { th.dead = true; popups.push({ x: th.x, y: th.y, txt: 'SHOO!', t: 0.8 }); continue; }
+        if (th.kind === 'fly' && m.bristle > 0 && Math.abs(dx) < 150 && Math.abs(dy) < 120) { th.dead = true; th.gone = 0; popups.push({ x: th.x, y: th.y, txt: 'SHOO!', t: 0.8 }); continue; }
         if (th.kind.startsWith('tin')) { if (Math.abs(dx) < 60 && Math.abs(dy) < 80) { th.dead = true; wax++; sfx('coin'); popups.push({ x: th.x, y: th.y - 30, txt: '+1 wax', t: 0.8 }); } continue; }
         const hitW = th.kind === 'frog' ? 45 : 50, hitH = th.kind === 'fly' ? 50 : 55;
         const by = th.kind === 'fly' ? th.y : th.y - 30;
@@ -494,8 +522,27 @@ function LakeRun() {
       // end flag: beach towel
       const ex = LENGTH - dist + PX + 120;
       if (ex < W + 100) { ctx.fillStyle = '#e8b33a'; ctx.fillRect(ex, GROUND - 140, 8, 140); ctx.fillStyle = '#d9542b'; ctx.fillRect(ex + 8, GROUND - 140, 80, 50); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(ex + 8, GROUND - 140, 80, 50); }
+      const art = loadedImg(lakeThings);
       for (const th of things) {
-        if (th.dead) continue;
+        const shooed = th.dead && th.kind === 'fly' && th.gone >= 0;   // a bristled fly tumbles away
+        if (th.dead && !shooed) continue;
+        if (art) {
+          const up = Math.max(0, GROUND - th.y), wide = { box: 52, bucket: 34, frog: 46, fly: 34, tin: 28, tinHigh: 24 }[th.kind] * (1 - Math.min(0.5, up / 400));
+          if (!shooed) { ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.beginPath(); ctx.ellipse(th.x, GROUND + 4, wide, 7, 0, 0, 7); ctx.fill(); }
+          ctx.save(); ctx.translate(th.x, th.y);
+          if (th.kind === 'box') { ctx.translate(0, 8); lakeThing(3, 0.4); }
+          else if (th.kind === 'bucket') { ctx.translate(0, 6); ctx.rotate(Math.sin(th.t * 7) * 0.02); lakeThing(6, 0.42); }
+          else if (th.kind === 'frog') {
+            const p = (th.t * 3) % Math.PI, land = p < 0.22, air = Math.sin(p) > 0.25;
+            ctx.translate(0, 8); if (!land && air) ctx.rotate(Math.cos(p) * 0.35);   // nose up on the way up, down on the way down
+            lakeThing(land ? 2 : air ? 1 : 0, 0.42);
+          } else if (th.kind === 'fly') {
+            if (shooed) { ctx.translate(th.gone * 520, -th.gone * 420); ctx.rotate(th.gone * 9); } else ctx.rotate(Math.sin(th.t * 6) * 0.08);
+            ctx.translate(0, 42); lakeThing(Math.floor(t * 24) % 2 ? 4 : 5, 0.42);
+          } else { ctx.translate(0, 22 + Math.sin(th.t * 4) * 4); lakeThing(7, 0.4); }
+          ctx.restore(); continue;
+        }
+        if (shooed) continue;
         ctx.save(); ctx.translate(th.x, th.y); ctx.strokeStyle = INK; ctx.lineWidth = 4;
         if (th.kind === 'box') { ctx.fillStyle = '#3f7a4a'; rrect(-40, -55, 80, 55, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ccc'; ctx.fillRect(-10, -48, 20, 10); }
         else if (th.kind === 'bucket') { ctx.fillStyle = '#a7a7a7'; ctx.beginPath(); ctx.moveTo(-32, -60); ctx.lineTo(32, -60); ctx.lineTo(24, 0); ctx.lineTo(-24, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); bigText('BAIT', 0, -30, 18, '#fff'); }
@@ -511,7 +558,7 @@ function LakeRun() {
       popups.forEach(p => bigText(p.txt, p.x, p.y, 30));
       // HUD
       for (let i = 0; i < 3; i++) bigText('♥', 50 + i * 50, 50, 44, i < hearts ? '#e0413a' : '#6b4a3a');
-      waxBadge(W - 170, 50); bigText('× ' + wax, W - 100, 52, 36);
+      if (art) { ctx.save(); ctx.translate(W - 170, 74); lakeThing(7, 0.36); ctx.restore(); } else waxBadge(W - 170, 50); bigText('× ' + wax, W - 100, 52, 36);
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(400, 36, 480, 14); ctx.fillStyle = '#f5d27a'; ctx.fillRect(400, 36, 480 * Math.min(1, dist / LENGTH), 14);
       if (teach) {
         ctx.fillStyle = 'rgba(26,15,8,0.45)'; ctx.fillRect(teach === 1 ? 0 : W / 2, 0, W / 2, H);
@@ -546,20 +593,29 @@ function townBackground(camX = 370, blur = 0) {
   ctx.restore();
 }
 
-// Jerry Mark with his mouth at (mx, my). Image anchor = his mouth.
-const JERRY_MOUTH = { ax: 0.633, ay: 0.202 };
+// Jerry Mark. Where his mouth is in each pose (share of the cell):
+const JERRY_MOUTHS = [[0.5907, 0.2015], [0.5926, 0.2115], [0.4595, 0.1690], [0.5058, 0.2177], [0.6061, 0.2102], [0.6119, 0.2027], [0.5926, 0.2115]];
+function jerryCell(pose, x, y, h, ax, ay, o) {
+  const w = h * 720 / 1112;
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale((o.sx || 1) * (o.flip ? -1 : 1), o.sy || 1);
+  if (o.filter) ctx.filter = o.filter;
+  ctx.drawImage(IMG.jposes, pose * 720, 0, 720, 1112, -w * ax, -h * ay, w, h); ctx.restore();
+}
+// How far his mouth moves from its usual spot in this pose
+const jerryMouthOff = (pose, h) => ({ x: (JERRY_MOUTHS[pose][0] - JERRY_MOUTHS[0][0]) * h * 720 / 1112, y: (JERRY_MOUTHS[pose][1] - JERRY_MOUTHS[0][1]) * h });
+// Lips moving while he talks: swaps between shouting and his resting pose
+const jerryTalk = (t, rest = 0) => Math.sin(t * 19) + Math.sin(t * 11.3) * 0.6 > 0 ? (rest === 3 ? 6 : 1) : rest;
+// Draw him so his mouth (in the fists-up pose) is at (mx, my). The body stays put when the pose changes.
 function drawJerryAt(mx, my, h, o = {}) {
-  if (!ready('jerry')) return drawJerryVec(mx, my + 300, h / 1100, o);
+  if (!ready('jposes')) return drawJerryVec(mx, my + 300, h / 1100, o);
   const t = o.t || 0;
-  let rot = Math.sin(t * 2) * 0.03, filter = o.filter;
-  if (o.hit) { rot = Math.sin(t * 40) * 0.05; filter = 'brightness(1.3) hue-rotate(60deg)'; }
-  if (o.lean) rot += o.lean;
-  sprite(IMG.jerry, mx, my, h, { ...JERRY_MOUTH, rot, filter, flip: o.flip });
+  let rot = Math.sin(t * 2) * 0.02 + (o.lean || 0);
+  if (o.hit) rot = Math.sin(t * 40) * 0.035;
+  jerryCell(o.pose || 0, mx, my, h, JERRY_MOUTHS[0][0], JERRY_MOUTHS[0][1], { rot, filter: o.filter, flip: o.flip, sx: o.sx, sy: o.sy });
 }
 // Jerry by his feet (for walking around the street)
 function drawJerryFeet(x, y, h, o = {}) {
-  if (!ready('jerry')) return;
-  sprite(IMG.jerry, x, y, h, { rot: o.rot || 0, flip: o.flip, filter: o.filter });
+  if (ready('jposes')) jerryCell(o.pose || 0, x, y, h, 0.5, 1106 / 1112, o);
 }
 function dukes(x, y, s, t) { // his awkward bare-knuckle fists
   fist(x - 90 * s + Math.sin(t * 9) * 12 * s, y + Math.cos(t * 7) * 10 * s, 34 * s);
@@ -574,12 +630,17 @@ function soapBar(x, y, rot = 0, s = 1) {
   ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('LAVA', 0, 4);
   ctx.restore();
 }
-function suds(x, y, t, n = 10) {
-  ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.strokeStyle = '#9fc6d9'; ctx.lineWidth = 3;
+// Soap bubbles floating up out of his mouth at (x, y)
+function bubbles(x, y, t, n = 9) {
+  ctx.lineWidth = 2.5;
   for (let i = 0; i < n; i++) {
-    const a = i * 0.7 + t * 2, r = 30 + (i % 3) * 24, yy = y - t * 40 * (1 + i % 3);
-    ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, yy + Math.sin(a) * 18, 8 + (i % 4) * 5, 0, 7); ctx.fill(); ctx.stroke();
+    const age = t - i * 0.12; if (age < 0) continue;
+    const k = (age * 0.7) % 1, r = (6 + (i * 5) % 13) * Math.min(1, k * 5), bx = x + 25 + k * (50 + (i % 4) * 28) + Math.sin(age * 5 + i) * 8, by = y - k * (150 + (i % 3) * 60);
+    ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+    ctx.fillStyle = 'rgba(225,245,255,0.6)'; ctx.strokeStyle = '#6fa3bd'; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.arc(bx - r * 0.35, by - r * 0.35, r * 0.25, 0, 7); ctx.fill();
   }
+  ctx.globalAlpha = 1;
 }
 // Big freeze-frame card
 function freezeCard(title, body, t) {
@@ -606,18 +667,18 @@ function JerryOpening() {
       else if (tt < T_RUN) x = -120 + T_STOP * 330;
       else x = -120 + T_STOP * 330 + (tt - T_RUN) * 1500;
       const walking = tt < T_STOP || tt > T_RUN;
-      drawJerryFeet(x, 700 + (walking ? -Math.abs(Math.sin(tt * 12)) * 8 : 0), 330, { rot: walking ? Math.sin(tt * 12) * 0.06 : 0 });
+      drawJerryFeet(x, 700 + (walking ? -Math.abs(Math.sin(tt * 12)) * 8 : 0), 330, { rot: walking ? Math.sin(tt * 12) * 0.06 : 0, pose: walking ? 0 : 5 });
       if (tt > T_STOP && tt < T_RUN) bigText('!', x + 30, 330, 70, '#ff4d2e');
       drawMustache(1000, 700, 1.0, { t: tt });
     } else if (tt < T_BACK) { // close-up from the other side
       const k = clamp((tt - T_GONE) / 0.4, 0, 1);
       const mx = -300 + k * 680;
-      drawJerryAt(mx, 300, 1500, { t: tt });
+      drawJerryAt(mx, 300, 1500, { t: tt, pose: tt > T_CLOSE && tt < T_CLOSE + 0.9 ? jerryTalk(tt) : 0 });
       if (tt > T_CLOSE) bubble('Hey loser.', mx + 300, 230, 320, false);
     } else { // jumps back, dukes up awkwardly
       const k = clamp((tt - T_BACK) / 0.3, 0, 1), hop = Math.sin(k * Math.PI) * 60;
       const h = 1500 - k * 650, mx = 380 + k * 260, my = 300 - hop + k * 40;
-      drawJerryAt(mx, my, h, { t: tt, lean: Math.sin(tt * 6) * 0.06 });
+      drawJerryAt(mx, my, h, { t: tt, lean: Math.sin(tt * 6) * 0.04, pose: k < 1 ? 1 : tt > T_FREEZE - 0.5 ? 3 : 0 });
 
       drawMustache(1050, 710, 1.1, { t: tt });
     }
@@ -670,7 +731,7 @@ function Weapons() {
     update(dt) { t += dt; },
     draw() {
       townBackground(470, 5);
-      drawJerryAt(640, 210, 700, { t, lean: Math.sin(t * 6) * 0.05 });
+      drawJerryAt(640, 210, 700, { t, lean: Math.sin(t * 6) * 0.03, pose: t % 4 > 2.6 ? 2 : 0 });
       ctx.fillStyle = 'rgba(26,15,8,0.35)'; ctx.fillRect(0, 430, W, 290);
       bigText('Choose your weapon', W / 2, 60, 56);
       for (const b of boxes.concat([soapBox])) {
@@ -714,8 +775,12 @@ function WeaponTry(id) {
       if (id === 'rock' && t > 0.6 && t < 1.6) mx = 640 + Math.sin(clamp((t - 0.6) / 0.25, 0, 1) * Math.PI / 2) * 220;
       if (id === 'rock' && t >= 1.6) mx = 860 - clamp((t - 1.6) / 0.3, 0, 1) * 220;
       if (id === 'peas' && t > 0.5) { lean = -0.25 + Math.sin(t * 40) * 0.04; my = 230; }
-      if (id === 'vhs' && t > 2.0) filter = 'saturate(1.6) hue-rotate(-15deg) brightness(1.1)';
-      drawJerryAt(mx, my, 700, { t, lean, filter });
+      let pose = 0;
+      if (id === 'bow') pose = t < 1.2 ? 0 : t < 1.8 ? jerryTalk(t) : t < 2.4 ? 0 : 2;
+      if (id === 'rock') pose = t < 0.55 ? 0 : t < 1.3 ? 5 : t < 1.8 ? jerryTalk(t) : t < 2.3 ? 1 : 2;
+      if (id === 'peas') pose = t < 0.5 ? 0 : t < 2.4 ? 5 : 3;
+      if (id === 'vhs') pose = t < 0.6 ? 0 : t < 2.0 ? 5 : jerryTalk(t, 3);
+      drawJerryAt(mx, my, 700, { t, lean, filter, pose });
 
       // weapon animations
       if (id === 'bow') {
@@ -764,7 +829,7 @@ function OutOfWeapons() {
   return {
     update(dt) { t += dt; },
     draw() {
-      townBackground(470, 5); drawJerryAt(640, 210, 700, { t, filter: 'blur(4px)' });
+      townBackground(470, 5); drawJerryAt(640, 210, 700, { t, filter: 'blur(4px)', pose: 2 });
       freezeCard('Oh no!', "You're out of weapons. The only thing you have left is a bar of Lava soap.", t);
       soapBar(W / 2, 560, Math.sin(t * 3) * 0.15, 1.6);
     },
@@ -783,7 +848,20 @@ function SoapToss() {
   // ----- Jerry's personality engine: he reacts to everything you do -----
   // anger 0..100 (red face, steam), hitRow / missRow streaks, a quip bubble on his left side
   const mood = { anger: 0, hitRow: 0, missRow: 0 };
-  let quip = null, idleT = 0, laughT = -1, flinchT = -1, dodge = null, dodgedThisRound = false, closest = 1e9, lastSaid = {}, finalLine = '';
+  let quip = null, idleT = 0, laughT = -1, flinchT = -1, dodge = null, dodgedThisRound = false, closest = 1e9, lastSaid = {}, finalLine = '', pose = 0, poseT = 1;
+  const JH = 900, mouth = () => { const o = jerryMouthOff(pose, JH); return { x: jx + o.x, y: jy + o.y }; };   // where his mouth is right now
+  const lips = q => q < 2 || q === 3 || q === 6;
+  function pickPose() {
+    const mad = mood.anger > 50;
+    if (over) return soaped >= GOAL ? (overT < 1.2 ? 4 : 3) : 2;
+    if (phase === 'soaped') return 4;
+    if (dodge || flinchT >= 0) return 5;
+    if (soap.state === 'flying' && phase === 'talk' && Math.hypot(soap.x - jx, soap.y - jy) < 240) return 5;   // here it comes!
+    if (laughT >= 0) return 2;
+    if (phase === 'talk') return jerryTalk(t, mad ? 3 : 0);
+    if (phase === 'said') return 2;
+    return mad ? 3 : 0;
+  }
   function say(pool, dur = 1.8, force = false) {
     if (!force && quip && quip.t > 0.6) return;
     const list = LINES[pool] || [pool]; let txt = pick(list);
@@ -835,6 +913,7 @@ function SoapToss() {
       if (laughT >= 0) { laughT += dt; if (laughT > 1.4) laughT = -1; }
       if (flinchT >= 0) { flinchT += dt; if (flinchT > 0.8) flinchT = -1; }
       if (dodge) { dodge.t += dt; if (dodge.t > 1.1) dodge = null; }
+      poseT += dt; const np = pickPose(); if (np !== pose) { if (!lips(np) || !lips(pose)) poseT = 0; pose = np; }   // a little bounce when he changes pose (not for lips)
       if (over) { overT += dt; return; }
       mood.anger = Math.max(0, mood.anger - dt * 1.5);   // he cools off slowly
       if (phase !== 'soaped') {
@@ -858,7 +937,7 @@ function SoapToss() {
       if ((phase === 'said' || phase === 'soaped') && phaseT <= 0) { round++; phase = 'wait'; phaseT = 0.9; sudsT = -1; dodgedThisRound = false; if (soap.state !== 'flying') resetSoap(); }
       if (soap.state === 'flying') {
         soap.vy += 1100 * dt; soap.x += soap.vx * dt; soap.y += soap.vy * dt; soap.rot += dt * 8;
-        const dist = Math.hypot(soap.x - jx, soap.y - jy); closest = Math.min(closest, dist);
+        const mo = mouth(), dist = Math.hypot(soap.x - mo.x, soap.y - mo.y); closest = Math.min(closest, dist);
         if (phase === 'talk' && dist < HIT_R) {
           soaped++; phase = 'soaped'; phaseT = 1.8; sudsT = 0; soap.state = 'stuck'; sfx('block');
           popups.push({ x: jx, y: jy - 160, txt: pick(['MMMPH!', 'GLUG!', 'BLECH!', 'Language!']), t: 1.3 });
@@ -866,30 +945,31 @@ function SoapToss() {
           else onHit();
         } else if (soap.y > H + 80 || soap.x < -80 || soap.x > W + 80 || soap.y < -200) { resetSoap(); onMiss(); }
       }
-      if (soap.state === 'stuck') { soap.x = jx; soap.y = jy; }
+      if (soap.state === 'stuck') { const mo = mouth(); soap.x = mo.x; soap.y = mo.y; }
     },
     draw() {
       townBackground(470);
-      const a = mood.anger / 100;
+      const a = mood.anger / 100 * 0.4;   // a light tint: his furious poses are already red
       const angerFilter = a > 0.05 ? `sepia(${(a * 0.7).toFixed(2)}) saturate(${(1 + a * 2.5).toFixed(2)}) hue-rotate(${(-25 * a).toFixed(0)}deg)` : undefined;
       let lean = cocky() ? -0.06 : 0;
       if (laughT >= 0) lean -= 0.08 * Math.sin(Math.min(1, laughT * 3) * Math.PI / 2);
       if (flinchT >= 0) lean += 0.1 * Math.sin(flinchT / 0.8 * Math.PI);
       if (dodge) lean += 0.12 * dodge.dir * Math.max(0, 1 - dodge.t);
-      drawJerryAt(jx, jy, 900, { t: t * (1 + a * 3), hit: phase === 'soaped', filter: angerFilter, lean });
-      if (a > 0.5) {   // steam out of his ears
-        const sa = Math.min(1, (a - 0.5) * 2.5);
+      const sq = Math.sin(Math.min(1, poseT / 0.18) * Math.PI) * 0.05, mo = mouth();
+      drawJerryAt(jx, jy, JH, { t: t * (1 + a * 3), hit: phase === 'soaped' && !over, filter: angerFilter, lean, pose, sx: 1 + sq, sy: 1 - sq });
+      if (mood.anger > 50) {   // steam out of his ears
+        const sa = Math.min(1, (mood.anger / 100 - 0.5) * 2.5);
         ctx.fillStyle = `rgba(255,255,255,${(0.9 * sa).toFixed(2)})`; ctx.strokeStyle = `rgba(90,90,100,${(0.8 * sa).toFixed(2)})`; ctx.lineWidth = 3;
         for (let i = 0; i < 8; i++) {
           const k = (t * 1.4 + i / 8) % 1, side = i % 2 ? 1 : -1;
           ctx.globalAlpha = 1 - k * 0.7;
-          ctx.beginPath(); ctx.arc(jx + side * (95 + k * 50), jy - 90 - k * 130, 12 + k * 20, 0, 7); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(mo.x + side * (95 + k * 50), mo.y - 90 - k * 130, 12 + k * 20, 0, 7); ctx.fill(); ctx.stroke();
         }
         ctx.globalAlpha = 1;
       }
       if (laughT >= 0 && laughT < 1.2) ['HA!', 'HA!', 'HA!'].forEach((h, i) => { if (laughT > i * 0.3) bigText(h, jx + 120 + i * 40, jy - 175 - i * 28 - laughT * 15, 30, '#fff8e6'); });
-      if (soap.state === 'stuck') soapBar(soap.x, soap.y, 0.2, 0.8);
-      if (sudsT >= 0) suds(jx, jy, sudsT);
+      if (soap.state === 'stuck' && sudsT < 0.35) soapBar(soap.x, soap.y, 0.2, 0.8);
+      if (sudsT >= 0) bubbles(mo.x, mo.y, sudsT);
       const bx = Math.min(W - 230, jx + 230);
       if (phase === 'talk' || phase === 'said') bubble(line.slice(0, Math.ceil(typed)) + (phase === 'talk' ? '...' : ''), bx, jy - 50, 420, true);
       if (phase === 'soaped') bubble(line.slice(0, Math.max(1, Math.floor(typed))) + ' - MMMPH!', bx, jy - 50, 420, true);
@@ -917,7 +997,7 @@ function SoapToss() {
         bigText(won ? 'Tap to continue' : 'Tap to try again', W / 2, won ? 610 : 420, 40);
       }
     },
-    debug: () => ({ jx, jy, phase, soaped, said, anger: mood.anger, hitRow: mood.hitRow, missRow: mood.missRow, quip: quip && quip.txt, dodge: !!dodge, finalLine }),
+    debug: () => ({ jx, jy, pose, mouth: mouth(), phase, soaped, said, anger: mood.anger, hitRow: mood.hitRow, missRow: mood.missRow, quip: quip && quip.txt, dodge: !!dodge, finalLine }),
     testThrow(vx, vy) { if (soap.state === 'home') { soap.vx = vx; soap.vy = vy; soap.state = 'flying'; launched(); } },   // test hook
     down(x, y) {
       if (over) return;
@@ -940,7 +1020,7 @@ function SoapToss() {
       if (!over || overT <= 1) return;
       if (soaped < GOAL) { go(SoapToss()); return; }
       save.jerryDone = true; jerryResult(throws, said); persist();
-      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt }); suds(W / 2, 290, tt % 2); }, () => go(Menu())));
+      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt, pose: 4 }); bubbles(W / 2, 290, tt + 1); }, () => go(Menu())));
     },
   };
 }
