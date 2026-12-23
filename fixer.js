@@ -46,30 +46,31 @@ function fxBoard(x, y, w, h, tone = 0) {
   else { ctx.moveTo(x + 8, y + h * 0.4); ctx.quadraticCurveTo(x + w / 2, y + h * 0.7, x + w - 8, y + h * 0.45); }
   ctx.stroke();
 }
+// Max's painted house and fort: 4 cells (house, bare posts, platform, finished fort), 1.5 px per unit, foot of the thing at (200, 366)
+const FX_ART = new Image(); FX_ART.src = 'carlsbad.webp?v=1';
+function fxArt(cell, x0 = -200, y0 = -366, x1 = 200, y1 = 8) {  // the whole cell, or just the part inside a box
+  if (FX_ART.naturalWidth) ctx.drawImage(FX_ART, cell * 600 + (x0 + 200) * 1.5, (y0 + 366) * 1.5, (x1 - x0) * 1.5, (y1 - y0) * 1.5, x0, y0, x1 - x0, y1 - y0);
+}
+const FX_POSTS = [[-140, -100], [96, 145], [-95, -60], [55, 88]], FX_WALL = [-146, -111, -80, -48, -17, 15, 47, 79];   // left and right edges in the painting
 // The fort: four walls, eight feet up, on four posts. pct = how done, wob = how much it sways
 function fxFort(x, y, pct, wob = 0) {
   ctx.save(); ctx.translate(x, y);
-  const lean = wob * 0.035;
-  ctx.transform(1, 0, -lean, 1, 0, 0);
-  const posts = clamp(Math.ceil(pct / 5), 1, 4), px = [-130, 106, -86, 62];
-  for (let i = posts - 1; i >= 0; i--) fxBoard(px[i], i > 1 ? -200 : -190, i > 1 ? 18 : 24, i > 1 ? 188 : 190, i);
-  if (pct >= 20) {
-    ctx.strokeStyle = INK; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(-118, -30); ctx.lineTo(118, -165); ctx.stroke();
-    ctx.strokeStyle = '#97602f'; ctx.lineWidth = 7; ctx.stroke();
-    fxBoard(-155, -204, 310, 22, 1);
-  }
-  // wall boards, left to right. The last one never quite makes it.
+  ctx.transform(1, 0, -wob * 0.035, 1, 0, 0);
+  // wall boards go up left to right. The last one never quite makes it.
   const planks = pct < 25 ? 0 : Math.min(8, Math.floor((pct - 25) / 8.2) + 1);
-  if (planks) { ctx.fillStyle = '#4a2a12'; ctx.fillRect(-140, -330, planks * 31, 126); }
-  for (let i = 0; i < planks; i++) fxBoard(-142 + i * 31.5, -338 + (i * 7 % 5) * 3, 30, 134, i);
-  if (planks >= 5) { ctx.fillStyle = '#2a1608'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(-62, -300, 60, 44); ctx.strokeRect(-62, -300, 60, 44); }
-  if (planks >= 8) {
-    fxBoard(-150, -348, 262, 16, 2);
-    ctx.setLineDash([8, 7]); ctx.strokeStyle = 'rgba(26,15,8,0.6)'; ctx.lineWidth = 3; ctx.strokeRect(112, -336, 28, 130); ctx.setLineDash([]);
-  }
-  if (pct >= 60) { // ladder
-    ctx.strokeStyle = INK; ctx.lineWidth = 10; const l = () => { ctx.beginPath(); ctx.moveTo(-190, 0); ctx.lineTo(-160, -200); ctx.moveTo(-160, 0); ctx.lineTo(-134, -200); for (let i = 1; i < 6; i++) { const k = i / 6; ctx.moveTo(-190 + 30 * k, -200 * k); ctx.lineTo(-160 + 26 * k, -200 * k); } ctx.stroke(); };
-    l(); ctx.strokeStyle = '#b57e48'; ctx.lineWidth = 5; l();
+  if (pct < 20) for (let i = clamp(Math.ceil(pct / 5), 1, 4) - 1; i >= 0; i--) fxArt(1, FX_POSTS[i][0], -366, FX_POSTS[i][1], 8);
+  else if (planks < 8) {
+    fxArt(2);
+    if (planks) {
+      fxArt(3, FX_WALL[0], -330, FX_WALL[planks], -193);
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.beginPath();
+      for (let i = 0; i < planks; i++) if (i !== 2 && i !== 4) { ctx.moveTo(FX_WALL[i] + 3, -330); ctx.lineTo(FX_WALL[i + 1] - 2, -330); }
+      ctx.stroke();
+    }
+    if (pct >= 60) { ctx.save(); ctx.beginPath(); ctx.moveTo(-200, -204); ctx.lineTo(-128, -204); ctx.lineTo(-153, 8); ctx.lineTo(-200, 8); ctx.clip(); fxArt(3); ctx.restore(); }   // ladder
+  } else {
+    fxArt(3);
+    ctx.setLineDash([8, 7]); ctx.strokeStyle = 'rgba(26,15,8,0.6)'; ctx.lineWidth = 3; ctx.strokeRect(81, -328, 26, 130); ctx.setLineDash([]);
   }
   ctx.restore();
 }
@@ -134,17 +135,9 @@ function fxPile(x, y, grow) {
   ctx.restore();
 }
 function fxHouse(x, y, t, s = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineJoin = 'round';
-  ctx.fillStyle = '#7a5a48'; ctx.fillRect(62, -345, 42, 95); ctx.strokeRect(62, -345, 42, 95);
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
   for (let i = 0; i < 3; i++) { const k = (t * 0.25 + i / 3) % 1; ctx.fillStyle = `rgba(245,235,220,${0.45 * (1 - k)})`; ctx.beginPath(); ctx.arc(84 + k * 40, -355 - k * 90, 12 + k * 22, 0, 7); ctx.fill(); }
-  for (let i = 0; i < 7; i++) fxBoard(-150, -200 + i * 28.5, 300, 28.5, i);
-  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.fillStyle = '#6e4526';
-  ctx.beginPath(); ctx.moveTo(-190, -190); ctx.lineTo(-20, -315); ctx.lineTo(20, -315); ctx.lineTo(190, -190); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(26,15,8,0.5)'; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-190 + i * 40, -190 - i * 30); ctx.lineTo(190 - i * 40, -190 - i * 30); ctx.stroke(); }
-  // a patch on the roof that isn't quite nailed down
-  ctx.save(); ctx.translate(-70, -238); ctx.rotate(-0.2 + Math.sin(t * 2) * 0.03); fxBoard(-32, -12, 64, 24, 2); ctx.restore();
-  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.fillStyle = '#4a2a12'; ctx.fillRect(-30, -118, 62, 118); ctx.strokeRect(-30, -118, 62, 118);
-  ctx.fillStyle = '#ffd977'; for (const wx of [-120, 70]) { ctx.fillRect(wx, -140, 52, 50); ctx.strokeRect(wx, -140, 52, 50); ctx.beginPath(); ctx.moveTo(wx + 26, -140); ctx.lineTo(wx + 26, -90); ctx.stroke(); }
+  fxArt(0);
   ctx.restore();
 }
 function fxGate(x, y, t) {
