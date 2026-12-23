@@ -16,6 +16,8 @@ const MEDAL_GAMES = [
     goals: ['Feed the whole town', 'Feed the town with the Ruckus under half', 'Feed the town without anyone getting hangry'] },
   { key: 'fixer', who: 'house', title: 'Carlsbad',
     goals: ['Move out of the house', 'Move out by age 20', 'Move out at 18'] },
+  { key: 'stroll', who: 'wes', title: 'A Stroll in the Park',
+    goals: ['Make it to Florida', 'Turn back all 22 neighbors', 'All 22, with one hand laid on him at most'] },
 ];
 const LAKE_TINS = 11;
 
@@ -28,7 +30,7 @@ function medalOf(key) {
     return st >= 15 ? 3 : st >= 10 ? 2 : 1;
   }
   // games finished before medals existed count as bronze
-  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : false;
+  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : key === 'stroll' ? save.strollDone : false;
   return Math.max((save.medals && save.medals[key]) || 0, done ? 1 : 0);
 }
 function medalTotal() { return MEDAL_GAMES.reduce((a, g) => a + medalOf(g.key), 0); }
@@ -37,6 +39,7 @@ function bestText(key) {
   if (key === 'jerry') { const b = save.jerryBest; return b ? `Best: washed in ${b.throws} throws, ${b.lines} line${b.lines === 1 ? '' : 's'} out` : save.jerryDone ? 'Play again to record a best score' : 'Not played yet'; }
   if (key === 'lunch') { const b = save.lunch; return b && b.best ? `Best: ${b.best.toLocaleString()} points` : 'Not played yet'; }
   if (key === 'fixer') { const b = save.fixer; return b && b.best ? `Best: moved out at age ${b.best}` : 'Not played yet'; }
+  if (key === 'stroll') { const b = save.stroll; return b ? `Best: ${b.healed} of 22 turned back, hands laid on: ${b.touched}` : 'Not played yet'; }
   const sv = save.birds; if (!sv) return 'Not played yet';
   const st = sv.stars.reduce((a, b) => a + (b || 0), 0), sc = sv.best.reduce((a, b) => a + (b || 0), 0);
   return `Best: ${st} of 15 stars, ${sc.toLocaleString()} points`;
@@ -90,15 +93,16 @@ function MedalBoard(back) {
       townBackground(1500, 6);
       ctx.fillStyle = 'rgba(26,15,8,0.55)'; ctx.fillRect(0, 0, W, H);
       inText('Allen Gulch Medals', W / 2, 62, 56, '#ffe7a8');
-      const step = Math.min(158, 498 / MEDAL_GAMES.length), rh = step - 10, k = rh / 140, fk = Math.min(1, k + 0.08);
+      const two = MEDAL_GAMES.length > 5, rows = two ? Math.ceil(MEDAL_GAMES.length / 2) : MEDAL_GAMES.length;   // two columns once there are more than five games
+      const step = Math.min(158, 498 / rows), rh = step - 10, k = rh / 140, fk = Math.min(1, k + 0.08), bw = two ? 600 : W - 180;
       MEDAL_GAMES.forEach((g, i) => {
-        const y = 108 + i * step, m = medalOf(g.key);
-        ctx.fillStyle = 'rgba(244,228,188,0.95)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(90, y, W - 180, rh, 16); ctx.fill(); ctx.stroke();
-        for (let q = 1; q <= 3; q++) drawMedal(150 + (q - 1) * 78, y + 88 * k, 28 * k, m >= q ? q : 0, t + q);
+        const x = two ? 30 + (i % 2) * 620 : 90, y = 108 + (two ? Math.floor(i / 2) : i) * step, m = medalOf(g.key), tx = x + (two ? 196 : 310), tw = bw - (two ? 210 : 340), mk = two ? 0.74 : 1;
+        ctx.fillStyle = 'rgba(244,228,188,0.95)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(x, y, bw, rh, 16); ctx.fill(); ctx.stroke();
+        for (let q = 1; q <= 3; q++) drawMedal(x + 60 * mk + (q - 1) * 78 * mk, y + 88 * k, 28 * k * mk, m >= q ? q : 0, t + q);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
-        ctx.font = `${Math.round(36 * fk * Math.min(UI, 1.15))}px ${IN_RYE}`; ctx.fillText(g.title + (m ? '  ·  ' + MEDAL_NAMES[m] : ''), 400, y + 34 * k, W - 520);
-        ctx.font = `bold ${Math.round(24 * fk * UI)}px Georgia, serif`; ctx.fillStyle = m >= 3 ? '#8a6a00' : '#6b2a10'; ctx.fillText(nextGoal(g.key), 400, y + 76 * k, W - 520);
-        ctx.font = `italic ${Math.round(21 * fk * UI)}px Georgia, serif`; ctx.fillStyle = '#5a3a1a'; ctx.fillText(bestText(g.key), 400, y + 112 * k, W - 520);
+        ctx.font = `${Math.round((two ? 29 : 36) * fk * Math.min(UI, 1.15))}px ${IN_RYE}`; ctx.fillText(g.title + (m && !two ? '  ·  ' + MEDAL_NAMES[m] : ''), tx, y + 34 * k, tw);
+        ctx.font = `bold ${Math.round((two ? 20 : 24) * fk * UI)}px Georgia, serif`; ctx.fillStyle = m >= 3 ? '#8a6a00' : '#6b2a10'; ctx.fillText(nextGoal(g.key), tx, y + 76 * k, tw);
+        ctx.font = `italic ${Math.round((two ? 18 : 21) * fk * UI)}px Georgia, serif`; ctx.fillStyle = '#5a3a1a'; ctx.fillText(bestText(g.key), tx, y + 112 * k, tw);
       });
       button(bBack, 'Back to town');
     },
@@ -124,6 +128,9 @@ const TOWN_CHANGES = [
   { id: 'fixer1', game: 'fixer', m: 1, x: 3140, note: 'A Franklin stove on the lawn' },
   { id: 'fixer2', game: 'fixer', m: 2, x: 3480, note: 'A fort, almost finished' },
   { id: 'fixer3', game: 'fixer', m: 3, x: 3600, note: 'A pile of perfectly good stuff' },
+  { id: 'stroll1', game: 'stroll', m: 1, x: 2130, note: "Tomatoes at the blacksmith's" },
+  { id: 'stroll2', game: 'stroll', m: 2, x: 2130, note: 'Ruby slippers on the porch roof' },
+  { id: 'stroll3', game: 'stroll', m: 3, x: 2480, note: 'A horseless carriage behind the shop' },
 ];
 function townChangesOn() { return TOWN_CHANGES.filter(c => medalOf(c.game) >= c.m); }
 function townChangesNew() { const seen = save.townSeen || []; return townChangesOn().filter(c => !seen.includes(c.id)); }
@@ -153,6 +160,12 @@ function tcStar(x, y, r, t) {
   ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
   for (let q = 0; q < 5; q++) { const a = -Math.PI / 2 + q * Math.PI * 2 / 5; ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, r * 0.09, 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.restore();
+}
+function tcSlipper(x, y, rot) {   // one ruby slipper
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = '#c8141e'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-18, -22); ctx.quadraticCurveTo(-12, -30, -7, -20); ctx.quadraticCurveTo(2, -13, 16, -12); ctx.quadraticCurveTo(24, -9, 22, 0); ctx.lineTo(-8, 0); ctx.lineTo(-10, -5); ctx.lineTo(-12, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff6a72'; for (const [a, b] of [[-13, -16], [-6, -11], [3, -7], [11, -8], [16, -4], [-14, -8]]) { ctx.beginPath(); ctx.arc(a, b, 1.7, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#ff3a48'; ctx.beginPath(); ctx.moveTo(8, -13); ctx.lineTo(2, -19); ctx.lineTo(2, -9); ctx.closePath(); ctx.moveTo(8, -13); ctx.lineTo(14, -19); ctx.lineTo(14, -9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
 }
 function tcPoster(x, y, t) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(-0.04 + Math.sin(t * 1.3) * 0.015);
@@ -255,6 +268,10 @@ function drawTownChanges(w2s, z, t, glow) {
   if (has('fixer2')) at(3500, 850, () => { ctx.scale(0.72, 0.72); fxFort(0, 0, 98, Math.sin(t * 1.3) * 0.3); });
   if (has('fixer3')) at(3625, 880, () => { ctx.scale(0.42, 0.42); fxPile(0, 0, 1); });
   if (has('fixer1')) at(3165, 895, () => { ctx.scale(0.6, 0.6); fxStove(0, 0, 92, [0, 9, -4], t, false); });
+  // A Stroll in the Park: things Wes brought back from the dream
+  if (has('stroll1')) at(1985, 905, () => { swNeed('florida'); swShadow(0, 0, 40); ppTool('tomato', 0, -62, 130); });
+  if (has('stroll2')) at(2185, 566, () => { for (const [x, r] of [[-20, -0.06], [22, 0.1]]) tcSlipper(x, 0, r); for (let i = 0; i < 3; i++) { const a = Math.sin(t * 3 + i * 2); if (a > 0) inSparkle(-34 + i * 34, -26 - (i % 2) * 12, a * 7); } });
+  if (has('stroll3')) at(2440, 858, () => { swNeed('florida'); swShadow(0, 2, 130); ppTool('car', 0, -40, 232); });
   // sparkle around anything new
   if (glow && glow.length) for (const c of glow) {
     const p = w2s(c.x, 560);
