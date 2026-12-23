@@ -25,7 +25,7 @@
   window.addEventListener('error', e => { if (e.target && e.target.tagName === 'IMG') return; const d = document.getElementById('turn'); d.style.display = 'flex'; d.style.fontSize = '18px'; d.textContent = 'Oops: ' + (e.message || 'a file did not load') + ' (' + (e.filename || (e.target && e.target.src) || '') + ')'; }, true);
 </script>
 <script src="settings.js?v=1"></script>
-<script src="lines.js?v=18"></script>
+<script src="lines.js?v=20"></script>
 <script src="intro.js?v=33"></script>
 <script src="flydown.js?v=5"></script>
 <script src="town.js?v=33"></script>
@@ -37,17 +37,11 @@
 <script src="crowd.js?v=2"></script>
 <script src="lunch.js?v=16"></script>
 <script src="fixer.js?v=3"></script>
-<<<<<<< HEAD
 <script src="stroll-art.js?v=2"></script>
 <script src="stroll.js?v=4"></script>
 <script src="posse.js?v=3"></script>
 <script src="band.js?v=1"></script>
-=======
-<script src="stroll-art.js?v=1"></script>
-<script src="stroll.js?v=3"></script>
-<script src="posse.js?v=2"></script>
->>>>>>> origin/main
-<script src="game.js?v=73"></script>
+<script src="game.js?v=74"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>
