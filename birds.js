@@ -94,7 +94,18 @@ function hbBird(kind, x, y, r, rot = 0, o = {}) {
 }
 
 // A hog of the Hog Gang: orange face, swirly yellow hair, long red tie (no hat).
+// Max's painted hogs: 8 cells of 230 x 300, head centred at (115, 125), 83 px round.
+// 0 smug, 1 shouting, 2 hurt, 3 knocked silly; 4 to 7 = the same for the boss
+const HB_HOGS = new Image(); HB_HOGS.src = 'birds/hogs.webp?v=1';
 function hbHog(x, y, r, rot = 0, o = {}) {
+  if (HB_HOGS.complete && HB_HOGS.naturalWidth) {
+    const f = (o.dizzy ? 3 : o.talk ? 1 : o.hurt ? 2 : 0) + (o.boss ? 4 : 0), k = r / (o.boss ? 87 : 83), chin = o.boss ? 212 : 208;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(k * (o.sx || 1), k * (o.sy || 1));
+    ctx.save(); ctx.translate(0, chin - 127); ctx.rotate(o.swing || 0);                       // the tie swings on its own (and is a little shorter than painted)
+    ctx.drawImage(HB_HOGS, f * 230 + 65, chin - 4, 100, 300 - chin + 4, -50, -2, 100, (300 - chin + 4) * 0.72); ctx.restore();
+    ctx.drawImage(HB_HOGS, f * 230, 0, 230, chin, -115, -125, 230, chin);
+    ctx.restore(); return;
+  }
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   const s = r / 26; ctx.scale(s, s); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
   // tie
@@ -281,7 +292,7 @@ function HappyBirds(levelIdx) {
     hog(x, base, boss) {
       const r = boss ? 40 : 25;
       const h = M.Bodies.circle(x, base - r, r, { friction: 0.8, frictionStatic: 1, restitution: 0.1, density: 0.002 });
-      h.hb = { hog: true, r, boss: !!boss, hp: boss ? 90 : 28, max: boss ? 90 : 28 }; hogs.push(h); M.Composite.add(world, h); return base - 2 * r;
+      h.hb = { hog: true, hitT: 0, hbSeed: x * 0.13, r, boss: !!boss, hp: boss ? 90 : 28, max: boss ? 90 : 28 }; hogs.push(h); M.Composite.add(world, h); return base - 2 * r;
     },
     // ready-made pieces
     crates(x, n) { let y = G; for (let i = 0; i < n; i++) y = this.crate(x, y); this.hog(x, y); },
@@ -319,7 +330,7 @@ function HappyBirds(levelIdx) {
 
   function damage(b, amount, force) {
     if (!b.hb || b.hb.dead || (grace > 0 && !force)) return;
-    b.hb.hp -= amount; if (amount > 8) didDamage = true;
+    b.hb.hp -= amount; if (amount > 8) didDamage = true; if (b.hb.hog && amount > 6) b.hb.hitT = 0.3;
     if (b.hb.hp > 0) { if (b.hb.hog && amount > 6 && Math.random() < 0.6) pops.push({ x: b.position.x, y: b.position.y - 50, txt: pick(HB_LINES.hogHit), t: 1.1, s: 30 }); return; }
     b.hb.dead = true; M.Composite.remove(world, b);
     // wake everything up, so whatever was resting on it falls
@@ -389,6 +400,11 @@ function HappyBirds(levelIdx) {
     if (!didDamage && hogs.some(h => !h.hb.dead)) { gSet('miss'); germanSay = { txt: pick(HB_LINES.germanMiss), t: 1.6 }; hbSpeak('german', germanSay.txt); }
     stateT = 0.7; state = 'reload';
   }
+  // little signs of life: breathing, a swinging tie, a squash when something hits him
+  function hogLife(h) {
+    const d = h.hb, sq = d.hitT > 0 ? Math.sin(d.hitT / 0.3 * Math.PI) * 0.16 : 0, br = Math.sin(t * 2.6 + d.hbSeed) * 0.015;
+    return { sx: 1 + sq - br, sy: 1 - sq + br, swing: clamp(-h.angle * 0.5 - h.velocity.x * 0.12, -0.7, 0.7) + Math.sin(t * 2.2 + d.hbSeed) * 0.09 };
+  }
   function hogsLeft() { return hogs.filter(h => !h.hb.dead).length; }
   function stars() { const left = queue.length + (loaded ? 1 : 0); return left >= 2 ? 3 : left === 1 ? 2 : 1; }
   // aim preview: where the bird would go
@@ -441,6 +457,7 @@ function HappyBirds(levelIdx) {
       for (const d of dizzy) { d.t += dt; if (d.y < G - d.r) { d.vy += 0.4; d.x += d.vx; d.y += d.vy; d.rot += d.vx * 0.05; if (d.y >= G - d.r) { d.y = G - d.r; d.vy = 0; d.vx = 0; } } else d.landed = true; }
       cats.update(dt);
       for (let i = dizzy.length - 1; i >= 0; i--) if (dizzy[i].taken || (dizzy[i].t > 2.6 && !dizzy[i].cat)) dizzy.splice(i, 1);
+      for (const h of hogs) if (h.hb.hitT > 0) h.hb.hitT -= dt;
       if (hogSay) { hogSay.t -= dt; if (hogSay.t <= 0) hogSay = null; }
       if (germanSay) { germanSay.t -= dt; if (germanSay.t <= 0) germanSay = null; }
       if (waveT >= 0) waveT += dt;
@@ -463,7 +480,7 @@ function HappyBirds(levelIdx) {
       const bx = ps.bird.x, by = ps.bird.y, pv = { x: bx - ps.fork.x, y: by - ps.fork.y };   // the bird stays in his hand
       // blocks and hogs
       for (const b of blocks) if (!b.hb.dead) hbBlock(b);
-      for (const h of hogs) if (!h.hb.dead) hbHog(h.position.x, h.position.y, h.hb.r, h.angle, { boss: h.hb.boss, hurt: h.hb.hp < h.hb.max * 0.6, talk: hogSay && hogSay.hog === h && Math.sin(t * 18) > 0 });
+      for (const h of hogs) if (!h.hb.dead) hbHog(h.position.x, h.position.y, h.hb.r, h.angle, { boss: h.hb.boss, hurt: h.hb.hp < h.hb.max * 0.6, talk: hogSay && hogSay.hog === h && Math.sin(t * 18) > 0, ...hogLife(h) });
       for (const d of dizzy) {
         ctx.save(); ctx.globalAlpha = d.cat ? 1 : Math.min(1, (2.6 - d.t) * 2);
         hbHog(d.x, d.y, d.r, Math.sin(d.t * 6) * 0.2 + d.rot, { boss: d.boss, dizzy: true, t: d.t });
