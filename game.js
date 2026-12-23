@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v66 a stroll in the park';
+const VERSION = 'v67 the Mustache moves better';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -26,7 +26,9 @@ const poster = new Image();
 poster.src = 'poster.jpg';
 // Character cut-outs from Max's art
 const IMG = {};
-for (const n of ['jerry', 'mustache', 'youngjimmy']) { IMG[n] = new Image(); IMG[n].src = n + '.webp'; }
+for (const n of ['jerry', 'youngjimmy']) { IMG[n] = new Image(); IMG[n].src = n + '.webp'; }
+// The Mustache's drawn poses, side by side (500 x 580 each): 0-3 walking, 4 standing, 5 crouched, 6 bristling
+IMG.moves = new Image(); IMG.moves.src = 'mustache-moves.webp?v=1';
 const ready = n => IMG[n].complete && IMG[n].naturalWidth > 0;
 // Draw a cut-out so that its anchor point (ax, ay as fractions of the image) lands on (x, y).
 function sprite(img, x, y, h, o = {}) {
@@ -277,23 +279,26 @@ function drawJerryVec(x, y, s = 1, o = {}) {
 
 // ---- cut-out puppets (fall back to the drawn versions until images load) ----
 function drawMustache(x, y, s = 1, o = {}) {
-  if (!ready('mustache')) return drawMustacheVec(x, y, s, o);
-  const t = o.t || 0, sq = o.squash || 0, h = 165 * s * (o.fuzz ? 0.9 : 1);
-  let rot = 0, by = 0;
-  if (o.walking) { rot = Math.sin(t * 14) * 0.07; by = -Math.abs(Math.sin(t * 14)) * 7 * s; }
-  else rot = Math.sin(t * 2.5) * 0.025;
-  if (o.punch) rot = 0.12;
+  if (!ready('moves')) return drawMustacheVec(x, y, s, o);
+  const t = o.t || 0, sq = Math.min(1, o.squash || 0), h = 168 * s * (o.fuzz ? 0.9 : 1), w = h * 500 / 580;
+  let pose = 4, rot = 0, sx = 1, sy = 1;
+  if (o.bristle) { pose = 6; sx = sy = 1.12; }
+  else if (o.air) { pose = 1; sx = 0.95; sy = 1.06; rot = clamp((o.vy || 0) / 900, -1, 1) * 0.12; }   // leaning back going up, forward coming down
+  else if (sq > 0.2) { pose = 5; sx = 1 + sq * 0.08; sy = 1 - sq * 0.08; }
+  else if (o.walking) { pose = Math.floor(t * 11) % 4; rot = Math.sin(t * 11 * Math.PI / 2) * 0.03; }
+  else { const br = Math.sin(t * 2.5); sy = 1 + br * 0.012; sx = 1 - br * 0.008; }   // standing: breathing
+  if (o.punch) { rot = 0.12; sx *= 1.1; sy *= 1.1; }
   const shake = o.bristle ? Math.sin(t * 80) * 4 : 0;
-  if (o.bristle) { // bristle spikes burst
+  if (o.bristle) { // short lines bursting off the hair
     ctx.save(); ctx.strokeStyle = '#3b1f0e'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
-    const cy = y - h * 0.48;
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * h * 0.42, cy + Math.sin(a) * h * 0.32); ctx.lineTo(x + Math.cos(a) * h * 0.62, cy + Math.sin(a) * h * 0.48); ctx.stroke(); }
+    const cy = y - h * 0.6;
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * h * 0.52, cy + Math.sin(a) * h * 0.42); ctx.lineTo(x + Math.cos(a) * h * 0.64, cy + Math.sin(a) * h * 0.52); ctx.stroke(); }
     ctx.restore();
   }
-  sprite(IMG.mustache, x + shake, y + by, h, {
-    rot, flip: o.flip, sx: (1 + sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1), sy: (1 - sq * 0.25) * (o.bristle ? 1.12 : 1) * (o.punch ? 1.1 : 1),
-    filter: o.fuzz ? 'sepia(0.4) brightness(1.55) saturate(0.6)' : undefined, alpha: o.fuzz ? 0.92 : undefined,
-  });
+  ctx.save(); ctx.translate(x + shake, y); ctx.rotate(rot); ctx.scale(sx * (o.flip ? -1 : 1), sy);
+  if (o.fuzz) { ctx.filter = 'sepia(0.4) brightness(1.55) saturate(0.6)'; ctx.globalAlpha = 0.92; }
+  ctx.drawImage(IMG.moves, pose * 500, 0, 500, 580, -w / 2, -h * 576 / 580, w, h);
+  ctx.restore();
   if (o.punch) fist(x + h * 0.45, y - h * 0.75, 18 * s);
 }
 
@@ -418,7 +423,7 @@ function Lake() {
 function LakeRun() {
   const GROUND = 560, PX = 280, SPEED = 300, LENGTH = 9500;
   const m = { y: GROUND, vy: 0, bristle: 0, squash: 0, inv: 0 };
-  let dist = 0, t = 0, hearts = 3, wax = 0, hits = 0, things = [], teach = 0, frozen = false, flash = 0, popups = [], done = false;
+  let dist = 0, t = 0, hearts = 3, wax = 0, hits = 0, things = [], teach = 0, frozen = false, flash = 0, popups = [], done = false, dust = [];
   // scripted course: [distance, kind, extra]
   const course = [[900, 'box', 'teachHop'], [1700, 'fly', 'teachBristle'], [2400, 'tin', 0], [2600, 'tin', 0], [2900, 'bucket'], [3300, 'tinHigh'],
     [3600, 'fly'], [4000, 'frog'], [4400, 'tin'], [4500, 'tin'], [4800, 'box'], [5100, 'fly'], [5300, 'tinHigh'], [5600, 'bucket'], [5900, 'fly'],
@@ -455,7 +460,8 @@ function LakeRun() {
       const sp = frozen ? 0 : SPEED;
       dist += sp * dt;
       m.vy += 2600 * dt; m.y += m.vy * dt;
-      if (m.y >= GROUND) { if (m.vy > 300) m.squash = 1; m.y = GROUND; m.vy = 0; }
+      if (m.y >= GROUND) { if (m.vy > 300) { m.squash = 1; for (const o of [-46, -22, 22, 46]) dust.push({ x: PX + o, vx: o * 2.5, t: 0 }); } m.y = GROUND; m.vy = 0; }
+      for (const q of dust) { q.t += dt; q.x += (q.vx - sp) * dt; } dust = dust.filter(q => q.t < 0.45);
       m.squash = Math.max(0, m.squash - dt * 5); m.bristle -= dt; m.inv -= dt;
       for (const th of things) {
         th.t += dt; th.x -= sp * dt;
@@ -498,7 +504,10 @@ function LakeRun() {
         else { waxBadge(0, 0); }
         ctx.restore();
       }
-      if (!(m.inv > 0 && Math.floor(t * 12) % 2)) drawMustache(PX, m.y, 1, { t, fuzz: true, walking: m.y >= GROUND - 1 && !frozen, squash: m.squash, bristle: m.bristle > 0 });
+      const lift = Math.min(1, (GROUND - m.y) / 200);   // his shadow shrinks as he jumps
+      ctx.fillStyle = `rgba(40,20,5,${(0.32 * (1 - lift * 0.6)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(PX, GROUND + 5, 52 * (1 - lift * 0.45), 8 * (1 - lift * 0.45), 0, 0, 7); ctx.fill();
+      for (const q of dust) { const k = q.t / 0.45; ctx.fillStyle = `rgba(245,225,190,${(0.6 * (1 - k)).toFixed(2)})`; ctx.beginPath(); ctx.arc(q.x, GROUND - 4 - k * 14, 5 + k * 12, 0, 7); ctx.fill(); }
+      if (!(m.inv > 0 && Math.floor(t * 12) % 2)) drawMustache(PX, m.y, 1, { t, fuzz: true, walking: m.y >= GROUND - 1 && !frozen, air: m.y < GROUND - 1, vy: m.vy, squash: m.squash, bristle: m.bristle > 0 });
       popups.forEach(p => bigText(p.txt, p.x, p.y, 30));
       // HUD
       for (let i = 0; i < 3; i++) bigText('♥', 50 + i * 50, 50, 44, i < hearts ? '#e0413a' : '#6b4a3a');

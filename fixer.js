@@ -360,7 +360,7 @@ function FixerUpper(startStep = 0) {
       const yrs = clamp(((step ? step.age : 18) - 8) / 10, 0, 1), ms = 0.72 + yrs * 0.33;
       if (phase === 'exit' || phase === 'end') fxSuitcase(me.x + 70, me.y - 34, 0.8, me.walking ? Math.sin(t * 12) * 0.15 : 0);
       ctx.fillStyle = 'rgba(40,20,5,0.28)'; if (!(phase === 'work' && kind() === 'climb')) { ctx.beginPath(); ctx.ellipse(me.x, G + 4, 60 * ms, 10, 0, 0, 7); ctx.fill(); }
-      drawMustache(me.x, me.y, ms, { t, walking: me.walking && me.stun <= 0, flip: me.flip, squash: me.squash + (me.stun > 0 ? 0.6 : 0), fuzz: yrs < 0.35 });
+      drawMustache(me.x, me.y, ms, { t, walking: me.walking && me.stun <= 0, air: phase === 'exit' && me.y < FX.ground, vy: me.vy, flip: me.flip, squash: me.squash + (me.stun > 0 ? 0.6 : 0), fuzz: yrs < 0.35 });
       if (phase === 'work' && kind() === 'nail') fxHammer(me.x + 78 * ms, me.y - 100 * ms, me.swing > 0 ? 1.1 : -0.35 + Math.sin(t * 4) * 0.08, 0.9);
       for (const j of junk) fxJunk(j.k, j.x, G - 36, 0.95, j.rot);
       for (const b of bits) { ctx.fillStyle = b.col; ctx.fillRect(b.x, b.y, b.r, b.r); }
