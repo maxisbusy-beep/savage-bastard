@@ -52,7 +52,7 @@ function swDuck(k, sec = 0.2) { if (SW_MUS.src) try { SW_MUS.g.gain.setTargetAtT
 // voices: same cartoon babble as the town
 Object.assign(TOWN_VOICES, {
   jw: { snd: 'aah', pitch: 0.82, speed: 7, wobble: 0.1 }, tammy: { snd: 'aah', pitch: 1.6, speed: 10, wobble: 0.2 }, chip: { snd: 'ooh', pitch: 0.95, speed: 8, wobble: 0.06 },
-  boomer: { snd: 'aah', pitch: 0.75, speed: 7, wobble: 0.16 }, john: { snd: 'aah', pitch: 0.7, speed: 7, wobble: 0.07 }, boxman: { snd: 'aah', pitch: 0.6, speed: 8, wobble: 0.04, gruff: 1 },
+  boomer: { snd: 'aah', pitch: 0.75, speed: 7, wobble: 0.16 }, john: { snd: 'aah', pitch: 0.7, speed: 7, wobble: 0.07 },
   candle: { snd: 'ooh', pitch: 1.4, speed: 9, wobble: 0.1 }, duck: { snd: 'aah', pitch: 1.35, speed: 11, wobble: 0.35, gruff: 1 }, book: { snd: 'ooh', pitch: 1.2, speed: 8, wobble: 0.1 },
   baker: { snd: 'aah', pitch: 0.68, speed: 8, wobble: 0.15 }, smith: { snd: 'aah', pitch: 0.95, speed: 6, wobble: 0.08, gruff: 1 }, proctor: { snd: 'ooh', pitch: 0.85, speed: 6, wobble: 0.02 }, scot: { snd: 'aah', pitch: 0.55, speed: 9, wobble: 0.25, gruff: 1 },
   g1: { snd: 'aah', pitch: 1.2, speed: 8, wobble: 0.1 }, g2: { snd: 'aah', pitch: 0.6, speed: 7, wobble: 0.08 }, a1: { snd: 'ooh', pitch: 1.0, speed: 5, wobble: 0.05 }, a5: { snd: 'aah', pitch: 1.9, speed: 9, wobble: 0.1 },
@@ -63,7 +63,7 @@ const swSay = (who, text) => townBabble(TOWN_VOICES[who] ? who : who[0] === 'g' 
 
 // ---------- drawing people ----------
 // Everyone's height on the street. (Wes is 5'10"; his friends are about the same.)
-const SW_TALL = { jw: 246, tammy: 232, chip: 252, boomer: 250, john: 246, boxman: 146, candle: 212, duck: 196, book: 204, baker: 240, goth: 240, smith: 236, proctor: 252, scot: 246,
+const SW_TALL = { jw: 246, tammy: 232, chip: 252, boomer: 250, john: 246, candle: 212, duck: 196, book: 204, baker: 240, goth: 240, smith: 236, proctor: 252, scot: 246,
   g1: 208, g2: 220, g3: 262, g4: 264, g5: 262, g6: 262, g7: 206, g8: 262, gdog: 92, a1: 246, a2: 224, a3: 204, a4: 184, a5: 158, a6: 292 };
 const swTall = n => SW_TALL[n.replace('_t', '')] || 240;
 // o: walk = where in the step (radians), or null to stand; stride, flip, lean, sq (squash), alpha, sx
@@ -111,20 +111,6 @@ function swButterfly(x, y, s, t, c = 0, flip) {
   ctx.fillStyle = ['#ffb03a', '#7fc8ff', '#ff8fc0', '#c6a2ff'][c % 4];
   for (const q of [-1, 1]) { ctx.beginPath(); ctx.ellipse(q * 9 * f, -5, 9 * f, 10, q * 0.4, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.ellipse(q * 7 * f, 7, 6 * f, 7, -q * 0.4, 0, 7); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 2, 9, 0, 0, 7); ctx.fill(); ctx.restore();
-}
-function swBox(x, y, w, h) {   // the box the neighbor is carrying
-  ctx.save(); ctx.translate(x, y); ctx.fillStyle = '#c89456'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.rect(-w / 2, -h, w, h); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#dcab6e'; ctx.fillRect(-w / 2 + 2, -h + 2, w - 4, h * 0.16); ctx.fillStyle = '#b07f45'; ctx.fillRect(-w * 0.07, -h + 2, w * 0.14, h - 4);
-  ctx.save(); ctx.rotate(-0.04); ctx.fillStyle = '#7a2a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${w * 0.13}px Georgia, serif`; ctx.fillStyle = '#fff3d0'; ctx.fillRect(-w * 0.36, -h * 0.62, w * 0.72, h * 0.34); ctx.strokeRect(-w * 0.36, -h * 0.62, w * 0.72, h * 0.34); ctx.fillStyle = '#7a2a1a'; ctx.fillText('FOOTBALL', 0, -h * 0.52); ctx.fillText('STUFF', 0, -h * 0.38); ctx.restore();
-  ctx.fillStyle = '#eeb793'; ctx.lineWidth = 3; for (const q of [-1, 1]) for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(q * (w / 2 - 7), -h * 0.36 + i * h * 0.065, 11, 6, 0, 0, 7); ctx.fill(); ctx.stroke(); }
-  ctx.restore();
-}
-function swBoxman(x, y, k, o = {}) { swChar('boxman', x, y, swTall('boxman') * k, o); swBox(x, y - swTall('boxman') * k * 0.94 + (o.bob || 0), 150 * k, 128 * k); }
-function swYardSign(x, y, text, s = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.font = `30px ${SW_FONT}`; const w = ctx.measureText(text).width + 44;
-  ctx.fillStyle = '#f3efe2'; ctx.strokeStyle = INK; ctx.lineWidth = 3; for (const q of [-w * 0.32, w * 0.32]) { ctx.fillRect(q - 5, -40, 10, 42); ctx.strokeRect(q - 5, -40, 10, 42); }
-  rrect(-w / 2, -84, w, 50, 12); ctx.fill(); ctx.stroke(); ctx.strokeStyle = '#e58aa6'; ctx.lineWidth = 2; rrect(-w / 2 + 6, -78, w - 12, 38, 8); ctx.stroke();
-  ctx.fillStyle = '#6a3a5a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, -58); ctx.restore();
 }
 // "Skip" in the corner of every little movie
 const SW_SKIP = { x: 1280 - 148, y: 16, w: 130, h: 54 };
@@ -241,7 +227,7 @@ function StrollForge() {
 // ---------- 2. the twister, on the way to somewhere else ----------
 function StrollTwister() {
   let t = 0, said = 0, bub = null; const LEN = 9.5; let wind = null;
-  const fly = [['anvil', 0.6, 1], ['stache', 1.4, -1], ['rb', 2.3, 1], ['jerry', 3.3, -1], ['cat', 4.6, 1], ['cow', 5.4, -1], ['chick', 6.2, 1]];
+  const fly = [['anvil', 0.6, 1], ['stache', 1.4, -1], ['rb', 2.3, 1], ['jerry', 3.3, -1], ['cat', 4.6, 1], ['chick', 6.2, 1]];
   const rb = typeof LR_IMG !== 'undefined' ? LR_IMG.rb : null;
   return {
     update(dt) {
@@ -260,7 +246,7 @@ function StrollTwister() {
       for (const [n, at, dir] of fly) {
         const q = (t - at) / 2.6; if (q < 0 || q > 1) continue; const a = q * 5.5 * dir + at, r = 80 + q * 620, x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r * 0.55, s = 0.3 + q * 1.1; let im, sx = 0, sw, sh, h = 190;
         if (n === 'anvil') im = INTRO_IMG.anvil; else if (n === 'rb') im = rb; else if (n === 'stache') { im = INTRO_IMG.stache_gag; sw = 3; h = 250; } else if (n === 'jerry') { im = INTRO_IMG.jerry_walk; sw = 4; h = 320; } else if (n === 'cat' && typeof CATS_IMG !== 'undefined') im = CATS_IMG.M1; else im = SW_IMG.devil, sw = 1;
-        if (n === 'cow' || n === 'cat' || n === 'chick') { ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.scale(s, s); if (n === 'cow') swBox(0, 60, 150, 120); else if (n === 'chick') fxJunk('wheel', 0, 0, 1.6); else fxJunk('barrel', 0, 0, 1.7); ctx.restore(); continue; }
+        if (n === 'cat' || n === 'chick') { ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.scale(s, s); if (n === 'chick') fxJunk('wheel', 0, 0, 1.6); else fxJunk('barrel', 0, 0, 1.7); ctx.restore(); continue; }
         if (!im || !im.complete || !im.naturalWidth) continue; const fw = im.naturalWidth / (sw || 1), fh = im.naturalHeight, w = h * fw / fh;
         ctx.save(); ctx.translate(x, y); ctx.rotate(n === 'jerry' ? Math.sin(t * 3) * 0.5 : a * 1.2); ctx.scale(s, s); ctx.drawImage(im, sx, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
         if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x, 160, W - 160), clamp(y - 110 * s, 110, 560), 300);
@@ -365,25 +351,18 @@ const SW_HOMES = [
   { key: 'pages', x: 3680, who: ['book'] }, { key: 'bakers', x: 4620, who: ['baker'] }, { key: 'adams', x: 5520, who: ['a1', 'a2', 'a3', 'a4', 'a5', 'a6'], gap: 104 },
   { key: 'smiths', x: 6860, who: ['smith'] }, { key: 'proctors', x: 7640, who: ['proctor'] }, { key: 'mckinneys', x: 8560, who: ['scot'] },
 ];
-const SW_CHURCH = 9216 - 140, SW_BOXMAN = 6200;
+const SW_CHURCH = 9216 - 140;
 function StrollWalk(startX = 60) {
   swLoad(); swDecode();
-  let t = 0, camX = startX - 300, hold = null, stop = 0, bub = [], phase = 'walk', phT = 0, flowersGot = 0, hellos = 0, hasPie = false, tint = 0, boxDone = startX > SW_BOXMAN, look = { belt: false, shoes: false, t: 0 }, helped = 0, touchT = -1; const bits = SwBits();
+  let t = 0, camX = startX - 300, hold = null, stop = 0, bub = [], phase = 'walk', phT = 0, flowersGot = 0, hellos = 0, hasPie = false, tint = 0, touchT = -1; const bits = SwBits();
   const Z = 0.84, camY = 1008 - H / Z, me = { x: startX, y: 800, vx: 0, vy: 0, ph: 0, flip: false };
   const pals = [['tammy', -120, -46], ['chip', -205, 34], ['boomer', -300, -30], ['john', -395, 26]].map(([n, dx, dy], i) => ({ n, dx, dy, x: startX + dx, y: 800 + dy, ph: i * 1.6, moving: false, flip: false }));
   const said = new Set(), flowers = [], flies = [];
-  for (let i = 0; i < 46; i++) { const x = 420 + i * 186; if (Math.abs(x - SW_BOXMAN) > 200) flowers.push({ x, y: 742 + Math.sin(i * 0.8) * 92 + (i % 5 === 0 ? 40 : 0), c: Math.floor(i / 5), got: false, p: rand(0, 6) }); }
+  for (let i = 0; i < 46; i++) { const x = 420 + i * 186; flowers.push({ x, y: 742 + Math.sin(i * 0.8) * 92 + (i % 5 === 0 ? 40 : 0), c: Math.floor(i / 5), got: false, p: rand(0, 6) }); }
   const homes = SW_HOMES.map(h => ({ ...h, met: false, metT: 0, taps: 0, ppl: h.who.map((n, i) => ({ n, x: h.x + (i - (h.who.length - 1) / 2) * (h.gap || 0) + (n === 'gdog' ? 10 : 0), y: 668 - (i % 2) * 14, p: rand(0, 6) })) }));
   const say = (who, text, o) => { bub = bub.filter(b => b.who !== who); bub.push({ who, text, t: 1.5 + text.length * 0.05, at: o }); if (bub.length > 2) bub.shift(); swSay(who, text); };
   const headOf = b => { if (b.at) return b.at; if (b.who === 'jw') return { x: me.x, y: me.y - swTall('jw') * swDepth(me.y) }; const p = pals.find(q => q.n === b.who); return p ? { x: p.x, y: p.y - swTall(p.n) * swDepth(p.y) } : { x: me.x, y: 400 }; };
   const s2w = (x, y) => ({ x: camX + x / Z, y: camY + y / Z });
-  const panel = { x: 150, y: 70, w: 980, h: 440 }, cBelt = { x: 200, y: 160, w: 410, h: 300 }, cShoe = { x: 670, y: 160, w: 410, h: 300 };
-  function zoomPic(b, kind, k) {   // the closer look: his belt, his shoes
-    ctx.save(); rrect(b.x, b.y, b.w, b.h, 22); ctx.fillStyle = '#bfe0d8'; ctx.fill(); ctx.clip(); const m = SW_ART.boxman, z = kind === 'belt' ? 3.2 : 2.5; ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
-    if (kind === 'belt') { ctx.drawImage(SW_IMG.pals, m.body[0], m.body[1], m.w, 75, -m.w * z / 2, -90, m.w * z, 75 * z); swBox(0, -62, 330, 280); } else ctx.drawImage(SW_IMG.pals, m.body[0], m.body[1] + m.h - 112, m.w, 112, -m.w * z / 2, -112 * z + 112, m.w * z, 112 * z);
-    ctx.restore(); ctx.lineWidth = 7; ctx.strokeStyle = k ? '#ffd23f' : '#fff'; rrect(b.x, b.y, b.w, b.h, 22); ctx.stroke();
-    swScript(SL.belt[kind][0], b.x + b.w / 2, b.y - 26, 38, '#fff', '#3a1248'); if (k) { ctx.save(); ctx.translate(b.x + b.w / 2, b.y + b.h - 40); ctx.rotate(-0.05); bigText(SL.belt[kind][1], 0, 0, 62, kind === 'belt' ? '#d98a4a' : '#1a1a22', '#fff'); ctx.restore(); }
-  }
   function churchStart() { phase = 'church'; phT = 0; hold = null; bub = []; }
   const done = () => { swMusicStop(0.2); go(PosseTitle()); };
   // the church scene, on a clock: [when, what]
@@ -399,13 +378,8 @@ function StrollWalk(startX = 60) {
       let tx, ty, sp = 0;
       if (phase === 'walk') {
         if (hold) { const w = s2w(hold.x, hold.y); tx = w.x; ty = w.y; sp = 300; } else { tx = me.x + 200; ty = me.y; sp = 135; }
-        if (!boxDone && me.x > SW_BOXMAN - 190) { phase = 'box'; phT = 0; hold = null; look.t = 0; say('boxman', SL.belt.ask, { x: SW_BOXMAN, y: 470 }); }
         if (me.x > SW_CHURCH + 430) churchStart();
       } else if (phase === 'church') { tx = SW_CHURCH + 470; ty = 800; sp = 120; while (bi < beats.length && phT >= beats[bi][0]) { bi++; beats[bi - 1][1](); if (scene !== this) return; } tint = swEase((phT - 1) / 3.5); }
-      else if (phase === 'box') {
-        if (helped > 0) { helped += dt; if (helped > 0.1 && helped - dt <= 0.1) say('jw', SL.belt.help); if (helped > 3 && helped - dt <= 3) { say('boxman', SL.belt.thanks, { x: SW_BOXMAN, y: 470 }); swFx('heal', 0.6); bits.burst(SW_BOXMAN, 560, 20, SW_CONF, 300); } if (helped > 5.2) { phase = 'walk'; boxDone = true; } }
-        else if (look.belt && look.shoes) { look.t += dt; if (look.t > 1.1 && look.t - dt <= 1.1) { swFx('bonk', 0.6, 1.4); buzz(60); } if (look.t > 3.4) helped = 0.01; }
-      }
       if (sp) { let dx = tx - me.x, dy = clamp(ty, 712, SW_ROAD.bot) - me.y; const d = Math.hypot(dx, dy); if (d > 14) { const v = Math.min(sp, d * 6); me.x += dx / d * v * dt; me.y += dy / d * v * dt; me.ph += v * dt / 32; me.moving = true; if (Math.abs(dx) > 20) me.flip = dx < 0; } else me.moving = false; me.x = clamp(me.x, 40, SW_CHURCH + 480); } else me.moving = false;
       pals.forEach((p, i) => {
         let gx = me.x + p.dx * (me.flip && phase === 'walk' ? 0.6 : 1), gy = clamp(me.y + p.dy, 712, SW_ROAD.bot), v = 320; if (phase === 'church') { gx = SW_CHURCH + 470 + [-150, -250, -350, 130][i]; if (i === 3 && phT > 10) gx = SW_CHURCH + 540; if (i < 3 && phT > 13.4 + i * 0.9) { gx = SW_CHURCH + 2600; v = 520; } }
@@ -414,7 +388,7 @@ function StrollWalk(startX = 60) {
       camX += (clamp(me.x + (phase === 'church' ? 80 : 190) - W / Z / 2, 0, SW_CHURCH + 1500 - W / Z) - camX) * Math.min(1, dt * 3);
       if (phase === 'walk') {
         for (const f of flowers) if (!f.got && Math.hypot(f.x - me.x, (f.y - me.y) * 1.6) < 62) { f.got = true; flowersGot++; swFx('pop', 0.6, 1 + (flowersGot % 5) * 0.12); bits.burst(f.x, f.y - 20, 7, [SW_FLOWERS[f.c % 5], '#fff'], 170, 300); if (flowersGot % 5 === 0 && flies.length < 7) { flies.push({ x: f.x, y: f.y - 60, c: flies.length, p: rand(0, 6) }); swFx('birds', 0.4); } }
-        SL.walk.forEach((l, i) => { if (!said.has(i) && me.x > l[0] && !(l[0] > SW_BOXMAN && !boxDone)) { said.add(i); say(l[1], l[2]); } });
+        SL.walk.forEach((l, i) => { if (!said.has(i) && me.x > l[0]) { said.add(i); say(l[1], l[2]); } });
         for (const h of homes) if (!h.met && me.x > h.x - 210) {
           h.met = true; hellos++; h.metT = 0; const lead = h.ppl[0]; say(lead.n, SL[h.key][1], { x: h.x, y: 430 }); for (const p of h.ppl) bits.add({ x: p.x, y: p.y - swTall(p.n) * 0.85, vy: -90, max: 1.1, r: 13, kind: 'heart' });
           if (h.key === 'drakes') swFx('quack', 0.7); if (h.key === 'mckinneys') swFx('bagpipe', 0.7); if (h.key === 'bakers') { hasPie = true; swFx('heal', 0.5); } if (h.key === 'prickets') swFx('birds', 0.6);
@@ -430,11 +404,9 @@ function StrollWalk(startX = 60) {
       ctx.save(); ctx.scale(Z, Z); ctx.translate(-camX, -camY); const vis = x => x > camX - 300 && x < camX + W / Z + 300;
       const list = [];
       for (const h of homes) if (vis(h.x) || h.ppl.some(p => vis(p.x))) {
-        const sx = h.x - (h.gap ? h.gap * h.who.length / 2 + 90 : 210); list.push([628, () => swYardSign(sx, 640, SL[h.key][0], 1.15)]);
         for (const p of h.ppl) { const near = h.met && h.metT < 5, hop = near ? Math.abs(Math.sin(t * 7 + p.p)) * 12 : 0; list.push([p.y, () => { swShadow(p.x, p.y, 48); swChar(p.n, p.x, p.y - hop, swTall(p.n) * 0.86, { lean: Math.sin(t * (near ? 6 : 1.8) + p.p) * (near ? 0.045 : 0.018), sq: Math.sin(t * 2.4 + p.p) * 0.025 }); }]); }
       }
       for (const f of flowers) if (!f.got && vis(f.x)) list.push([f.y, () => swFlower(f.x, f.y - 34 + Math.sin(t * 2 + f.p) * 2, 12, f.c, true, Math.sin(t * 1.6 + f.p) * 0.14)]);
-      if (vis(SW_BOXMAN) && !(boxDone && me.x > SW_BOXMAN + 900)) list.push([720, () => { swShadow(SW_BOXMAN, 722, 60); swBoxman(SW_BOXMAN, 720, 1.05, { bob: Math.sin(t * 9) * 2 }); }]);
       pals.forEach((p, i) => { const turned = i === 3 && touchT >= 0; list.push([p.y, () => { const k = swDepth(p.y); swShadow(p.x, p.y, 54 * k); if (turned) { const q = clamp(touchT / 0.5, 0, 1); swChar(q < 0.5 ? 'john' : 'john_t', p.x, p.y, swTall('john') * k, { sx: Math.max(0.1, Math.abs(1 - 2 * q)), flip: true, walk: p.moving ? p.ph : null }); swHalo(p.x, p.y - swTall('john') * k - 26, 1, t); } else swChar(p.n, p.x, p.y, swTall(p.n) * k, { walk: p.moving ? p.ph : null, flip: p.flip, lean: p.moving ? 0 : Math.sin(t * 2 + i) * 0.012 }); }]); });
       list.push([me.y, () => { const k = swDepth(me.y); swShadow(me.x, me.y, 56 * k); swChar('jw', me.x, me.y, swTall('jw') * k, { walk: me.moving ? me.ph : null, flip: me.flip, lean: me.moving ? 0 : Math.sin(t * 2) * 0.012 }); if (flowersGot) for (let i = 0; i < Math.min(7, Math.ceil(flowersGot / 5)); i++) swFlower(me.x + (me.flip ? -1 : 1) * (40 + i % 3 * 11) * k, me.y - (128 + Math.floor(i / 3) * 13 + (i % 2) * 6) * k, 9 * k, i, i < 3); if (hasPie) { ctx.save(); ctx.translate(me.x - (me.flip ? -1 : 1) * 46 * k, me.y - 112 * k); swPie(1.0 * k, t); ctx.restore(); } }]);
       if (phase === 'church' && phT > 5) { const m = [['proctor_t', SW_CHURCH + 1300, SW_CHURCH + 690, 800, 5], ['g3_t', SW_CHURCH + 1450, SW_CHURCH + 850, 730, 6], ['baker_t', SW_CHURCH + 1560, SW_CHURCH + 900, 880, 6.5], ['a6_t', SW_CHURCH + 1600, SW_CHURCH + 1010, 790, 7], ['book_t', SW_CHURCH + 1800, SW_CHURCH + 1080, 890, 7.6], ['duck_t', SW_CHURCH + 1850, SW_CHURCH + 1130, 740, 8], ['g1_t', SW_CHURCH - 900, SW_CHURCH - 60, 740, 8.4], ['scot_t', SW_CHURCH - 1100, SW_CHURCH - 130, 860, 9]];
@@ -444,24 +416,18 @@ function StrollWalk(startX = 60) {
       if (hold && phase === 'walk') { const w = s2w(hold.x, hold.y); ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(w.x, clamp(w.y, 712, SW_ROAD.bot), 30 + Math.sin(t * 9) * 4, 11, 0, 0, 7); ctx.stroke(); }
       ctx.restore();
       if (tint > 0.5 && phase === 'church') { const k = (tint - 0.5) * 2; const g = ctx.createRadialGradient(W / 2, H * 0.6, 260, W / 2, H * 0.6, 760); g.addColorStop(0, 'rgba(20,0,40,0)'); g.addColorStop(1, `rgba(20,0,40,${0.6 * k})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
-      if (!(phase === 'box' && phT > 1.8 && !helped)) { const said = []; for (const b of bub.slice().reverse()) { const h = headOf(b), hx = clamp((h.x - camX) * Z, 130, W - 130), hy = clamp((h.y - camY) * Z, 136, 566); if (said.some((q) => Math.abs(q[0] - hx) < 350 && Math.abs(q[1] - hy) < 110)) continue; said.push([hx, hy]); bubble(b.text, clamp((h.x - camX) * Z, 130, W - 130), clamp((h.y - camY) * Z - 6, 130, 560), 340); } }
-      if (phase === 'box' && phT > 1.8 && !helped) {
-        const k = swPop((phT - 1.8) * 2.6); ctx.fillStyle = 'rgba(30,12,40,0.5)'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(W / 2, 290); ctx.scale(k, k); ctx.translate(-W / 2, -290); ctx.fillStyle = '#d8618c'; ctx.strokeStyle = INK; ctx.lineWidth = 6; rrect(panel.x, panel.y, panel.w, panel.h, 30); ctx.fill(); ctx.stroke(); zoomPic(cBelt, 'belt', look.belt); zoomPic(cShoe, 'shoes', look.shoes); ctx.restore();
-        const th = SL.belt.think[look.belt && look.shoes ? 2 : look.belt || look.shoes ? 1 : 0]; swChar('jw', 150, 1030, 560, {}); bubble(look.belt && look.shoes ? th : look.shoes ? 'Black shoes...' : th, 410, 640, 380);
-        if (!look.belt || !look.shoes) bigText(SL.belt.look, W / 2 + 230, 590 + Math.sin(t * 5) * 4, 34, '#fff'); if (look.t > 1.1) { const q = Math.max(1, 2.4 - (look.t - 1.1) * 8); ctx.save(); ctx.translate(W / 2 + 40, 300); ctx.rotate(-0.16); ctx.scale(q, q); ctx.strokeStyle = '#c0212e'; ctx.lineWidth = 12; ctx.fillStyle = 'rgba(255,250,240,0.94)'; rrect(-310, -72, 620, 144, 18); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#c0212e'; ctx.font = 'bold 104px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(SL.belt.verdict, 0, 6); ctx.restore(); }
-      }
+      { const said = []; for (const b of bub.slice().reverse()) { const h = headOf(b), hx = clamp((h.x - camX) * Z, 130, W - 130), hy = clamp((h.y - camY) * Z, 136, 566); if (said.some((q) => Math.abs(q[0] - hx) < 350 && Math.abs(q[1] - hy) < 110)) continue; said.push([hx, hy]); bubble(b.text, clamp((h.x - camX) * Z, 130, W - 130), clamp((h.y - camY) * Z - 6, 130, 560), 340); } }
       if (phase === 'walk') {
         ctx.fillStyle = 'rgba(255,248,240,0.85)'; rrect(18, 16, 250, 58, 29); ctx.fill(); ctx.strokeStyle = '#d8618c'; ctx.lineWidth = 3; ctx.stroke(); swFlower(50, 44, 12, 0, false, t * 0.4); swHeart(168, 46, 13); ctx.fillStyle = '#6a3a5a'; ctx.font = 'bold 30px Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(flowersGot, 74, 47); ctx.fillText(hellos + '/9', 190, 47);
         if (t < 7) { ctx.globalAlpha = Math.min(1, (7 - t) * 2, t * 2); swScript('Touch where you want John Wesley to walk', W / 2, 640, 42 * Math.min(UI, 1.15), '#fff', '#d8618c', 0.2); ctx.globalAlpha = 1; }
       }
-      if (phase !== 'box') swSkip(); if (t < 0.6) { ctx.fillStyle = `rgba(255,255,255,${1 - t / 0.6})`; ctx.fillRect(0, 0, W, H); }
+      swSkip(); if (t < 0.6) { ctx.fillStyle = `rgba(255,255,255,${1 - t / 0.6})`; ctx.fillRect(0, 0, W, H); }
     },
     down(x, y) { if (phase === 'walk' && !swSkipHit(x, y)) hold = { x, y }; },
     move(x, y) { if (hold) { hold.x = x; hold.y = y; } },
     up() { hold = null; },
     tap(x, y) {
-      if (phase === 'box') { if (phT > 2.2 && !helped) { for (const [k, b] of [['belt', cBelt], ['shoes', cShoe]]) if (!look[k] && inside(b, x, y)) { look[k] = true; swFx('pop', 0.9, k === 'belt' ? 0.9 : 1.1); buzz(20); } } return; }
-      if (swSkipHit(x, y)) { if (phase === 'walk') { me.x = SW_CHURCH + 380; me.y = 800; pals.forEach(p => { p.x = me.x + p.dx; p.y = 800 + p.dy; }); boxDone = true; camX = me.x - 500; churchStart(); } else done(); return; }
+      if (swSkipHit(x, y)) { if (phase === 'walk') { me.x = SW_CHURCH + 380; me.y = 800; pals.forEach(p => { p.x = me.x + p.dx; p.y = 800 + p.dy; }); camX = me.x - 500; churchStart(); } else done(); return; }
       if (phase !== 'walk') return; const w = s2w(x, y);
       for (const h of homes) for (const p of h.ppl) if (Math.abs(w.x - p.x) < 55 && w.y < p.y + 10 && w.y > p.y - swTall(p.n)) { const L = SL[h.key][2]; say(p.n, L[h.taps++ % L.length], { x: p.x, y: p.y - swTall(p.n) * 0.86 }); for (let i = 0; i < 4; i++) bits.add({ x: p.x + rand(-30, 30), y: p.y - swTall(p.n) * 0.8, vy: rand(-140, -70), vx: rand(-40, 40), max: 1, r: rand(8, 14), kind: 'heart' }); if (p.n === 'scot') swFx('bagpipe', 0.7); if (p.n === 'duck') swFx('quack', 0.7); return; }
     },
