@@ -222,6 +222,9 @@ const LD = {
   passY: 224, janetH: 200, sitH: 158, lineH: 150,
 };
 function ldTableSpot(i) { const [x, y] = LD.tables[i]; return { x: x + 125, y: y + 45 }; }
+// Janet's 6-frame walk with a plate, from Max's art (cells 266x531, head centred, feet at the bottom).
+const LD_JWALK = { img: new Image(), cw: 266, ch: 531 };
+LD_JWALK.img.src = 'lunch/janet-walk.webp?v=1';
 // Donald's 4 poses from Max's art: 0 flipping a patty, 1 "Order up!", 2 wiping his brow, 3 thumbs up.
 // Cells are 360x600; HX = his head's centre in each cell, cap top is at about y 51.
 const LD_DON = { img: new Image(), cw: 360, ch: 600, hx: [114, 164, 180, 193] };
@@ -569,11 +572,20 @@ function LunchRush() {
       // Janet
       const ja = INTRO_ANIM.janet, moving = janet.acts.length && janet.busy <= 0;
       ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(janet.x, janet.y + 4, 44, 10, 0, 0, 7); ctx.fill();
-      if (ja) {
+      const JW = LD_JWALK, carrying = janet.carry.length && JW.img.complete && JW.img.naturalWidth;
+      if (moving && Math.abs(janet.x - (janet.lastX ?? janet.x)) > 0.3) janet.face = janet.x < janet.lastX ? -1 : 1;
+      janet.lastX = janet.x;
+      if (carrying) {
+        // Max's art: Janet walking with a plate of sandwiches (faces right; flipped when she walks left)
+        const h = LD.janetH * 1.08, w = h * JW.cw / JW.ch, f = moving ? Math.floor(t * 10) % 6 : 1, dir = janet.face || 1;
+        ctx.save(); ctx.translate(janet.x, janet.y + 4 - (moving ? Math.abs(Math.sin(t * 10 * Math.PI / 3)) * 3 : 0)); ctx.scale(dir, 1);
+        ctx.drawImage(JW.img, f * JW.cw, 0, JW.cw, JW.ch, -w / 2, -h, w, h); ctx.restore();
+        janet.carry.forEach((pl, k) => ldTicket(janet.x + dir * w * 0.33 + k * 16, janet.y - h * 0.86, pl.table + 1, 0.55));
+      } else if (ja) {
         if (janet.gag >= 0 && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janet.gag * 5) % 3), janet.x, janet.y, LD.janetH * 1.02);
         else if (INTRO_IMG[ja.walk[0]].complete) inFrame(ja.walk, moving ? Math.floor(t * 9) % 4 : 0, janet.x, janet.y - (moving ? Math.abs(Math.sin(t * 9)) * 5 : 0), LD.janetH);
       }
-      janet.carry.forEach((pl, k) => { const px = janet.x + (k ? -46 : 46), py = janet.y - LD.janetH * 0.55; ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py + 6, 30, 9, 0, 0, 7); ctx.fill(); ctx.stroke(); lrFood(pl.order[0], px, py - 6, 0.38); ldTicket(px + 22, py - 18, pl.table + 1, 0.5); });
+      if (!carrying) janet.carry.forEach((pl, k) => { const px = janet.x + (k ? -46 : 46), py = janet.y - LD.janetH * 0.55; ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py + 6, 30, 9, 0, 0, 7); ctx.fill(); ctx.stroke(); lrFood(pl.order[0], px, py - 6, 0.38); ldTicket(px + 22, py - 18, pl.table + 1, 0.5); });
       janet.tickets.forEach((k, i) => ldTicket(janet.x - 30 + i * 14, janet.y - LD.janetH - 12, k.table + 1, 0.6));
       // where she's headed next
       janet.acts.forEach((a, i) => { const s = spotFor(a); ctx.fillStyle = 'rgba(255,225,74,0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(s.x, s.y + 10, 14, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = INK; ctx.font = 'bold 15px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), s.x, s.y + 11); });
