@@ -16,6 +16,20 @@ const LINES = {
     "I'm just warmin' up!",
   ],
   jerryHurt: ["Lucky shot!", "Ow! ...I meant to do that.", "That one tickled."],
+  // ----- Jerry's moods (the soap game). He says these on his own as you play. -----
+  jerryLaugh: ["HA! Missed me!", "Ha ha! Where ya aimin', the moon?", "Hoo-wee! Not even close!", "My grandma throws better than that!", "HA HA HA! Do it again!"],
+  jerryNearMiss: ["Whoa! ...missed me anyway!", "Close don't count, loser!", "That one whistled by my ear!"],
+  jerryComplain: ["Ow! Hey!", "That's not fair!", "Blech! Tastes like a tire!", "I'm tellin'!", "Quit it!"],
+  jerryMad: ["Okay. Now I'm mad.", "Do that ONE more time...", "Grrrr!"],
+  jerryMadder: ["THAT'S IT!", "You're gonna get it!", "I'm turnin' RED over here!"],
+  jerryFurious: ["AAARGH! I'M GONNA... MMPH!", "I'M SO MAD I COULD SPIT!", "STEAM! I GOT STEAM COMIN' OUT!"],
+  jerryCheat: ["CHEATER! Nobody's that good!", "You're usin' a magnet!", "Ref! REF! He's cheatin'!", "That soap's got a motor in it!"],
+  jerryGloat: ["Heh. Said it.", "Too slow, golden boy!", "Couldn't stop that one!"],
+  jerryDodge: ["Nope!", "Ha! Saw that comin'!", "Not this time!"],
+  jerryImpatient: ["You gonna throw that or what?", "Any day now, loser!", "Zzzz... oh, you still here?", "I'm gettin' old over here!"],
+  jerryFlinch: ["Don't you dare!", "You wouldn't!", "Put it down! PUT IT DOWN!", "Whoa whoa whoa!"],
+  jerryLetYouWin: ["See? Every other time, I LET you win.", "Ha! And I was even goin' easy on ya!", "I only lose when I feel sorry for ya. Not today."],
+  jerryDistracted: ["I wasn't ready! There was a... a bird!", "Hold on, somebody was callin' my name!", "I had sun in my eyes! The SUN!", "I was distracted by how dumb you look."],
 };
 
 // ---------- Opening name cards: [name on the sign, joke underneath, small word above (or '')] ----------
