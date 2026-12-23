@@ -85,7 +85,7 @@ const FP_ANIM = {
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=6'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=7'; INTRO_IMG[v[0]] = im;
 }
 const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
@@ -735,9 +735,6 @@ function Intro(next, seek = 0, opts = {}) {
       const look = A.look || 1.0, back = (A.waveEnd || 3.2) + 0.35;
       if (lt >= look && lt <= back) { const im = INTRO_IMG[A.prop[0]]; const pw = h * A.prop[1]; ctx.drawImage(im, x - pw / 2, feet - pw * im.naturalHeight / im.naturalWidth, pw, pw * im.naturalHeight / im.naturalWidth); }
     }
-    // a little "!" when they notice you
-    const nl = (A && A.look || 1.0) - 0.05;
-    if (lt > nl && lt < nl + 0.65) { const k = (lt - nl) / 0.65; ctx.globalAlpha = Math.min(1, (1 - k) * 3); inText('!', x + h * 0.16, feet - h * 1.02 - k * 18, Math.round(h * 0.16), '#fff3d0'); ctx.globalAlpha = 1; }
     return { x, top: feet - h, h };
   }
   function fpShop(L, ox, lt) {
@@ -754,11 +751,6 @@ function Intro(next, seek = 0, opts = {}) {
     if (typeof fpPets === 'function') fpPets(lt, ox2, oy, sc, L.img);   // the dogs by their owners' shops (pets.js)
     if (L.img === 'blacksmith' && typeof fpCats === 'function') fpCats(lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // the four cats on the porch (cats.js)
     if (typeof fpShopCrowd === 'function') fpShopCrowd(L.img, lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // hens and tumbleweeds (crowd.js)
-    if (L.flex && pos.dusty && pos.angel) {   // the flex-off, timed to the 40-frame sheets
-      if (lt > 2.3 && lt < 3.2) inBurst(pos.dusty.x, pos.dusty.top - 30, 'FLEX!', (lt - 2.3) / 0.9);
-      if (lt > 4.5 && lt < 5.4) inBurst(pos.angel.x, pos.angel.top - 30, 'FLEX!!', (lt - 4.5) / 0.9, '#ff8ab0');
-      if (lt > 5.2) for (let i = 0; i < 3; i++) { const ph = (lt * 0.8 + i / 3) % 1; ctx.globalAlpha = 1 - ph; inText('♥', pos.dusty.x + Math.sin((ph + i) * 6) * 30, pos.dusty.top + 40 - ph * 120, 46, '#ff4d6d', 'Georgia, serif', 6); ctx.globalAlpha = 1; }
-    }
     return pos;
   }
   function fpMirror(ox, oy, sc, lt) {
@@ -830,8 +822,6 @@ function Intro(next, seek = 0, opts = {}) {
       ctx.restore();
       if (t > FP_END.tHold + 0.2) fpCards(FP_END.cards, Math.min(clamp((lt - 0.4) / 0.5, 0, 1), clamp((IN_FINALE - 0.3 - t) / 0.4, 0, 1)), pos);
     }
-    // the tagline over the empty street at the very start
-    if (t > 0.6 && t < FP_START + 0.2) { ctx.globalAlpha = Math.min(1, (t - 0.6) / 0.7, (FP_START + 0.2 - t) / 0.5); inText(INTRO_CARDS.tagline, W / 2, H * 0.3, 50); ctx.globalAlpha = 1; }
   }
   // whooshes as you turn your head, and a few gags
   const FP_SFX = [];
