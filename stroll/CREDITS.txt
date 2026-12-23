@@ -1,3 +1,4 @@
 A Stroll in the Park: music and sounds were composed for this game and rendered from recorded instrument samples:
+(the band and the glockenspiel notes too)
 FluidR3 GM (MIT license) and MusyngKite soundfonts, via github.com/gleitz/midi-js-soundfonts.
 Lettering: Pacifico (fonts/pacifico.woff2), SIL Open Font License 1.1, by The Pacifico Project Authors.

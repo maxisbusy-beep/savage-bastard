@@ -255,14 +255,14 @@ function BandComic() {
   const hands = (x, y, s, rot, sl = '#f4f0e6', sk = '#e2b08a') => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.fillStyle = sl; rrect(60, -44, 700, 88, 12); ctx.fill(); ctx.stroke(); ctx.fillStyle = sk; rrect(-50, -46, 130, 90, 34); ctx.fill(); ctx.stroke(); for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(-40, -32 + i * 22); ctx.rotate((i - 1.5) * -0.12); rrect(-78, -11, 96, 22, 11); ctx.fill(); ctx.stroke(); ctx.restore(); } ctx.save(); ctx.translate(20, 40); ctx.rotate(-0.7); rrect(-70, -13, 84, 26, 13); ctx.fill(); ctx.stroke(); ctx.restore(); ctx.fillStyle = sk; ctx.fillRect(-44, -36, 60, 70); ctx.restore(); };
   function panel(kind, k) {
     if (kind === 'walk') { swStreet({ x: 6300 + k * 30, y: 380, z: 1.05 }); wbFade('#4a1a6a', 0.4); dots('rgba(20,0,60,0.16)'); ['g3_t', 'proctor_t', 'baker_t', 'a6_t', 'book_t', 'scot_t'].forEach((m, i) => { const x = 660 - i * 104 - k * 14, y = 336 + (i % 2) * 22; swChar(m, x, y, swTall(m) * 0.98, { flip: false, walk: T * 4 + i, sway: 0.05 }); swHalo(x, y - swTall(m) * 0.98 - 14, 0.9, T + i); }); }
-    if (kind === 'john1') { rays(960, 420, '#ffcf4a', '#ffb02a'); dots('rgba(200,60,20,0.2)'); face('face_john', 960, 500, 640 + k * 14); }
-    if (kind === 'john2') { rays(330, 560, '#4fc3c8', '#39a9b4'); dots('rgba(0,40,90,0.2)'); face('face_john', 250, 560, 700 + k * 24, { rot: -0.05 }); }
-    if (kind === 'touch') { rays(640, 330, '#fff', '#ff4d6a', 0.5); dots('rgba(255,210,63,0.5)'); const p = swEase(k * 7); face('face_john', 560 + (k > 0.14 ? rand(-5, 5) : 0), 330, 720, { rot: k > 0.14 ? -0.08 : 0 }); hands(swMix(1500, 760, p), swMix(300, 470, p), 1.3, -0.12); if (k > 0.14) word('TOUCH!', 930, 170, 150, -0.12, '#ffe23f', k - 0.14); card(WL.card, 40, 520, k, false); }
+    if (kind === 'john1') { rays(960, 420, '#ffcf4a', '#ffb02a'); dots('rgba(200,60,20,0.2)'); face('face_john', 870, 480, 600 + k * 12); }
+    if (kind === 'john2') { rays(330, 560, '#4fc3c8', '#39a9b4'); dots('rgba(0,40,90,0.2)'); face('face_john', 215, 545, 600 + k * 20, { rot: -0.05 }); }
+    if (kind === 'touch') { rays(640, 330, '#fff', '#ff4d6a', 0.5); dots('rgba(255,210,63,0.5)'); const p = swEase(k * 7); face('face_john', 500 + (k > 0.14 ? rand(-5, 5) : 0), 330, 680, { rot: k > 0.14 ? -0.08 : 0 }); hands(swMix(1500, 860, p), swMix(300, 590, p), 1.15, -0.12); if (k > 0.14) word('TOUCH!', 960, 190, 125, -0.12, '#ffe23f', k - 0.14); card(WL.card, 40, 520, k, false); }
     if (kind === 'turned') { const f = k < 0.5 && Math.floor(k * 12) % 2; rays(640, 360, '#3a1a6a', '#54268a', 0.2); dots('rgba(255,226,122,0.18)'); face(f ? 'face_john' : 'face_john_t', 720, 400, 760 + k * 16); swHalo(700, 104 + Math.sin(T * 3) * 4, 3.4, T); if (k > 0.5) word('DING!', 260, 170, 120, -0.14, '#ffe23f', k - 0.5); card(WL.card, 40, 520, 9, true); }
-    if (kind === 'bru') { rays(300, 400, '#8fd0ff', '#74bdf2'); dots('rgba(20,60,160,0.18)'); face('face_bru', 330, 430, 640 + k * 14, { rot: 0.04 }); for (let i = 0; i < 3; i++) word('?', 90 + i * 240, i === 1 ? 70 : 100, 74, (i - 1) * 0.2, '#fff', k - 0.4 - i * 0.12); }
-    if (kind === 'blo') { rays(980, 400, '#ff9ac0', '#ff82b0'); dots('rgba(150,0,80,0.16)'); face('face_blo', 960, 440, 660 + k * 12, { rot: -0.04 }); if (k > 1.9) hands(swMix(1500, 1180, swEase((k - 1.9) * 2)), 560, 0.9, 0.1, '#7a3a24', '#e2b08a'); }
+    if (kind === 'bru') { rays(300, 400, '#8fd0ff', '#74bdf2'); dots('rgba(20,60,160,0.18)'); face('face_bru', 330, 450, 540 + k * 12, { rot: 0.04 }); for (let i = 0; i < 3; i++) word('?', 90 + i * 240, i === 1 ? 70 : 100, 74, (i - 1) * 0.2, '#fff', k - 0.4 - i * 0.12); }
+    if (kind === 'blo') { rays(980, 400, '#ff9ac0', '#ff82b0'); dots('rgba(150,0,80,0.16)'); face('face_blo', 945, 450, 540 + k * 8, { rot: -0.02 }); if (k > 1.9) hands(swMix(1500, 1180, swEase((k - 1.9) * 2)), 560, 0.9, 0.1, '#7a3a24', '#e2b08a'); }
     if (kind === 'blot') { const f = k < 0.5 && Math.floor(k * 12) % 2; rays(640, 360, '#ffd23f', '#ff9d3c', -0.3); dots('rgba(200,30,80,0.25)'); face(f ? 'face_blo' : 'face_blo_t', 690, 390, 720 + k * 16); swHalo(630, 96 + Math.sin(T * 3) * 4, 3.4, T); word('TOUCH!', 290, 190, 120, -0.14, '#ff4d6a', k); card(WL.cardBlo, 40, 520, k - 0.3, true); }
-    if (kind === 'run') { rays(640, 420, '#ff4d6a', '#e0304e', 1); dots('rgba(255,220,60,0.3)'); face('face_bru', 210, 430, 420, { rot: -0.1 }); swChar('chip', 1090, 1130, 900, { flip: true }); face('face_jw', 650, 400, 600 + k * 30); word(C.jw, 640, 590, 190, -0.06, '#ffe23f', k); }
+    if (kind === 'run') { rays(640, 420, '#ff4d6a', '#e0304e', 1); dots('rgba(255,220,60,0.3)'); face('face_bru', 210, 440, 400, { rot: -0.1 }); swChar('chip', 1090, 1130, 900, { flip: true }); face('face_jw', 640, 300, 620 + k * 20); word(C.jw, 660, 620, 150, -0.06, '#ffe23f', k); }
   }
   const leave = () => go(PosseChase(0, { pp: WB_RUN }));
   return {
@@ -272,7 +272,7 @@ function BandComic() {
       ctx.save(); if (shake > 0) ctx.translate(rand(-20, 20) * shake, rand(-20, 20) * shake);
       S.forEach((s) => { if (s[1] !== page || T < s[0]) return; const k = T - s[0], e = 1 - Math.pow(1 - clamp(k * 5, 0, 1), 3), cx = s[2].reduce((a, p) => a + p[0], 0) / 4, cy = s[2].reduce((a, p) => a + p[1], 0) / 4; ctx.save(); ctx.translate(cx, cy); ctx.scale(swMix(1.5, 1, e), swMix(1.5, 1, e)); ctx.rotate((1 - e) * 0.1); ctx.translate(-cx, -cy); ctx.beginPath(); s[2].forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.save(); ctx.clip(); panel(s[3], k); ctx.restore(); ctx.strokeStyle = '#120a14'; ctx.lineWidth = 11; ctx.lineJoin = 'miter'; ctx.beginPath(); s[2].forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.stroke(); ctx.restore(); });
       ctx.restore(); const on = kind => { const s = S.find(q => q[3] === kind); return s[1] === page && T > s[0] + 0.35; };
-      if (on('john1')) bubble(C.john[0], 900, 250, 370); if (on('john2')) bubble(C.john[1], 520, 470, 200); if (on('bru')) bubble(C.bru, 340, 225, 420); if (on('blo')) bubble(C.blo, 930, 210, 400);
+      if (on('john1')) bubble(C.john[0], 900, 250, 370); if (on('john2')) bubble(C.john[1], 555, 470, 200); if (on('bru')) bubble(C.bru, 340, 225, 420); if (on('blo')) bubble(C.blo, 930, 210, 400);
       const k0 = T - S[cur][0]; if (S[cur][2][1][0] === 1256 && page) wbFade('#fff', 1 - k0 * 6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { leave(); return; } if (T < 0.5) return; const nx = S.find(s => s[0] > T); if (nx) T = nx[0]; else if (T > S[S.length - 1][0] + 0.8) leave(); },
@@ -319,7 +319,7 @@ function BandDoor() {
 function BandPhoto() {
   wbLoad(); let t = 0, k = 0, flash = 1, old = 0; const ch = [], bits = SwBits();
   // [when, 1 = old west, 0 = the 80s]. Each one goes off like a camera
-  const F = [[4.2, 1], [4.55, 0], [6, 1], [6.6, 0], [7.8, 1], [8.8, 0], [9.6, 1]], SPOT = [[330, 210], [930, 190], [240, 420], [1040, 410], [640, 130], [420, 300], [880, 300]], who = Object.keys(SW_CREW); let fi = 0;
+  const F = [[4.2, 1], [4.55, 0], [6, 1], [6.6, 0], [7.8, 1], [8.8, 0], [9.6, 1]], SPOT = [[330, 190], [930, 180], [230, 310], [1050, 310], [640, 110], [480, 250], [850, 260]], who = Object.keys(SW_CREW); let fi = 0;
   const wake = () => { swMusicStop(1); go(StrollWake()); };
   return {
     update(dt) {
