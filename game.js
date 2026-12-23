@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v55 lady';
+const VERSION = 'v56 farmer';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
