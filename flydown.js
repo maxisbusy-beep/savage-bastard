@@ -44,7 +44,15 @@ const FLY_VIEWS = {
   roof: { anchor: [840, 432], scale: 1.96 * 1.46 },
 };
 // sky-view spots (in sky picture pixels)
-const FLY_SPOT = { ranch: [330, 372], casino: [1520, 548], trackFar: [960, 262], depot: [1196, 428] };
+const FLY_SPOT = { ranch: [330, 372], casino: [1520, 548] };
+// The railroad as painted in each picture: the middle of the track at these heights [y, x].
+// gauge = how wide the track is (picture pixels) per pixel below y0; the train is measured in track widths
+// and shrinks with the painted rails. depot = the height where the engine passes the depot;
+// far = how many track widths of line it takes, from there, to shrink to half size.
+const FLY_RAILS = {
+  sky: { mid: [[262, 959], [300, 1012.5], [340, 1063], [400, 1137], [460, 1211.5], [500, 1263], [540, 1317.5], [600, 1394], [660, 1470]], gauge: 0.1, y0: 240, depot: 425, far: 18.2 },
+  bird: { mid: [[160, 1138], [200, 1190], [250, 1262], [300, 1331], [350, 1399], [400, 1469], [450, 1538], [500, 1603], [550, 1668]], gauge: 0.13, y0: 105, depot: 345, far: 14.1 },
+};
 // the camera: which picture, from/to centre and zoom (1 = whole picture), and how it speeds up
 const FLY_SHOTS = [
   { view: 'sky', t0: 0, t1: 5.0, c0: [836, 470], c1: [858, 491], z0: 1, z1: 1.96, pow: 1.5 },
@@ -118,10 +126,102 @@ function FlyDown(next, skip) {
   }
 
   // ----- what lives in the country (all worked out from the clock, so any moment can be drawn) -----
-  function trainAt(tt) {
-    const u = 1 - Math.pow(1 - clamp(tt / 8.2, 0, 1), 1.7);       // rolls in and slows at the depot
-    const [ax, ay] = FLY_SPOT.trackFar, [bx, by] = FLY_SPOT.depot;
-    return { x: ax + (bx - ax) * u, y: ay + (by - ay) * u, w: 3 + 11 * u };
+  // how far the engine still is from the depot, in track widths: rolls in, slows and stops at the platform
+  const trainDist = tt => -3 + 41 * Math.pow(1 - clamp(tt / 8, 0, 1), 1.6);
+  // a spot by the railroad -> the screen: d = along the line from the depot (away from us), a = sideways, h = up (all in track widths)
+  function onRails(cam, d, a, h) {
+    const R = FLY_RAILS[cam.view], y = R.y0 + (R.depot - R.y0) / Math.max(0.2, 1 + d / R.far), g = R.gauge * (y - R.y0);
+    const m = R.mid; let i = 0; while (i < m.length - 2 && y > m[i + 1][0]) i++;
+    const x = m[i][1] + (m[i + 1][1] - m[i][1]) * (y - m[i][0]) / (m[i + 1][0] - m[i][0]);
+    const [sx, sy] = cam.toScr(x + a * g, y - h * g);
+    return [sx, sy, g * cam.s];
+  }
+  // The steam train, built car by car along the painted rails so it always points down the line.
+  // The fronts of the engine and cars are Max's train picture; the roofs and sides are painted to match.
+  function drawTrain(cam) {
+    if (!FLY_RAILS[cam.view]) return;
+    const front = trainDist(t), img = FLY_IMG.train, iw = img.naturalWidth, ih = img.naturalHeight, ink = '#1d1512';
+    const P = (d, a, h) => onRails(cam, d, a, h);
+    const quad = (pts, fill, lw) => {
+      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (lw) { ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+    // a piece of the train picture (shares of the picture), standing across the track
+    const face = (d, w, h0, h1, [fx, fy, fw, fh]) => {
+      const [x0, y0] = P(d, -w, h0), [x1, y1] = P(d, w, h1);
+      ctx.drawImage(img, fx * iw, fy * ih, fw * iw, fh * ih, x0, y1, x1 - x0, y0 - y1);
+    };
+    const pen = d => Math.max(0.7, P(d, 0, 0)[2] * 0.055);
+    // a box car: d0 = its front end, d1 = its back end
+    const box = (d0, d1, w, h0, h1, side, roof, art) => {
+      const lw = pen(d0);
+      quad([P(d0, -w, h0), P(d1, -w, h0), P(d1, -w, h1), P(d0, -w, h1)], side, lw);
+      quad([P(d0, -w, h1), P(d0, w, h1), P(d1, w, h1), P(d1, -w, h1)], roof, lw);
+      quad([P(d0, -w, h0), P(d0, w, h0), P(d0, w, h1), P(d0, -w, h1)], side, 0);
+      if (art) face(d0, w, h0, h1, art);
+      quad([P(d0, -w, h0), P(d0, w, h0), P(d0, w, h1), P(d0, -w, h1)], null, lw);
+    };
+    const wheels = (d0, d1, n, w, r) => {
+      for (let i = 0; i < n; i++) {
+        const d = d1 + (d0 - d1) * (i + 0.5) / n, [x, y, g] = P(d, -w, r);
+        ctx.fillStyle = '#2a2524'; ctx.beginPath(); ctx.ellipse(x, y, r * g * 0.8, r * g, 0, 0, 7); ctx.fill();
+      }
+    };
+    const coach = (d0, len, body, dark, roof, art, caboose) => {
+      const d1 = d0 + len, w = 0.72, lw = pen(d0);
+      wheels(d0 + 0.3, d1 - 0.3, 4, w, 0.32);
+      box(d0, d1, w, 0.4, 1.95, dark, roof, art);
+      const n = caboose ? 2 : 5;                                   // windows down the side
+      for (let i = 0; i < n; i++) {
+        const a = d0 + len * (i + 0.28) / n, b = d0 + len * (i + 0.72) / n;
+        quad([P(a, -w, 1.15), P(b, -w, 1.15), P(b, -w, 1.65), P(a, -w, 1.65)], '#f0dc9a', lw * 0.6);
+      }
+      // the raised middle of the roof (a lookout box on the caboose)
+      if (caboose) box(d0 + 1.1, d0 + 2.3, 0.5, 1.95, 2.6, body, '#8d8880');
+      else box(d0 + 0.35, d1 - 0.35, 0.34, 1.95, 2.2, roof, '#b5a593');
+    };
+    // shadow on the ground, falling toward us
+    const back = front + 27.4;
+    quad([P(front, -0.9, 0), P(front - 0.4, 0.9, 0), P(back, 0.8, 0), P(back, -1.5, 0), P(front + 0.6, -1.7, 0)], 'rgba(70,40,10,0.3)');
+    // farthest car first
+    coach(front + 23.6, 3.8, '#b8473f', '#8f352f', '#8d8880', [0.324, 0.065, 0.352, 0.046], true);
+    coach(front + 18.0, 5.2, '#d9b050', '#ab8433', '#a39787', [0.274, 0.197, 0.452, 0.052]);
+    coach(front + 12.4, 5.2, '#b8473f', '#8f352f', '#9a7f70', [0.199, 0.370, 0.6, 0.066]);
+    coach(front + 6.8, 5.2, '#d9b050', '#ab8433', '#a39787', [0.274, 0.197, 0.452, 0.052]);
+    {   // the coal tender
+      const d0 = front + 4.6, d1 = d0 + 1.8;
+      wheels(d0 + 0.2, d1 - 0.2, 2, 0.7, 0.32);
+      box(d0, d1, 0.7, 0.4, 1.6, '#3b383c', '#2a2729');
+      for (let i = 0; i < 9; i++) { const [x, y, g] = P(d0 + 0.3 + (i % 3) * 0.6, -0.4 + Math.floor(i / 3) * 0.4, 1.68); ctx.fillStyle = i % 2 ? '#1f1c1d' : '#4b4648'; ctx.beginPath(); ctx.arc(x, y, g * 0.24, 0, 7); ctx.fill(); }
+    }
+    {   // the engine: cab, boiler, dome, stack, then its face with the red cowcatcher
+      const d0 = front, lw = pen(d0);
+      wheels(d0 + 0.6, d0 + 3.2, 3, 0.68, 0.46);
+      box(d0 + 3.1, d0 + 4.4, 0.78, 0.5, 2.55, '#403d42', '#55525a');
+      quad([P(d0 + 3.4, -0.78, 1.6), P(d0 + 4.1, -0.78, 1.6), P(d0 + 4.1, -0.78, 2.2), P(d0 + 3.4, -0.78, 2.2)], '#f0dc9a', lw * 0.6);
+      for (const a of [-0.5, 0.5]) { const [x, y, g] = P(d0 + 3.1, a, 2.05); ctx.fillStyle = '#d8b35a'; ctx.fillRect(x - g * 0.14, y - g * 0.2, g * 0.28, g * 0.4); }
+      box(d0 + 0.3, d0 + 3.1, 0.72, 0.62, 0.78, '#5a4a42', '#6a5a50');                    // running board
+      for (let i = 14; i >= 0; i--) {                                                      // the round boiler, back to front
+        const [x, y, g] = P(d0 + 0.25 + i * 0.2, 0, 1.45), band = i % 5 === 2;
+        ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(x, y, g * 0.5 + lw * 0.5, 0, 7); ctx.fill();
+        const gr = ctx.createLinearGradient(x - g * 0.5, y - g * 0.5, x + g * 0.5, y + g * 0.3);
+        gr.addColorStop(0, band ? '#b98d35' : '#3a373c'); gr.addColorStop(0.45, band ? '#f0cf74' : '#77737c'); gr.addColorStop(1, band ? '#9a7228' : '#2c292d');
+        ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, g * 0.5, 0, 7); ctx.fill();
+      }
+      const post = (d, w0, w1, h0, h1, fill) => { quad([P(d, -w0, h0), P(d, w0, h0), P(d, w1, h1), P(d, -w1, h1)], fill, lw); };
+      post(d0 + 2.0, 0.24, 0.2, 1.85, 2.4, '#d3a340'); { const [x, y, g] = P(d0 + 2.0, 0, 2.4); ctx.fillStyle = '#e9c25e'; ctx.beginPath(); ctx.arc(x, y, g * 0.2, 0, 7); ctx.fill(); }
+      post(d0 + 0.75, 0.16, 0.16, 1.85, 2.5, '#3b383c'); post(d0 + 0.75, 0.18, 0.36, 2.45, 2.85, '#4a474d');
+      { const [x, y, g] = P(d0 + 0.75, 0, 2.85); ctx.fillStyle = '#171314'; ctx.beginPath(); ctx.ellipse(x, y, g * 0.36, g * 0.12, 0, 0, 7); ctx.fill(); }
+      face(d0, 0.9, -0.12, 2.0, [0, 0.738, 1, 0.262]);
+      { const [x, y, g] = P(d0, 0, 2.12); ctx.fillStyle = '#c89b3c'; ctx.beginPath(); ctx.arc(x, y, g * 0.24, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6cf'; ctx.beginPath(); ctx.arc(x, y, g * 0.17, 0, 7); ctx.fill(); }
+    }
+    // smoke: a puff every 0.11 s from the stack, hanging back up the line, rising and spreading
+    for (let i = Math.floor((t - 2.6) / 0.11); i <= Math.floor(t / 0.11); i++) {
+      const age = t - i * 0.11; if (age < 0) continue;
+      const [x, y, g] = P(trainDist(i * 0.11) + 0.75 + age * 0.7, hash(i) * 0.5 - 0.25 + age * 0.35, 3.0 + age * 1.5);
+      ctx.fillStyle = `rgba(238,231,219,${0.62 * Math.pow(1 - age / 2.75, 1.2)})`; ctx.beginPath(); ctx.arc(x, y, g * (0.3 + age * 0.55), 0, 7); ctx.fill();
+    }
   }
   function drawCountry(cam) {
     const v = cam.view, P = (x, y) => { const [vx, vy, k] = fromSky(v, x, y); const [sx, sy] = cam.toScr(vx, vy); return [sx, sy, k * cam.s]; };
@@ -159,24 +259,7 @@ function FlyDown(next, skip) {
         ctx.fillStyle = g; ctx.fillRect(sx - sw, sy - sw, sw * 3, sw * 2 + shh); ctx.restore();
       }
     }
-    // the steam train coming down the line toward the depot, smoke trailing back
-    {
-      const tr = trainAt(t), img = FLY_IMG.train;
-      const [x, y, k] = P(tr.x, tr.y), w = tr.w * k, h = w * img.naturalHeight / img.naturalWidth;
-      const [fx, fy] = FLY_SPOT.trackFar, ang = Math.atan2(tr.x - fx, -(tr.y - fy)) * 0.62;
-      // smoke: a puff every 0.14 s from the stack, drifting back up the line and spreading
-      for (let i = Math.floor((t - 2.4) / 0.14); i <= Math.floor(t / 0.14); i++) {
-        const born = i * 0.14; if (born < 0) continue;
-        const age = t - born, b = trainAt(born);
-        const [px, py, pk] = P(b.x - age * 6 + Math.sin(i) * 2, b.y - b.w * 2.0 - age * 9);
-        const r = (b.w * 0.45 + age * 5) * pk;
-        ctx.fillStyle = `rgba(235,228,215,${0.5 * (1 - age / 2.4)})`; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
-      }
-      if (x > -h && x < W + h) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-        ctx.drawImage(img, -w / 2, -h, w, h); ctx.restore();
-      }
-    }
+    drawTrain(cam);   // the steam train coming down the line toward the depot
   }
   // smoke from the blacksmith's chimney (spots in the bird's-eye and rooftop pictures)
   function chimney(cam) {
