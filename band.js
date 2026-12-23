@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -310,7 +310,7 @@ function BandDoor() {
 function BandPhoto() {
   wbLoad(); let t = 0, k = 0, flash = 1, old = 0; const ch = [], bits = SwBits();
   // [when, 1 = old west, 0 = the 80s]. Each one goes off like a camera
-  const F = [[4.2, 1], [4.55, 0], [6, 1], [6.6, 0], [7.8, 1], [8.8, 0], [9.6, 1]], SPOT = [[330, 190], [930, 180], [230, 310], [1050, 310], [640, 110], [480, 250], [850, 260]], who = Object.keys(SW_CREW); let fi = 0;
+  const F = [[4.2, 1], [4.55, 0], [6, 1], [6.6, 0], [7.8, 1], [8.8, 0], [9.6, 1]], SPOT = [[330, 90], [960, 120], [230, 200], [1050, 215], [640, 60], [420, 160], [870, 60]], who = Object.keys(SW_CREW); let fi = 0;
   const wake = () => { swMusicStop(1); go(StrollWake()); };
   return {
     update(dt) {
@@ -318,10 +318,11 @@ function BandPhoto() {
       while (fi < F.length && t >= F[fi][0]) { old = F[fi][1]; flash = 0.7; swFx('pop', 0.6, 0.6); fi++; } if (t > 9 && t - dt <= 9) swDuck(0.3, 1.2); if (t > 12.6) wake();
     },
     draw() {
-      ctx.fillStyle = '#ffd9b8'; ctx.fillRect(0, 0, W, H); const z = 1 + t * 0.012; ctx.save(); ctx.translate(W / 2, H / 2 + 60); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2 - 60);
-      const tw = INTRO_IMG.town; if (old && tw.complete && tw.naturalWidth) ctx.drawImage(tw, 1650, 215, 1254, 705, 0, 0, W, H); else if (swReady('beach')) ctx.drawImage(SW_IMG.beach, 0, 0, W, H);
+      ctx.fillStyle = '#ffd9b8'; ctx.fillRect(0, 0, W, H); const z = 1 + t * 0.012; ctx.save(); ctx.translate(W / 2, H / 2 + 40); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2 - 40);
+      if (!old) { if (swReady('friends')) ctx.drawImage(SW_IMG.friends, 0, 0, W, H); } else {   // the old west side: put together from cut-outs until the painted one is here
+      const tw = INTRO_IMG.town; if (tw.complete && tw.naturalWidth) ctx.drawImage(tw, 1650, 215, 1254, 705, 0, 0, W, H);
       const P = { tough: [235, 612, 262], gator: [430, 560, 250], mouse: [500, 640, 268], drifter: [800, 625, 284], grandma: [748, 690, 262], retiree: [540, 706, 252], python: [1010, 640, 240] }, L = Object.entries(P).map(([n, [x, y, h]], i) => [y, () => { swShadow(x, y, h * 0.32, 0.22); swChar(n, x, y - Math.abs(Math.sin(t * 5 + i)) * (n === 'gator' || n === 'tough' ? 3 : 9), h, { lean: Math.sin(t * 4 + i) * 0.03 }); }]);
-      L.push([700, () => { swShadow(642, 700, 62); const im = INTRO_IMG.wes_walk; if (old && im.complete && im.naturalWidth) { const fw = im.naturalWidth / 4, h = 296, w = h * fw / im.naturalHeight; ctx.drawImage(im, 0, 0, fw, im.naturalHeight, 642 - w / 2, 700 - h, w, h); } else swChar('jw', 642, 700, 292, { lean: Math.sin(t * 2) * 0.012 }); }]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1]();
+      L.push([700, () => { swShadow(642, 700, 62); const im = INTRO_IMG.wes_walk; if (old && im.complete && im.naturalWidth) { const fw = im.naturalWidth / 4, h = 296, w = h * fw / im.naturalHeight; ctx.drawImage(im, 0, 0, fw, im.naturalHeight, 642 - w / 2, 700 - h, w, h); } else swChar('jw', 642, 700, 292, { lean: Math.sin(t * 2) * 0.012 }); }]); L.sort((a, b) => a[0] - b[0]); for (const l of L) l[1](); }
       if (old) { ctx.fillStyle = 'rgba(120,72,24,0.3)'; ctx.fillRect(-50, -50, W + 100, H + 100); } bits.draw(); ctx.restore();
       for (const c of ch) { const a = Math.min(1, c.t * 4) * clamp((2.6 - c.t) * 1.2, 0, 1); if (a <= 0) continue; ctx.save(); ctx.globalAlpha = a; ctx.translate(clamp(c.x, 215, W - 215), c.y - c.t * 13); const s = c.s * swPop(c.t * 3); ctx.scale(s, s); swScript(WL.home, 0, 0, 46, old ? '#ffe7a8' : '#fff', old ? '#4a2410' : '#d8418a', 0.2); ctx.restore(); }
       if (t < 4) { const e = 1 - swEase((t - 3) / 0.9); ctx.strokeStyle = `rgba(255,255,255,${e})`; ctx.lineWidth = 60; ctx.strokeRect(0, 0, W, H + 40); } wbFade('#fff', flash); wbFade('#080404', (t - 10.8) / 1.6); swSkip();
