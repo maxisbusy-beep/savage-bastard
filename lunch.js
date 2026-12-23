@@ -109,6 +109,7 @@ function lrFood(id, x, y, s = 1, o = {}) {
 
 // a tumbleweed with a face. hurt = thorns still in (0..3); band = bandaged
 // Max's tumbleweed art: 3 cells (0 crying with 3 thorns, 1 wincing with 1 thorn, 2 bandaged and happy); ball centre at 57% down.
+const LR_ROOM = new Image(); LR_ROOM.src = 'lunch/room.webp?v=1';   // Max's painted dining room (drawn below the top bar)
 const LR_TUMBLE = new Image(); LR_TUMBLE.src = 'lunch/tumbleweed.webp?v=1';
 function lrTumbleweed(x, y, r, rot, hurt, band, t) {
   if (LR_TUMBLE.complete && LR_TUMBLE.naturalWidth) {
@@ -285,6 +286,9 @@ function ldDonald(x, y, t, cooking, shout, busy) {
 }
 function lrDiner(t, ruck, shake, cookK, donaldShout, donaldBusy) {
   ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+  const room = LR_ROOM.complete && LR_ROOM.naturalWidth;
+  if (room) ctx.drawImage(LR_ROOM, 0, 72, W, H - 72);   // Max's painted dining room
+  else {
   // floor
   for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#b8854a' : '#a9773f'; ctx.fillRect(0, 230 + i * 42, W, 42); }
   ctx.strokeStyle = 'rgba(60,30,10,0.35)'; ctx.lineWidth = 2;
@@ -292,16 +296,22 @@ function lrDiner(t, ruck, shake, cookK, donaldShout, donaldBusy) {
   // back wall
   for (let i = 0; i < 18; i++) { ctx.fillStyle = i % 2 ? '#9a6434' : '#8a5a2b'; ctx.fillRect(i * 74 - 20, 70, 74, 160); }
   ctx.fillStyle = '#5a3a1a'; ctx.fillRect(0, 224, W, 10);
+  }
   // kitchen through the window
   const w = LD.win;
+  if (!room) {
   ctx.fillStyle = '#3a3a3e'; ctx.fillRect(w.x, w.y, w.w, w.h);
   ctx.fillStyle = '#55555c'; ctx.fillRect(w.x, w.y + 60, w.w, 40);   // stove
   for (const sx of [w.x + 60, w.x + 150]) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(sx, w.y + 66, 34, 9, 0, 0, 7); ctx.fill(); }
+  }
   if (cookK > 0) for (let i = 0; i < 4; i++) { const ph = (t * 0.8 + i / 4) % 1; ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - ph)})`; ctx.beginPath(); ctx.arc(w.x + 60 + Math.sin(t * 3 + i) * 10, w.y + 55 - ph * 60, 10 + ph * 14, 0, 7); ctx.fill(); }
-  ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); ctx.clip(); ldDonald(w.x + w.w / 2 + 90, w.y + 98, t, cookK > 0, donaldShout, donaldBusy); ctx.restore();
+  ctx.save(); ctx.beginPath(); if (room) ctx.rect(482, 110, 393, 104); else ctx.rect(w.x, w.y, w.w, w.h); ctx.clip(); ldDonald(w.x + w.w / 2 + 90, w.y + 98, t, cookK > 0, donaldShout, donaldBusy); ctx.restore();
+  if (!room) {
   ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 12; ctx.strokeRect(w.x, w.y, w.w, w.h);
   // the pass shelf
   ctx.fillStyle = '#c9c0b0'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(w.x - 30, w.y + w.h, w.w + 60, 22); ctx.strokeRect(w.x - 30, w.y + w.h, w.w + 60, 22);
+  }
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
   // order bell on the shelf
   ctx.fillStyle = '#e8c040'; ctx.beginPath(); ctx.arc(w.x + w.w / 2, w.y + w.h, 14, Math.PI, 0); ctx.fill(); ctx.stroke();
   // menu board on the right
@@ -310,9 +320,11 @@ function lrDiner(t, ruck, shake, cookK, donaldShout, donaldBusy) {
   ctx.fillStyle = '#f5eccf'; ctx.font = '20px ' + IN_RYE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('MENU', mx + mw / 2, my + 16);
   LR_FOODS.forEach((f, i) => { const cx = mx + 26 + (i % 2) * 155, cy = my + 40 + Math.floor(i / 2) * 27, on = (lrDiner.fed || 0) >= f.at;
     ctx.globalAlpha = on ? 1 : 0.3; lrFood(f.id, cx, cy, 0.24); ctx.fillStyle = '#f5eccf'; ctx.font = 'bold 13px Georgia'; ctx.textAlign = 'left'; ctx.fillText(f.name, cx + 18, cy, 124); ctx.globalAlpha = 1; });
+  if (!room) {
   // the door on the left
   ctx.fillStyle = '#3a2410'; ctx.fillRect(30, 86, 150, 144); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.strokeRect(30, 86, 150, 144);
   ctx.fillStyle = '#b07a3e'; for (const [x0, x1] of [[34, 104], [106, 176]]) { ctx.fillRect(x0, 130, x1 - x0, 80); ctx.strokeRect(x0, 130, x1 - x0, 80); }
+  }
   lrSign(680, 90);
   // cracks as the Ruckus grows
   if (ruck > 0.3) { ctx.strokeStyle = 'rgba(30,15,5,0.8)'; ctx.lineWidth = 3; const cr = [[250, 90], [1210, 240], [700, 300], [300, 200]];
