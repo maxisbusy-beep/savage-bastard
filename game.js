@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v69 Jerry Mark\'s poses + painted lake';
+const VERSION = 'v70 the maharaja';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
