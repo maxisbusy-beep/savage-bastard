@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v59 diner room';
+const VERSION = 'v60 janet dog';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

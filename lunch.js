@@ -358,6 +358,9 @@ function LunchRush() {
   if (teach) queue.unshift({ kind: 'town', who: 'farmer', tut: true });
   const goal = LR.goal + (teach ? 1 : 0);
   const line = [], tables = LD.tables.map(() => null), pass = LD.pass.map(() => null);
+  // Janet's dog tags along behind her (art and barks in pets.js)
+  const dogPet = typeof PETS !== 'undefined' && PETS.find(p => p.key === 'janetdog');
+  const dog = { x: 600, y: 340, anim: 'idle', f: 0, face: 1, next: rand(6, 12) };
   const janet = { x: 680, y: 330, tx: 680, ty: 330, acts: [], busy: 0, tickets: [], carry: [], face: 1, gag: -1, pose: 0, poseT: 0 };
   const donald = { queue: [], cur: null, k: 0, shout: 0 };
   let fed = 0, score = 0, ruck = 0, maxRuck = 0, angryCount = 0, heart = 0, spawnT = 0.5, shake = 0, newest = null;
@@ -525,6 +528,13 @@ function LunchRush() {
         if (d <= sp) { janet.x = s.x; janet.y = s.y; janet.acts.shift(); perform(a); janet.busy = 0.3; }
         else { janet.x += dx / d * sp; janet.y += dy / d * sp; }
       }
+      // the dog trots after Janet and sits when she stops; now and then she yaps
+      if (dogPet) {
+        const tx = janet.x - (janet.face || 1) * 75, ty = janet.y + 14, dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy);
+        if (dog.anim === 'bark') { dog.f += dt * 12; if (dog.f >= 10) { dog.anim = 'idle'; dog.f = 0; } }
+        else if (d > 24) { const run = d > 160, sp = (run ? 600 : 300) * dt; dog.anim = run ? 'run' : 'walk'; dog.f += dt * (run ? 18 : 12); if (Math.abs(dx) > 3) dog.face = Math.sign(dx); if (d <= sp) { dog.x = tx; dog.y = ty; } else { dog.x += dx / d * sp; dog.y += dy / d * sp; } }
+        else { if (dog.anim !== 'idle') { dog.anim = 'idle'; dog.f = 0; dog.face = janet.x >= dog.x ? 1 : -1; } dog.f += dt * 7; if ((dog.next -= dt) <= 0) { dog.anim = 'bark'; dog.f = 0; dog.next = rand(8, 16); petBark(dogPet); } }
+      }
       // Donald cooks one ticket at a time
       if (!donald.cur && donald.queue.length) { donald.cur = donald.queue.shift(); donald.k = 0; }
       if (donald.cur) {
@@ -610,6 +620,7 @@ function LunchRush() {
         if (c.angryLeave && k < 0.5) bigText('!!', x + 40, y - 150, 36, '#ff4d2e');
       }
       // Janet
+      if (dogPet && !(tumble && Math.abs(tumble.x - tumble.tx) < 60)) { petShadow(dog.x, dog.y, 26); petFrame(dogPet, dog.anim, dog.f, dog.x, dog.y, 0.5, dog.face < 0); }
       const ja = INTRO_ANIM.janet, moving = janet.acts.length && janet.busy <= 0;
       ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(janet.x, janet.y + 4, 44, 10, 0, 0, 7); ctx.fill();
       const JW = LD_JWALK, carrying = janet.carry.length && JW.img.complete && JW.img.naturalWidth;

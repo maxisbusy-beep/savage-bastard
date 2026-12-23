@@ -749,7 +749,7 @@ function Intro(next, seek = 0, opts = {}) {
       const [fx, fy, fw, fh] = L.fore, iw = img.naturalWidth, ih = img.naturalHeight;
       ctx.drawImage(img, fx * iw, fy * ih, fw * iw, fh * ih, ox2 + fx * W * sc, oy + Math.sin(t * 0.9) * 3 + fy * H * sc, fw * W * sc, fh * H * sc);
     }
-    if (L.flex && typeof fpPets === 'function') fpPets(lt, ox2, oy, sc);   // Dusty's and Angel's dogs (pets.js)
+    if (typeof fpPets === 'function') fpPets(lt, ox2, oy, sc, L.img);   // the dogs by their owners' shops (pets.js)
     if (L.img === 'blacksmith' && typeof fpCats === 'function') fpCats(lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // the four cats on the porch (cats.js)
     if (typeof fpShopCrowd === 'function') fpShopCrowd(L.img, lt, ox2, oy + Math.sin(t * 0.9) * 3, sc);   // hens and tumbleweeds (crowd.js)
     if (L.flex && pos.dusty && pos.angel) {   // the flex-off, timed to the 40-frame sheets

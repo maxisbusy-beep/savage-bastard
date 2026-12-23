@@ -107,6 +107,7 @@ const MEDAL_LINES = [
 const PET_BARKS = {
   poodle: ['Yip!', 'Yip yip!', 'Arf!'],
   bigdog: ['WOOF!', 'Woof.', 'BORF!'],
+  janetdog: ['Arf!', 'Ruff ruff!', 'Yap!', 'Arf arf!'],
 };
 
 // What Wes and Germán's cats say: W = little white one, M = Maine Coon, G = lazy gray one, O = outside cat
