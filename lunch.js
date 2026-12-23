@@ -224,8 +224,8 @@ const LD = {
 function ldTableSpot(i) { const [x, y] = LD.tables[i]; return { x: x + 125, y: y + 45 }; }
 // Seated townsfolk from Max's art: lunch/seat-<who>.webp, 3 cells (0 menu/waiting, 1 eating, 2 angry), waist at the bottom.
 const LD_SEAT = {};
-const LD_SEAT_SIZE = { undertaker: 1.15 };   // his tall hat takes up more of the picture
-for (const who of ['paperboy', 'tonic', 'undertaker', 'lady', 'farmer']) { const im = new Image(); im.src = 'lunch/seat-' + who + '.webp?v=1'; LD_SEAT[who] = im; }
+const LD_SEAT_SIZE = { undertaker: 1.15, prospector: 1.2 };   // tall hat; the prospector shares his picture with his donkey
+for (const who of ['paperboy', 'tonic', 'undertaker', 'lady', 'farmer', 'prospector']) { const im = new Image(); im.src = 'lunch/seat-' + who + '.webp?v=1'; LD_SEAT[who] = im; }
 function ldSeated(who, f, x, waistY, h) {
   const im = LD_SEAT[who]; if (!im || !im.complete || !im.naturalWidth) return false;
   h *= LD_SEAT_SIZE[who] || 1;
