@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v49 janet walk';
+const VERSION = 'v50 original Jerry';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
