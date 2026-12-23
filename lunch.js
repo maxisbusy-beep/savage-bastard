@@ -222,6 +222,14 @@ const LD = {
   passY: 224, janetH: 200, sitH: 158, lineH: 150,
 };
 function ldTableSpot(i) { const [x, y] = LD.tables[i]; return { x: x + 125, y: y + 45 }; }
+// Seated townsfolk from Max's art: lunch/seat-<who>.webp, 3 cells (0 menu/waiting, 1 eating, 2 angry), waist at the bottom.
+const LD_SEAT = {};
+for (const who of ['paperboy']) { const im = new Image(); im.src = 'lunch/seat-' + who + '.webp?v=1'; LD_SEAT[who] = im; }
+function ldSeated(who, f, x, waistY, h) {
+  const im = LD_SEAT[who]; if (!im || !im.complete || !im.naturalWidth) return false;
+  const cw = im.naturalWidth / 3, ch = im.naturalHeight, w = h * cw / ch;
+  ctx.drawImage(im, f * cw, 0, cw, ch, x - w / 2, waistY - h, w, h); return true;
+}
 // Janet's 6-frame walk with a plate, from Max's art (cells 266x531, head centred, feet at the bottom).
 const LD_JWALK = { img: new Image(), cw: 266, ch: 531 };
 LD_JWALK.img.src = 'lunch/janet-walk.webp?v=1';
@@ -559,13 +567,13 @@ function LunchRush() {
           const x = inLerp(c.fx, tx, k), feet = inLerp(c.fy, ty + 30, k), h = inLerp(LD.lineH, LD.sitH, k);
           let sy = 0, dx = 0;
           if (c.state === 'eat') sy = Math.abs(Math.sin(c.t * 6)) * 6; if (c.hangry) { sy = Math.abs(Math.sin(t * 9)) * 8; dx = Math.sin(t * 40) * 3; }
-          lrPerson(c.who, c.state === 'walk' ? t * 9 : 0, x + dx, feet - sy, h, false);
+          if (c.state === 'walk' || !ldSeated(c.who, c.hangry ? 2 : c.state === 'eat' ? 1 : 0, x + dx, ty + 8 - sy, LD.sitH)) lrPerson(c.who, c.state === 'walk' ? t * 9 : 0, x + dx, feet - sy, h, false);
         }
         ldTable(tx, ty);
         ldTicket(tx - 70, ty - 4, i + 1, 0.6);
         if (c && c.state !== 'walk') {
           const bx = tx + 70, by = ty - 120;
-          if (c.state === 'menu') { ctx.fillStyle = '#f5eccf'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.save(); ctx.translate(tx - 20, ty - 70); ctx.rotate(Math.sin(t * 2) * 0.05); ctx.fillRect(-26, -34, 52, 60); ctx.strokeRect(-26, -34, 52, 60); ctx.fillStyle = INK; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center'; ctx.fillText('MENU', 0, -20); ctx.restore(); }
+          if (c.state === 'menu' && !(LD_SEAT[c.who] && LD_SEAT[c.who].naturalWidth)) { ctx.fillStyle = '#f5eccf'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.save(); ctx.translate(tx - 20, ty - 70); ctx.rotate(Math.sin(t * 2) * 0.05); ctx.fillRect(-26, -34, 52, 60); ctx.strokeRect(-26, -34, 52, 60); ctx.fillStyle = INK; ctx.font = 'bold 12px Georgia'; ctx.textAlign = 'center'; ctx.fillText('MENU', 0, -20); ctx.restore(); }
           const bubbleAt = (draw) => { ctx.fillStyle = c.hangry ? '#ffd0c0' : '#fff8e6'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(bx - 34, by - 34, 68 + (draw.w || 0), 64, 14); ctx.fill(); ctx.stroke(); draw(); };
           if (c.state === 'order') { const s = 1 + Math.sin(t * 8) * 0.08; bubbleAt(() => bigText('!', bx, by, 46 * s, '#c0392b')); }
           if (c.state === 'waitfood') { const w = (c.order.length - 1) * 50; const f = () => c.order.forEach((id, k) => lrFood(id, bx + k * 50, by, 0.48, { vegan: c.kind === 'vegan' })); f.w = w; bubbleAt(f); }
