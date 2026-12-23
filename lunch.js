@@ -222,8 +222,19 @@ const LD = {
   passY: 224, janetH: 200, sitH: 158, lineH: 150,
 };
 function ldTableSpot(i) { const [x, y] = LD.tables[i]; return { x: x + 125, y: y + 45 }; }
-function ldDonald(x, y, t, cooking, shout) {
-  // Donald, Janet's husband, the cook. All in black. (stand-in until Max's art)
+// Donald's 4 poses from Max's art: 0 flipping a patty, 1 "Order up!", 2 wiping his brow, 3 thumbs up.
+// Cells are 360x600; HX = his head's centre in each cell, cap top is at about y 51.
+const LD_DON = { img: new Image(), cw: 360, ch: 600, hx: [114, 164, 180, 193] };
+LD_DON.img.src = 'lunch/donald.webp?v=1';
+function ldDonald(x, y, t, cooking, shout, busy) {
+  const D = LD_DON;
+  if (D.img.complete && D.img.naturalWidth) {
+    const f = shout ? 1 : cooking ? (busy ? 2 : 0) : 3;
+    const s = 0.34, bob = cooking ? Math.abs(Math.sin(t * 8)) * -4 : Math.sin(t * 2) * 1.5;
+    ctx.drawImage(D.img, f * D.cw, 0, D.cw, D.ch, x - D.hx[f] * s, y - 115 + bob, D.cw * s, D.ch * s);
+    return;
+  }
+  // Donald, Janet's husband, the cook. All in black. (drawn stand-in while the picture loads)
   ctx.save(); ctx.translate(x, y); ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
   const bob = cooking ? Math.sin(t * 10) * 3 : Math.sin(t * 2) * 1.5;
   ctx.translate(0, bob);
@@ -243,7 +254,7 @@ function ldDonald(x, y, t, cooking, shout) {
   ctx.fillStyle = '#9aa3ad'; ctx.fillRect(66, -3, 34, 6); ctx.fillRect(96, -14, 22, 28); ctx.strokeRect(96, -14, 22, 28); ctx.restore();
   ctx.restore();
 }
-function lrDiner(t, ruck, shake, cookK, donaldShout) {
+function lrDiner(t, ruck, shake, cookK, donaldShout, donaldBusy) {
   ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake));
   // floor
   for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? '#b8854a' : '#a9773f'; ctx.fillRect(0, 230 + i * 42, W, 42); }
@@ -258,7 +269,7 @@ function lrDiner(t, ruck, shake, cookK, donaldShout) {
   ctx.fillStyle = '#55555c'; ctx.fillRect(w.x, w.y + 60, w.w, 40);   // stove
   for (const sx of [w.x + 60, w.x + 150]) { ctx.fillStyle = '#222'; ctx.beginPath(); ctx.ellipse(sx, w.y + 66, 34, 9, 0, 0, 7); ctx.fill(); }
   if (cookK > 0) for (let i = 0; i < 4; i++) { const ph = (t * 0.8 + i / 4) % 1; ctx.fillStyle = `rgba(255,255,255,${0.45 * (1 - ph)})`; ctx.beginPath(); ctx.arc(w.x + 60 + Math.sin(t * 3 + i) * 10, w.y + 55 - ph * 60, 10 + ph * 14, 0, 7); ctx.fill(); }
-  ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); ctx.clip(); ldDonald(w.x + w.w / 2 + 40, w.y + 98, t, cookK > 0, donaldShout); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(w.x, w.y, w.w, w.h); ctx.clip(); ldDonald(w.x + w.w / 2 + 90, w.y + 98, t, cookK > 0, donaldShout, donaldBusy); ctx.restore();
   ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 12; ctx.strokeRect(w.x, w.y, w.w, w.h);
   // the pass shelf
   ctx.fillStyle = '#c9c0b0'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(w.x - 30, w.y + w.h, w.w + 60, 22); ctx.strokeRect(w.x - 30, w.y + w.h, w.w + 60, 22);
@@ -506,7 +517,7 @@ function LunchRush() {
     },
     draw() {
       lrDiner.fed = fed;
-      lrDiner(t, ruck / 100, shake, donald.cur ? donald.k : 0, donald.shout > 0);
+      lrDiner(t, ruck / 100, shake, donald.cur ? donald.k : 0, donald.shout > 0, donald.queue.length >= 2);
       // plates waiting on the pass
       pass.forEach((pl, i) => { if (!pl) return; const x = LD.pass[i], y = LD.passY;
         ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y + 4, 38, 11, 0, 0, 7); ctx.fill(); ctx.stroke();
