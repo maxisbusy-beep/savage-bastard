@@ -3,7 +3,11 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
+<<<<<<< HEAD
 const VERSION = 'v73 band practice (test)';
+=======
+const VERSION = 'v73 the painted desert';
+>>>>>>> origin/main
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

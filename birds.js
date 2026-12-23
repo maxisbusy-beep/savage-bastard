@@ -178,30 +178,32 @@ function hbBlock(b) {
   ctx.restore();
 }
 
+// A puffy cloud, flat at the bottom, warm underneath like the painting
+const HB_PUFFS = [
+  [[-62, -12, 20], [-34, -26, 27], [2, -36, 36], [40, -24, 27], [66, -11, 17]],
+  [[-58, -10, 17], [-28, -30, 32], [12, -24, 27], [46, -14, 20]],
+  [[-50, -11, 18], [-16, -20, 24], [20, -31, 31], [54, -12, 18]],
+];
+function hbCloud(x, y, s, kind) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const shape = grow => { ctx.beginPath(); for (const [px, py, r] of HB_PUFFS[kind]) { ctx.moveTo(px + r + grow, py); ctx.arc(px, py, r + grow, 0, 7); } ctx.rect(-52, -14, 100, 14); };
+  ctx.beginPath(); ctx.rect(-120, -100, 240, 100); ctx.clip();
+  ctx.fillStyle = 'rgba(120,130,140,0.55)'; shape(1.5); ctx.fill();
+  const g = ctx.createLinearGradient(0, -70, 0, 0); g.addColorStop(0, '#fffdf4'); g.addColorStop(0.55, '#fbf1dc'); g.addColorStop(1, '#e3d3c0');
+  ctx.fillStyle = g; shape(-0.5); ctx.fill();
+  ctx.restore();
+}
+// The desert is Max's painting; the clouds and the sign are drawn over it
+const HB_DESERT = new Image(); HB_DESERT.src = 'birds/desert.webp?v=1';
 function hbBackdrop(t) {
-  const sky = ctx.createLinearGradient(0, 0, 0, 650); sky.addColorStop(0, '#6fb2d8'); sky.addColorStop(0.65, '#f3d9a4'); sky.addColorStop(1, '#f0b878');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#fff3c8'; ctx.beginPath(); ctx.arc(1080, 130, 55, 0, 7); ctx.fill();
+  if (HB_DESERT.naturalWidth) ctx.drawImage(HB_DESERT, 0, 0, W, H);
+  else { // still loading: plain sky and ground
+    const sky = ctx.createLinearGradient(0, 0, 0, 650); sky.addColorStop(0, '#6fb2d8'); sky.addColorStop(0.65, '#f3d9a4'); sky.addColorStop(1, '#f8e3b0');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 650); ctx.fillStyle = '#dcae6c'; ctx.fillRect(0, 650, W, H - 650);
+  }
   // drifting clouds
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  for (let i = 0; i < 3; i++) { const cx = ((t * 12 + i * 480) % (W + 300)) - 150, cy = 90 + i * 45; ctx.beginPath(); ctx.ellipse(cx, cy, 70, 18, 0, 0, 7); ctx.ellipse(cx + 40, cy - 10, 40, 16, 0, 0, 7); ctx.fill(); }
-  // mesas
-  ctx.fillStyle = '#c9794a';
-  ctx.beginPath(); ctx.moveTo(380, 650); ctx.lineTo(420, 430); ctx.lineTo(610, 430); ctx.lineTo(650, 650); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(840, 650); ctx.lineTo(880, 470); ctx.lineTo(960, 470); ctx.lineTo(990, 650); ctx.fill();
-  ctx.fillStyle = '#b5653a'; ctx.fillRect(420, 430, 190, 14); ctx.fillRect(880, 470, 80, 12);
-  ctx.fillStyle = '#d98d5a'; ctx.beginPath(); ctx.moveTo(-20, 650); ctx.quadraticCurveTo(300, 560, 640, 620); ctx.quadraticCurveTo(1000, 560, 1300, 610); ctx.lineTo(1300, 650); ctx.fill();
-  // ground
-  const gr = ctx.createLinearGradient(0, 640, 0, H); gr.addColorStop(0, '#d9a868'); gr.addColorStop(1, '#a8743e');
-  ctx.fillStyle = gr; ctx.fillRect(0, 648, W, H - 648);
-  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 650); ctx.lineTo(W, 650); ctx.stroke();
-  ctx.fillStyle = 'rgba(90,55,25,0.35)'; for (let i = 0; i < 40; i++) { const x = (i * 197) % W, y = 662 + (i * 53) % 50; ctx.fillRect(x, y, 10, 3); }
-  // a saguaro
-  ctx.fillStyle = '#5f8f4a'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
-  rrect(600, 545, 24, 105, 12); ctx.fill(); ctx.stroke(); rrect(580, 575, 14, 40, 7); ctx.fill(); ctx.stroke(); rrect(630, 560, 14, 36, 7); ctx.fill(); ctx.stroke();
+  for (let i = 0; i < 3; i++) hbCloud(((t * 12 + i * 480) % (W + 300)) - 150, 100 + i * 45, 1.05 - i * 0.18, i);
   // the back porch of From the Dirt
-  ctx.fillStyle = '#7a5030'; ctx.fillRect(0, 380, 60, 270); ctx.strokeRect(-4, 380, 64, 270);
-  ctx.fillStyle = '#5a3a1e'; ctx.fillRect(0, 370, 90, 16); ctx.strokeRect(-4, 370, 94, 16);
   ctx.save(); ctx.translate(30, 440); ctx.rotate(-Math.PI / 2); ctx.font = '18px ' + (typeof IN_RYE !== 'undefined' ? IN_RYE : 'Georgia'); ctx.fillStyle = '#ffe7a8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('FROM THE DIRT', -40, 0); ctx.restore();
 }
 
