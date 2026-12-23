@@ -283,16 +283,6 @@ const STROLL_LINES = {
   proctors: ['The Proctors', "Walk, don't run. Eyes forward.", ["You're two minutes early. Good.", 'Pencils down!']],
   mckinneys: ['The McKinneys', 'Och! A tune for the lad!', ['Mind the pipes!', "It's a kilt, aye."]],
   sunday: 'See you Sunday!',
-  // the man with the box
-  belt: {
-    ask: 'Hey buddy, can you gimme a hand?',
-    look: 'Tap to take a closer look',
-    belt: ['The belt', 'BROWN'], shoes: ['The shoes', 'BLACK'],
-    think: ['Hmm. Handsome box.', 'Brown belt...', '...BLACK shoes?'],
-    verdict: 'NOT GAY.',
-    help: "Well. I'll help him anyway.",
-    thanks: "Thanks, buddy! I owe ya one!",
-  },
   church: {
     john: ['Is it... Sunday?', 'Have you heard the good news?'],
     proctor: "You're right on time.",
@@ -311,7 +301,6 @@ const STROLL_LINES = {
   touched: ['Hands off the leather!', 'Not the hair!', 'Personal space!'],
   healed: ['What a day!', 'I love this song!', 'Who wants to dance?', 'Was I at church?', 'I feel FABULOUS!', "Go on, git to Florida!", 'Nice jacket!'],
   special: { proctor: 'NO RUNNING!', duck: 'QUACK!', baker: 'Pie social!', book: 'Read this!', smith: 'Hammer time... of prayer!', candle: '' },
-  boxman: "Hey buddy! This one's for you!",
   gate: ['ROAD CLOSED', 'POTLUCK'],
   need: (n) => n === 1 ? 'Turn back 1 more neighbor' : 'Turn back ' + n + ' more neighbors',
   open: 'The road is open!',
