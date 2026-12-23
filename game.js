@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v69 Jerry Mark\'s poses + painted lake';
+const VERSION = 'v70 the frog, the fly and the dock';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -427,7 +427,18 @@ function lakeFlat(scroll) {   // plain shapes, only until the painting has loade
   ctx.fillStyle = '#6f8a52'; ctx.beginPath(); ctx.moveTo(0, 400);
   for (let x = 0; x <= W + 40; x += 40) ctx.lineTo(x, 360 + Math.sin((x + scroll * 0.2) * 0.008) * 30); ctx.lineTo(W, 400); ctx.fill();
 }
+// Max's painted pieces, side by side (300 x 215 each): 0 frog sitting, 1 leaping, 2 landing, 3 tackle box, 4 fly wings up, 5 wings down, 6 bait bucket, 7 wax tin
+const lakeThings = new Image(); lakeThings.src = 'lake-things.webp?v=1';
+const lakeDockImg = new Image(); lakeDockImg.src = 'lake-dock.webp?v=1';   // one repeating piece of dock
+const loadedImg = im => im.complete && im.naturalWidth > 0;
+// draw piece i with its bottom middle at (0, 0); k = size
+function lakeThing(i, k) { ctx.drawImage(lakeThings, i * 300, 0, 300, 215, -150 * k, -215 * k, 300 * k, 215 * k); }
 function lakeDock(scroll) {
+  if (loadedImg(lakeDockImg)) {
+    const w = Math.round(lakeDockImg.naturalWidth * 0.8), h = lakeDockImg.naturalHeight * 0.8;
+    for (let x = -(((scroll % w) + w) % w); x < W; x += w) ctx.drawImage(lakeDockImg, x, 528, w + 1, h);
+    return;
+  }
   ctx.fillStyle = '#8b5a2b'; ctx.fillRect(0, 560, W, 30); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-5, 560, W + 10, 30);
   for (let i = 0; i < 20; i++) { const px = ((i * 90 - scroll) % 1800 + 1800) % 1800 - 60; ctx.fillStyle = '#6b4220'; ctx.fillRect(px, 590, 22, 130); ctx.strokeRect(px, 590, 22, 130); ctx.beginPath(); ctx.moveTo(px + 70, 560); ctx.lineTo(px + 70, 590); ctx.stroke(); }
 }
@@ -484,9 +495,9 @@ function LakeRun() {
         th.t += dt; th.x -= sp * dt;
         if (th.kind === 'frog') th.y = GROUND - Math.abs(Math.sin(th.t * 3)) * 110;
         if (th.kind === 'fly') th.y += Math.sin(th.t * 6) * 1.2;
-        if (th.dead) continue;
+        if (th.dead) { if (th.gone >= 0) th.gone += dt; continue; }
         const dx = th.x - PX, dy = th.y - (m.y - 60);
-        if (th.kind === 'fly' && m.bristle > 0 && Math.abs(dx) < 150 && Math.abs(dy) < 120) { th.dead = true; popups.push({ x: th.x, y: th.y, txt: 'SHOO!', t: 0.8 }); continue; }
+        if (th.kind === 'fly' && m.bristle > 0 && Math.abs(dx) < 150 && Math.abs(dy) < 120) { th.dead = true; th.gone = 0; popups.push({ x: th.x, y: th.y, txt: 'SHOO!', t: 0.8 }); continue; }
         if (th.kind.startsWith('tin')) { if (Math.abs(dx) < 60 && Math.abs(dy) < 80) { th.dead = true; wax++; sfx('coin'); popups.push({ x: th.x, y: th.y - 30, txt: '+1 wax', t: 0.8 }); } continue; }
         const hitW = th.kind === 'frog' ? 45 : 50, hitH = th.kind === 'fly' ? 50 : 55;
         const by = th.kind === 'fly' ? th.y : th.y - 30;
@@ -511,8 +522,27 @@ function LakeRun() {
       // end flag: beach towel
       const ex = LENGTH - dist + PX + 120;
       if (ex < W + 100) { ctx.fillStyle = '#e8b33a'; ctx.fillRect(ex, GROUND - 140, 8, 140); ctx.fillStyle = '#d9542b'; ctx.fillRect(ex + 8, GROUND - 140, 80, 50); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(ex + 8, GROUND - 140, 80, 50); }
+      const art = loadedImg(lakeThings);
       for (const th of things) {
-        if (th.dead) continue;
+        const shooed = th.dead && th.kind === 'fly' && th.gone >= 0;   // a bristled fly tumbles away
+        if (th.dead && !shooed) continue;
+        if (art) {
+          const up = Math.max(0, GROUND - th.y), wide = { box: 52, bucket: 34, frog: 46, fly: 34, tin: 28, tinHigh: 24 }[th.kind] * (1 - Math.min(0.5, up / 400));
+          if (!shooed) { ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.beginPath(); ctx.ellipse(th.x, GROUND + 4, wide, 7, 0, 0, 7); ctx.fill(); }
+          ctx.save(); ctx.translate(th.x, th.y);
+          if (th.kind === 'box') { ctx.translate(0, 8); lakeThing(3, 0.4); }
+          else if (th.kind === 'bucket') { ctx.translate(0, 6); ctx.rotate(Math.sin(th.t * 7) * 0.02); lakeThing(6, 0.42); }
+          else if (th.kind === 'frog') {
+            const p = (th.t * 3) % Math.PI, land = p < 0.22, air = Math.sin(p) > 0.25;
+            ctx.translate(0, 8); if (!land && air) ctx.rotate(Math.cos(p) * 0.35);   // nose up on the way up, down on the way down
+            lakeThing(land ? 2 : air ? 1 : 0, 0.42);
+          } else if (th.kind === 'fly') {
+            if (shooed) { ctx.translate(th.gone * 520, -th.gone * 420); ctx.rotate(th.gone * 9); } else ctx.rotate(Math.sin(th.t * 6) * 0.08);
+            ctx.translate(0, 42); lakeThing(Math.floor(t * 24) % 2 ? 4 : 5, 0.42);
+          } else { ctx.translate(0, 22 + Math.sin(th.t * 4) * 4); lakeThing(7, 0.4); }
+          ctx.restore(); continue;
+        }
+        if (shooed) continue;
         ctx.save(); ctx.translate(th.x, th.y); ctx.strokeStyle = INK; ctx.lineWidth = 4;
         if (th.kind === 'box') { ctx.fillStyle = '#3f7a4a'; rrect(-40, -55, 80, 55, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#ccc'; ctx.fillRect(-10, -48, 20, 10); }
         else if (th.kind === 'bucket') { ctx.fillStyle = '#a7a7a7'; ctx.beginPath(); ctx.moveTo(-32, -60); ctx.lineTo(32, -60); ctx.lineTo(24, 0); ctx.lineTo(-24, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); bigText('BAIT', 0, -30, 18, '#fff'); }
@@ -528,7 +558,7 @@ function LakeRun() {
       popups.forEach(p => bigText(p.txt, p.x, p.y, 30));
       // HUD
       for (let i = 0; i < 3; i++) bigText('♥', 50 + i * 50, 50, 44, i < hearts ? '#e0413a' : '#6b4a3a');
-      waxBadge(W - 170, 50); bigText('× ' + wax, W - 100, 52, 36);
+      if (art) { ctx.save(); ctx.translate(W - 170, 74); lakeThing(7, 0.36); ctx.restore(); } else waxBadge(W - 170, 50); bigText('× ' + wax, W - 100, 52, 36);
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(400, 36, 480, 14); ctx.fillStyle = '#f5d27a'; ctx.fillRect(400, 36, 480 * Math.min(1, dist / LENGTH), 14);
       if (teach) {
         ctx.fillStyle = 'rgba(26,15,8,0.45)'; ctx.fillRect(teach === 1 ? 0 : W / 2, 0, W / 2, H);
