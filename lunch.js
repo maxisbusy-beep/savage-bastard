@@ -108,7 +108,14 @@ function lrFood(id, x, y, s = 1, o = {}) {
 }
 
 // a tumbleweed with a face. hurt = thorns still in (0..3); band = bandaged
+// Max's tumbleweed art: 3 cells (0 crying with 3 thorns, 1 wincing with 1 thorn, 2 bandaged and happy); ball centre at 57% down.
+const LR_TUMBLE = new Image(); LR_TUMBLE.src = 'lunch/tumbleweed.webp?v=1';
 function lrTumbleweed(x, y, r, rot, hurt, band, t) {
+  if (LR_TUMBLE.complete && LR_TUMBLE.naturalWidth) {
+    const cw = LR_TUMBLE.naturalWidth / 3, ch = LR_TUMBLE.naturalHeight, h = r * 2.4, w = h * cw / ch, f = band ? 2 : hurt >= 3 ? 0 : 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.drawImage(LR_TUMBLE, f * cw, 0, cw, ch, -w / 2, -h * 0.57, w, h); ctx.restore();
+    return;
+  }
   ctx.save(); ctx.translate(x, y);
   ctx.save(); ctx.rotate(rot);
   ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 3;
@@ -649,7 +656,7 @@ function LunchRush() {
         ctx.fillStyle = 'rgba(26,15,8,0.45)'; ctx.fillRect(0, 70, W, H - 70);
         const k = tumble, hop = k.doneT ? Math.abs(Math.sin(t * 9)) * 30 : Math.abs(Math.sin(k.wobble * 5)) * 12;
         if (Math.abs(k.x - k.tx) < 60 && !(k.doneT > 1.4) && LD_JPOSE.img.complete) ldJanetPose(5, k.x + 150, k.y + 80, false);   // Janet kneels to help
-        lrTumbleweed(k.x, k.y - hop, 110, k.rot, k.hurt, k.band, t);
+        lrTumbleweed(k.x, k.y - hop, 110, k.doneT ? k.rot : k.rot * Math.min(1, Math.abs(k.x - k.tx) / 200), k.hurt, k.band, t);
         if (!k.doneT && Math.abs(k.x - k.tx) < 30 && k.hurt) { banner('Tap the tumbleweed to pull its thorns out!'); hand(k.x + 60, k.y + 20 + Math.sin(t * 8) * 8, false); }
         if (k.doneT) for (let i = 0; i < 3; i++) lrHeart(k.x + (i - 1) * 60, k.y - 150 - Math.sin(t * 4 + i) * 10, 1);
         bigText('STOP EVERYTHING!', W / 2, 130, 50, '#ffe14a');
@@ -744,7 +751,7 @@ function LunchMenu() {
       const tips = [['rb', 'Drag customers to tables. Tap tables to take orders and collect.'], ['ticket', "Tap Donald's window to hand in orders, tap plates to serve."], ['heart', 'Hangry folks raise the Ruckus. Full heart? Tap it!']];
       tips.forEach(([ic, txt], i) => {
         const y = 240 + i * 80;
-        if (ic === 'heart') lrHeart(470, y, 1.3); else if (ic === 'ticket') ldTicket(470, y, 1, 1.2); else if (ic === 'tumble') lrTumbleweed(470, y, 32, t, 0, true, t); else lrFood(ic, 470, y, 0.75);
+        if (ic === 'heart') lrHeart(470, y, 1.3); else if (ic === 'ticket') ldTicket(470, y, 1, 1.2); else if (ic === 'tumble') lrTumbleweed(470, y, 32, 0, 0, true, t); else lrFood(ic, 470, y, 0.75);
         ctx.fillStyle = '#fff3d0'; ctx.font = `bold ${Math.round(24 * Math.min(UI, 1.15))}px Georgia`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 520, y, W - 560);
       });
       const m = medalOf('lunch');
