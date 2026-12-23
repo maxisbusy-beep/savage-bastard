@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v56 farmer';
+const VERSION = 'v57 donkey';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
