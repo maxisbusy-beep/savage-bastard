@@ -117,6 +117,7 @@ function Town() {
   let fx = null, tumble = null, nextTumble = 4;
   const parts = [];
   const st = {};                        // per person: { gag: seconds since a gag started, say: text, sayT, next: next idle gag }
+  for (const n in INTRO_IMG) if (/_move$/.test(n)) INTRO_IMG[n].decode().catch(() => {});   // unpack the big sheets ahead of time, so nothing stutters
   for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
   const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 }, bSettings = { x: W - 590, y: 18, w: 196, h: 58 };
   // new changes in town since last visit: glide there and make them sparkle
@@ -220,7 +221,7 @@ function Town() {
       }
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key];
-        if (s.gag >= 0) { s.gag += dt; if (s.gag > 3.4) { s.gag = -1; s.next = rand(5, 14); } }
+        if (s.gag >= 0) { s.gag += dt; if (s.gag > ((INTRO_ANIM[p.key] || {}).end || 3.4)) { s.gag = -1; s.next = rand(5, 14); } }
         else if ((s.next -= dt) <= 0) s.gag = 0;          // now and then, people do their thing on their own
         s.sayT = Math.max(0, s.sayT - dt); s.shake = Math.max(0, s.shake - dt);
       }
@@ -254,10 +255,11 @@ function Town() {
         const a = INTRO_ANIM[p.key], spec = a && (a.gag);
         const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
         ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();
-        if (spec && INTRO_IMG[spec[0]].complete) inFrame(spec, gagFrame(p, s), f.x, f.y, hS, { sy: (1 + bob) * sq });
+        if (spec && INTRO_IMG[spec[0]].naturalWidth) inFrame(spec, gagFrame(p, s), f.x, f.y, hS, { sy: (1 + bob) * sq });
+        else if (a && a.walk && INTRO_IMG[a.walk[0]].naturalWidth) inFrame(a.walk, 0, f.x, f.y, hS, { sy: (1 + bob) * sq });   // big move sheet still loading
         hits.push({ p, box: { x: f.x - hS * 0.25, y: f.y - hS, w: hS * 0.5, h: hS } });
         // a few comic touches while they do their thing
-        if (p.key === 'wes' && s.gag > 1.1 && s.gag < 1.9) inBurst(f.x + 130, f.y - hS - 20, 'CLANG!', (s.gag - 1.1) / 0.8);
+        if (p.key === 'wes') for (const hit of [2.62, 4.54]) if (s.gag > hit && s.gag < hit + 0.8) inBurst(f.x - hS * 0.55, f.y - hS * 0.78, 'CLANG!', (s.gag - hit) / 0.8);
         if (p.key === 'janet' && s.gag >= 0) inBurst(f.x - 90, f.y - hS - 10, 'DING!', (s.gag - 0.3) / 1.0, '#ffe680');
         if (p.key === 'jimmy' && s.gag >= 0) inBurst(f.x + 120, f.y - hS - 10, 'PING!', (s.gag - 1.75) / 0.9);
         if (p.key === 'stache' && s.gag > 1.95 && s.gag < 2.6) {
