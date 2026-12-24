@@ -16,7 +16,7 @@ const SW_TRACKS = ['tv', 'stroll', 'chase', 'florida', 'home'];
 let swLoading = false;
 function swLoad() {
   if (swLoading) return; swLoading = true;
-  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const tw = new Image(); tw.src = 'intro/crowd/devil.webp?v=1'; SW_IMG.devil = tw;
   for (const n of SW_TRACKS.concat(SW_FX.map(f => 'fx_' + f))) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
   try { if (document.fonts) document.fonts.load('48px Pacifico'); } catch (e) {}
@@ -443,11 +443,7 @@ function StrollWalk(startX = 60) {
     debug: () => ({ x: me.x, phase, phT, hellos, flowersGot }),
   };
 }
-function swPie(s, t) {
-  ctx.save(); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillStyle = '#b9bfc6'; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-26, 14); ctx.lineTo(26, 14); ctx.lineTo(34, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#d99444'; ctx.beginPath(); ctx.ellipse(0, -1, 36, 11, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e8b063'; ctx.beginPath(); ctx.ellipse(0, -4, 27, 8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a4a1c'; ctx.lineWidth = 2; for (const q of [-9, 0, 9]) { ctx.beginPath(); ctx.moveTo(q - 3, -7); ctx.lineTo(q + 3, -2); ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; for (const q of [-9, 8]) { ctx.beginPath(); ctx.moveTo(q, -16); ctx.quadraticCurveTo(q + 6 * Math.sin(t * 3), -24, q, -33); ctx.stroke(); } ctx.restore();
-}
+function swPie(s, t) { if (swHas('pie')) ctx.drawImage(SW_IMG.pie, -48 * s, -26 * s, 96 * s, 51 * s); }   // hot out of the oven
 function swHalo(x, y, k, t) {   // everybody the posse gets, gets one of these
   y += Math.sin(t * 3) * 3; const w = 92 * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.3; swSmall('halo', x, y, w * 1.12); ctx.restore(); swSmall('halo', x, y, w);
 }
