@@ -127,7 +127,7 @@ const TOWN_CHANGES = [
   { id: 'fixer2', game: 'fixer', m: 2, x: 3480, note: 'A fort, almost finished' },
   { id: 'fixer3', game: 'fixer', m: 3, x: 3600, note: 'A pile of perfectly good stuff' },
   { id: 'stroll1', game: 'stroll', m: 1, x: 2130, note: "Tomatoes at the blacksmith's" },
-  { id: 'stroll3', game: 'stroll', m: 3, x: 2480, note: 'A horseless carriage behind the shop' },
+  { id: 'stroll3', game: 'stroll', m: 3, x: 2380, note: 'A horseless carriage behind the shop' },
 ];
 function townChangesOn() { return TOWN_CHANGES.filter(c => medalOf(c.game) >= c.m); }
 function townChangesNew() { const seen = save.townSeen || []; return townChangesOn().filter(c => !seen.includes(c.id)); }
@@ -186,9 +186,9 @@ function tcBubble(x, y, r) {
 }
 
 // Draw all earned changes. w2s turns painting coords into screen coords; z = scale; t = time.
-function drawTownChanges(w2s, z, t, glow) {
+function drawTownChanges(w2s, z, t, glow, spot) {   // spot(x, y): a different screen spot for this prize, or null
   const on = townChangesOn(), has = id => on.some(c => c.id === id);
-  const at = (x, y, fn) => { const p = w2s(x, y); if (p.x < -400 || p.x > W + 400) return; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(z, z); fn(); ctx.restore(); };
+  const at = (x, y, fn) => { const p = (spot && spot(x, y)) || w2s(x, y); if (p.x < -400 || p.x > W + 400) return; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(z, z); fn(); ctx.restore(); };
   // (no bunting on the rooftops: Max, v86 notes)
   // Lake Day: Jimmy's jail
   if (has('lake1')) at(440, 812, () => {

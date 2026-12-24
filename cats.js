@@ -88,7 +88,7 @@ function TownCats() {
         catShadow(f.x, f.y, k); catFrame(s.c.key + '4', frame(s), f.x, f.y, k, s.dir < 0);
         this.hits.push({ s, box: { x: f.x - 75 * k, y: f.y - 150 * k, w: 150 * k, h: 160 * k } });
       }
-      for (const { s, box } of this.hits) if (s.sayT > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, s.sayT * 3); inBurst(box.x + box.w / 2, box.y - 25, s.say, Math.min(1, (1.4 - s.sayT) / 0.6), '#fff3d0'); ctx.restore(); }
+      // (no meow words on Main Street: Max, v86 notes; the meow still plays)
     },
     tap(x, y) {
       for (const h of (this.hits || []).slice().reverse()) if (inside(h.box, x, y)) {
