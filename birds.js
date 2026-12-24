@@ -34,7 +34,7 @@ if (typeof TOWN_VOICES !== 'undefined') {
 const HB_GERMAN = ['german_greet', 16, 0.499, 0.953];   // his sheet from the intro: holding a clay bird, then waving it (menu)
 // Max's slingshot sheet: 30 frames, 400 x 444 each, boots centred at (170, 436)
 const HB_SLING = { img: new Image(), n: 30, cw: 400, ch: 444, fx: 170, fy: 436, h: 340 / 414 };
-HB_SLING.img.src = 'birds/german_sling.webp?v=1';
+HB_SLING.img.src = 'birds/german_sling.webp?v=2';
 // what he does, as [frames, frames per second, loop?]
 const HB_ANIM = {
   load:    [[1, 2, 3, 4, 5], 7, false],                  // pulls a clay bird from his poncho and loads it
@@ -47,7 +47,7 @@ const HB_ANIM = {
 };
 // Germán's second sheet: the draw at three more aim heights (Max's sheets), cells 400x504, boots at 170,496
 const HB_AIMIMG = { img: new Image(), cw: 400, ch: 504, fx: 170, fy: 496, h: 340 / 414 };
-HB_AIMIMG.img.src = 'birds/german_aim.webp?v=1';
+HB_AIMIMG.img.src = 'birds/german_aim.webp?v=2';
 // one set per aim height (degrees above level). pull = drawings from loose to full draw,
 // pose = [fork x, fork y, bird x, bird y] in cell pixels for each, rel = his own release drawings
 const HB_AIMSETS = [

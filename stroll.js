@@ -16,7 +16,7 @@ const SW_TRACKS = ['tv', 'stroll', 'chase', 'florida', 'home'];
 let swLoading = false;
 function swLoad() {
   if (swLoading) return; swLoading = true;
-  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + (['wake', 'jw', 'jw_hair', 'pals'].includes(n) ? 2 : 1); SW_IMG[n] = im; }
   const tw = new Image(); tw.src = 'intro/crowd/devil.webp?v=1'; SW_IMG.devil = tw;
   for (const n of SW_TRACKS.concat(SW_FX.map(f => 'fx_' + f))) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
   try { if (document.fonts) document.fonts.load('48px Pacifico'); } catch (e) {}
@@ -306,12 +306,12 @@ function StrollTV(at = 0) {
   function shot(kind, lt, fz) {   // lt = seconds into the shot, held still after the freeze
     if (kind === 'street') { const c = 700 + lt * 130; swStreet({ x: c, y: 150, z: 0.86 }, undefined); ['boomer', 'john', 'jw', 'tammy', 'chip'].forEach((n, i) => { const x = 330 + i * 150, y = 640 + (i % 2) * 24; swShadow(x, y, 60); swChar(n, x, y, swTall(n) * 1.2, { walk: lt * 6 + i * 1.7 }); });
       ctx.fillStyle = 'rgba(255,220,150,0.18)'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = clamp(lt * 2 - 0.6, 0, 1); swScript(SL.tv.live, W / 2, 100, 44, '#fff', '#b0457a', 0.18); ctx.globalAlpha = 1; }
-    else if (kind.startsWith('hair')) { const h = +kind[4], z = 1.17 + lt * 0.05 + (fz ? 0.05 : 0); swPortrait(h, z, h === 1 ? 60 : h === 2 ? -30 : 0, 40, (h === 1 ? 0.05 : h === 2 ? -0.05 : 0) + Math.sin(lt * 2) * 0.012);
+    else if (kind.startsWith('hair')) { const h = +kind[4], z = 1.17 + lt * 0.05 + (fz ? 0.05 : 0); swPortrait(h, z, h === 1 ? 60 : h === 2 ? -30 : 0, h ? 40 : 54, (h === 1 ? 0.05 : h === 2 ? -0.05 : 0) + Math.sin(lt * 2) * 0.012);
       if (!fz) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; for (let i = 0; i < 9; i++) { const y = 60 + i * 74, x = ((lt * 1500 + i * 390) % 1900) - 300; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 180, y - 8); ctx.stroke(); } } }
     else if (kind === 'ladies') { swStreet({ x: 1240, y: 210, z: 1 }); const L = WB.on ? [['tammy', 300], ['bru', 640], ['blo', 980]] : [['g1', 160], ['a3', 330], ['book', 520], ['g7', 730], ['a1', 910], ['smith', 1100]]; const jx = -100 + lt * 980;
       L.forEach(([n, x], i) => { const near = clamp(1 - Math.abs(jx - x) / 260, 0, 1), faint = jx > x + 60 ? swEase((jx - x - 60) / 200) : 0; swChar(n, x, 640, swTall(n) * 1.25, { lean: -faint * (i % 2 ? 0.5 : 0.3), sq: near * 0.2, flip: jx > x }); if (jx > x - 60 && Math.random() < 0.35) bits.add({ x: x + rand(-40, 40), y: 640 - swTall(n) * 1.2, vy: -160, vx: rand(-50, 50), max: 0.9, r: rand(9, 17), kind: 'heart', col: '#ff5a8a' }); });
       swChar('jw', jx, 705, 330, { walk: lt * 8 }); }
-    else if (kind === 'finale') { const k = clamp(lt / 2.3, 0, 1); if (!fz) { swPortrait(2, 1.62 - k * 0.42, 190 * (1 - swEase(k)), 60, 0.12 * (1 - swEase(k))); for (let i = 0; i < 9; i++) { const y = 40 + i * 80, x = ((lt * 1700 + i * 390) % 1900) - 300; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 200, y - 8); ctx.stroke(); } } else swPortrait(3, 1.24, 0, 96); }
+    else if (kind === 'finale') { const k = clamp(lt / 2.3, 0, 1); if (!fz) { swPortrait(2, 1.62 - k * 0.42, 190 * (1 - swEase(k)), 60 + 80 * (1 - swEase(k)), 0.12 * (1 - swEase(k))); for (let i = 0; i < 9; i++) { const y = 40 + i * 80, x = ((lt * 1700 + i * 390) % 1900) - 300; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 200, y - 8); ctx.stroke(); } } else swPortrait(3, 1.24, 0, 96); }
     else { const C = { tammy: ['#ff9ac0', '#7a3aa8', '#ffe08a'], chip: ['#8fe0d8', '#2f5fa8', '#fff0c0'], boomer: ['#ffb36a', '#b8327a', '#ffe95a'], john: ['#ffd98a', '#c0433a', '#fff3d0'] }[kind]; sun(...C);
       const x = kind === 'john' ? swMix(-200, W / 2, swEase(lt / 1.9)) : kind === 'boomer' ? swMix(W + 200, W / 2, swEase(lt / 0.65)) : W / 2, h = 690, b = fz ? 0 : Math.abs(Math.sin(lt * 6)) * 16;
       swChar(kind, x, 860 - b, h * 1.12, { walk: kind === 'john' || kind === 'boomer' ? lt * 8 : lt * 5, flip: false, lean: Math.sin(lt * 5) * 0.03 });
