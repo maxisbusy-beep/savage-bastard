@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v83 pause and notes';
+const VERSION = 'v84 pause in every game';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -1026,6 +1026,7 @@ function SoapToss() {
 }
 
 // ---------- main loop ----------
+noteScenes();
 const qs = new URLSearchParams(location.search);
 const jump = { fly: () => { const s = openingScene(); if (s.seek && qs.get('at')) s.seek(+qs.get('at')); return s; }, intro: () => Intro(() => go(Menu()), +(qs.get('at') || 0)), menu: Menu, band: () => BandMenu(), bforge: () => { WB.on = true; return BandForge(); }, btv: () => { WB.on = true; return StrollTV(+(qs.get('at') || 0)); }, btitle: () => BandTitle(), bwalk: () => { WB.on = true; return BandWalk(+(qs.get('at') || 160)); }, bcomic: () => { WB.on = true; return BandComic(); }, brun: () => { WB.on = true; return PosseChase(+(qs.get('block') || 0), { pp: WB_RUN }); }, bdrive: () => { WB.on = true; return BandDrive(); }, bdoor: () => { WB.on = true; return BandDoor(); }, bphoto: () => { WB.on = true; return BandPhoto(); }, lakeintro: Lake, lake: LakeRun, jerry: JerryOpening, weapons: Weapons, soap: SoapToss, medals: () => MedalBoard(() => go(Menu())), settings: () => SettingsScene(() => go(Menu())), birds: HappyBirdsMenu, birdlvl: () => HappyBirds(+(qs.get('lvl') || 0)), lunch: LunchMenu, lunchplay: LunchRush, fixer: FixerMenu, fixerplay: () => FixerUpper(+(qs.get('step') || 0)), fixerlater: FixerLater,
   stroll: StrollMenu, forge: StrollForge, twister: StrollTwister, tv: () => StrollTV(+(qs.get('at') || 0)), walk: () => StrollWalk(+(qs.get('at') || 60)), possetitle: PosseTitle, possehow: PosseHow, posse: () => PosseChase(+(qs.get('block') || 0)), florida: () => StrollFlorida(), wake: () => StrollWake(), strollend: () => StrollEnd(22, 1) }[qs.get('scene')];

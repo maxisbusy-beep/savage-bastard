@@ -1,5 +1,5 @@
 // =====================================================================
-//  PAUSE AND NOTES (for Wes's game). The pause button sits left of "Skip".
+//  PAUSE AND NOTES, in every game.
 //  It freezes the picture and the sound, and Max can write down what he thinks.
 //  Every note remembers which scene it was, how far in, and what it looked like.
 //  Notes stay on this tablet (localStorage) until he copies them out.
@@ -7,11 +7,24 @@
 const NOTES_KEY = 'savageBastardNotes';
 // scene function -> what it's called in the notes. Only these scenes get the button.
 const NOTE_PLACES = {
-  BandMenu: 'Menu', BandForge: 'In the shop, the anvil', StrollTwister: 'Twister', StrollTV: 'TV show', BandTitle: 'Band practice title', BandWalk: 'Walk to band practice', BandComic: 'Comic book', PosseChase: 'The run',
-  BandDrive: 'Car to Florida', BandDoor: 'Front door in Florida', BandPhoto: 'Group picture', StrollWake: 'Waking up', BandEnd: 'Last screen',
-  StrollMenu: 'Old version: menu', StrollForge: 'Old version: the shop', StrollWalk: 'Old version: the stroll', PosseTitle: 'Old version: run title', PosseHow: 'Old version: how to play', StrollFlorida: 'Old version: Florida', StrollEnd: 'Old version: last screen',
+  Title: 'Title screen', FlyDown: 'Opening: fly-down', Intro: 'Opening', Town: 'Main Street',
+  Lake: 'Lake Day', LakeRun: 'Lake Day', Talk: 'Story scene',
+  JerryOpening: 'Jerry Mark: opening', Weapons: 'Jerry Mark: choose your weapon', WeaponTry: 'Jerry Mark: trying a weapon', OutOfWeapons: 'Jerry Mark: out of weapons', SoapToss: 'Jerry Mark: soap toss',
+  HappyBirdsMenu: 'Happy Birds: menu', HappyBirds: 'Happy Birds', LunchMenu: 'Lunch Rush: menu', LunchRush: 'Lunch Rush', FixerMenu: 'Carlsbad: menu', FixerUpper: 'Carlsbad', FixerLater: 'Carlsbad: last screen',
+  BandMenu: "Wes's game: menu", BandForge: "Wes's game: the shop and the anvil", StrollTwister: "Wes's game: twister", StrollTV: "Wes's game: TV show", BandTitle: "Wes's game: band practice title", BandWalk: "Wes's game: walk to band practice", BandComic: "Wes's game: comic book", PosseChase: "Wes's game: the run",
+  BandDrive: "Wes's game: car to Florida", BandDoor: "Wes's game: front door in Florida", BandPhoto: "Wes's game: group picture", StrollWake: "Wes's game: waking up", BandEnd: "Wes's game: last screen",
+  StrollMenu: "Wes's old version: menu", StrollForge: "Wes's old version: the shop", StrollWalk: "Wes's old version: the stroll", PosseTitle: "Wes's old version: run title", PosseHow: "Wes's old version: how to play", StrollFlorida: "Wes's old version: Florida", StrollEnd: "Wes's old version: last screen",
 };
-for (const n of Object.keys(NOTE_PLACES)) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a); s.noteName = n; return s; }; }
+// where the button goes: [its right edge, its top] in game coordinates, wherever that screen has room. Everything else: left of "Skip"
+const NOTE_SPOTS = {
+  Title: [1264, 16], Intro: [1090, 16], FlyDown: [1090, 16], Town: [330, 16], Lake: [1264, 16], LakeRun: [1030, 16], Talk: [1264, 16], JerryOpening: [1075, 16], Weapons: [1264, 16], WeaponTry: [1264, 16], OutOfWeapons: [1264, 16], SoapToss: [845, 16],
+  HappyBirdsMenu: [1264, 630], HappyBirds: [1096, 16], LunchMenu: [1264, 16], LunchRush: [1114, 10], FixerMenu: [1264, 16], FixerUpper: [1112, 16], FixerLater: [1264, 16],
+  BandMenu: [1264, 16], BandEnd: [1264, 16], StrollMenu: [1264, 16], StrollEnd: [1264, 16],
+};
+// called by game.js once every scene function exists: from then on each scene knows its own name
+function noteScenes() {
+  for (const n of Object.keys(NOTE_PLACES)) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a); if (s) s.noteName = n; return s; }; }
+}
 
 const Notes = (() => {
   let paused = false, cur = null, secs = 0, place = '', shot = '', list = [];
@@ -45,7 +58,7 @@ const Notes = (() => {
     const row = el('div', 'row'); row.append(mk('Keep playing', '', () => { if (keep()) resume(); else full(); }), mk('My notes' + (list.length ? ` (${list.length})` : ''), 'lite', () => { if (keep()) show(); else full(); }));
     card.replaceChildren(el('b', '', 'Paused: ' + place), ta, row, msg);
   }
-  const asText = () => "Notes on Wes's game:\n" + list.map((n, i) => `${i + 1}. [${n.place}, ${n.secs} s, ${n.v}] ${n.text}`).join('\n');
+  const asText = () => 'Game notes:\n' + list.map((n, i) => `${i + 1}. [${n.place}, ${n.secs} s, ${n.v}] ${n.text}`).join('\n');
   function show() {
     const L = el('div'); L.id = 'nList'; if (!list.length) L.append(el('span', '', 'No notes yet.'));
     list.forEach(n => {
@@ -69,10 +82,10 @@ const Notes = (() => {
   window.addEventListener('resize', () => { if (paused) setTimeout(() => paused && scene.draw(), 0); });   // the keyboard can resize the page, which wipes the picture
   return {
     get paused() { return paused; },
-    tick(dt) {   // every frame: count the seconds in this scene and keep the button beside "Skip"
+    tick(dt) {   // every frame: count the seconds in this scene and keep the button in its spot
       if (scene !== cur) { cur = scene; secs = 0; } secs += dt;
       const on = !!(scene && scene.noteName); if (!on) { if (btn.style.display !== 'none') btn.style.display = 'none'; return; }
-      const r = cv.getBoundingClientRect(), s = Math.max(44, 54 * scale); btn.style.display = 'block'; btn.style.width = btn.style.height = s + 'px'; btn.style.left = r.left + (/Menu|End$/.test(scene.noteName) ? 1264 : 1118) * scale - s + 'px'; btn.style.top = r.top + 16 * scale + 'px';
+      const r = cv.getBoundingClientRect(), s = Math.max(40, 54 * scale), spot = NOTE_SPOTS[scene.noteName] || [1118, 16]; btn.style.display = 'block'; btn.style.width = btn.style.height = s + 'px'; btn.style.left = r.left + spot[0] * scale - s + 'px'; btn.style.top = r.top + spot[1] * scale + 'px';
     },
   };
 })();
