@@ -39,6 +39,41 @@ const TOWN_STREET = 'shops';
 const TOWN_SHOPS = TOWN_STREET === 'shops';
 const TOWN_IMG = TOWN_SHOPS ? (() => { const im = new Image(); im.src = 'intro/street2.webp?v=1'; return im; })() : null;
 const TOWN_TW = TOWN_SHOPS ? 9110 : 4032, TOWN_TH = TOWN_SHOPS ? 940 : 1022;
+// The street picture is wider than many tablets' graphics chips can hold in one piece, so it's drawn from upright strips.
+const TOWN_STRIP = 1500;
+let townStrips = null;
+function townStreetDraw(sx, sy, sw, sh) {
+  if (!townStrips) {
+    townStrips = [];
+    for (let x = 0; x < TOWN_IMG.naturalWidth; x += TOWN_STRIP) {
+      const c = document.createElement('canvas'), w = Math.min(TOWN_STRIP + 2, TOWN_IMG.naturalWidth - x); c.width = w; c.height = TOWN_IMG.naturalHeight;   // 2 px overlap hides the seams
+      c.getContext('2d').drawImage(TOWN_IMG, x, 0, w, c.height, 0, 0, w, c.height); townStrips.push({ x, w, c });
+    }
+  }
+  const k = W / sw;
+  for (const q of townStrips) {
+    const a = Math.max(sx, q.x), b = Math.min(sx + sw, q.x + q.w); if (b <= a) continue;
+    ctx.drawImage(q.c, a - q.x, sy, b - a, sh, (a - sx) * k, 0, (b - a) * k, H);
+  }
+}
+// The big move sheets: only the people near the screen keep theirs unpacked, and each person's current picture
+// is copied to a small canvas, so a big sheet is touched only when the picture changes.
+const townCells = {};
+function townCellNear(name, near) {
+  const c = townCells[name] || (townCells[name] = { i: -1, cv: null, bmp: null, busy: false, near: false });
+  c.near = near;
+  if (near && !c.bmp && !c.busy && window.createImageBitmap) {
+    c.busy = true;
+    fetch(INTRO_IMG[name].src).then(r => r.blob()).then(b => createImageBitmap(b)).then(b => { if (c.near) c.bmp = b; else b.close(); c.busy = false; }, () => { c.busy = 'failed'; });   // failed = draw from the plain picture
+  } else if (!near && c.bmp) { c.bmp.close(); c.bmp = null; }
+}
+function townCellDraw(spec, i, x, feetY, h, sy) {
+  const [name, n, ax, pf, cols] = spec, img = INTRO_IMG[name], c = townCells[name], cw = img.naturalWidth / cols, ch = img.naturalHeight / Math.ceil(n / cols);
+  if (!c.cv) { c.cv = document.createElement('canvas'); c.cv.width = cw; c.cv.height = ch; }
+  if (c.i !== i) { const g = c.cv.getContext('2d'); g.clearRect(0, 0, cw, ch); g.drawImage(c.bmp || img, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch, 0, 0, cw, ch); c.i = i; }
+  const dh = h / pf, dw = dh * cw / ch;
+  ctx.save(); ctx.translate(x, feetY); ctx.scale(1, sy); ctx.drawImage(c.cv, -dw * ax, -dh, dw, dh); ctx.restore();
+}
 const TOWN_ZOOM = TOWN_SHOPS ? 1.0 : 1.3;   // how close the camera is to the buildings (1 = whole picture fits top to bottom)
 const TOWN_INCH = (TOWN_SHOPS ? 360 : 288) / 76;   // picture pixels per inch: a 6'4" man reaches just under the porch roofs
 const TOWN_PEOPLE_PAINTING = [
@@ -163,8 +198,8 @@ function Town() {
   let fx = null, tumble = null, nextTumble = 4;
   const parts = [];
   const st = {};                        // per person: { gag: seconds since a gag started, say: text, sayT, next: next idle gag }
-  for (const n in INTRO_IMG) if (/_move$/.test(n)) INTRO_IMG[n].decode().catch(() => {});   // unpack the big sheets ahead of time, so nothing stutters
-  for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
+  let lastMove = performance.now();     // moves run on the real clock, so a slow device skips pictures instead of playing in slow motion
+  for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(0.4, 1.5), shake: 0 };
   const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 }, bSettings = { x: W - 590, y: 18, w: 196, h: 58 };
   // new changes in town since last visit: glide there and make them sparkle
   if (TOWN_SHOPS && !TOWN.moved) {   // pets and cats move to their owners' shops on the new street
@@ -260,7 +295,7 @@ function Town() {
       if (!fx && INTRO_IMG.town.complete && INTRO_IMG.town.naturalWidth) fx = introPrep();
       if (leaving) {
         leaving.k += dt / 0.9; camX = inLerp(leaving.from, leaving.to, inEaseIO(Math.min(1, leaving.k * 1.4)));
-        if (leaving.k >= 1) { TOWN.camX = camX; TOWN_GAMES[leaving.p.key].start(); }
+        if (leaving.k >= 1) { for (const n in townCells) townCellNear(n, false); TOWN.camX = camX; TOWN_GAMES[leaving.p.key].start(); }
         return;
       }
       if (!drag) { camX += vel * dt; vel *= Math.pow(0.04, dt); if (Math.abs(vel) < 5) vel = 0; }
@@ -273,10 +308,13 @@ function Town() {
         if (i !== freshI) { freshI = i; vel = 0; }
         if (!drag) camX = inLerp(camX, clampX(freshX(fresh[freshI])), Math.min(1, dt * 3));
       }
+      const now = performance.now(), mdt = clamp((now - lastMove) / 1000, 0, 0.25); lastMove = now;
       for (const p of TOWN_PEOPLE) {
-        const s = st[p.key];
-        if (s.gag >= 0) { s.gag += dt; if (s.gag > ((townAnim(p.key) || {}).end || 3.4)) { s.gag = -1; s.next = rand(5, 14); } }
-        else if ((s.next -= dt) <= 0) s.gag = 0;          // now and then, people do their thing on their own
+        const s = st[p.key], off = Math.abs(w2s(p.x, 0).x - W / 2), mv = (townAnim(p.key) || {}).gag;
+        if (mv && /_move$/.test(mv[0])) townCellNear(mv[0], off < W * 1.1);
+        if (off > W / 2 + 150) { s.gag = -1; s.next = rand(0.4, 1.5); }      // off the screen: ready to start soon after you walk up
+        else if (s.gag >= 0) { s.gag += mdt; if (s.gag > ((townAnim(p.key) || {}).end || 3.4)) { s.gag = -1; s.next = rand(2, 5); } }
+        else if ((s.next -= mdt) <= 0) s.gag = 0;          // now and then, people do their thing on their own
         s.sayT = Math.max(0, s.sayT - dt); s.shake = Math.max(0, s.shake - dt);
       }
       pets.update(dt); cats.update(dt);
@@ -291,7 +329,7 @@ function Town() {
     },
     draw() {
       ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
-      if (TOWN_SHOPS) { if (TOWN_IMG.complete && TOWN_IMG.naturalWidth) { const vw = W / z, vh = H / z; ctx.drawImage(TOWN_IMG, camX - vw / 2, camY - vh / 2, vw, vh, 0, 0, W, H); } }
+      if (TOWN_SHOPS) { if (TOWN_IMG.complete && TOWN_IMG.naturalWidth) { const vw = W / z, vh = H / z; townStreetDraw(camX - vw / 2, camY - vh / 2, vw, vh); } }
       else inTown({ x: camX, y: camY, z }, 0);
       drawTownChanges(wOld, z * TOWN_OLDK, t, freshT > 0 ? fresh : null, spot);
       const hits = [];
@@ -304,7 +342,8 @@ function Town() {
         const a = townAnim(p.key), spec = a && (a.gag);
         const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
         ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();
-        if (spec && INTRO_IMG[spec[0]].naturalWidth) inFrame(spec, gagFrame(p, s), f.x, f.y, hS, { sy: (1 + bob) * sq });
+        if (spec && /_move$/.test(spec[0]) && INTRO_IMG[spec[0]].naturalWidth && townCells[spec[0]]) townCellDraw(spec, gagFrame(p, s), f.x, f.y, hS, (1 + bob) * sq);
+        else if (spec && INTRO_IMG[spec[0]].naturalWidth) inFrame(spec, gagFrame(p, s), f.x, f.y, hS, { sy: (1 + bob) * sq });
         else if (a && a.walk && INTRO_IMG[a.walk[0]].naturalWidth) inFrame(a.walk, 0, f.x, f.y, hS, { sy: (1 + bob) * sq });   // big move sheet still loading
         hits.push({ p, box: { x: f.x - hS * 0.25, y: f.y - hS, w: hS * 0.5, h: hS } });
         // a few comic touches while they do their thing
