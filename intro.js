@@ -6,6 +6,9 @@
 // (The name cards and jokes are in lines.js)
 // ---------- art ----------
 // Animated characters: frame strips cut from Max's pose sheets. [file, frames, centre x, body height share]
+// Longer moves cut from a video: a grid instead of a strip ([..., columns]), end = how long the move lasts,
+// inTimes = when each frame starts (made by art/upgrade/tools/video-move.py)
+const inTimes = (...ts) => ts.map((v, i) => [v, i]);
 const INTRO_ANIM = {
   janet: { walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_bell', 3, 0.499, 0.998] },
   // pose sheets with no walk yet: seq = [seconds after arriving, frame] pairs
@@ -15,20 +18,25 @@ const INTRO_ANIM = {
   nancy:  { walk: ['nancy_walk', 4, 0.503, 0.994], gag: ['nancy_show', 16, 0.5, 0.951],
             // hands on hips, a look, a wagging finger, a laugh, then thumbs up and a wink (Max's 16 frames)
             seq: [[0, 0], [0.1, 1], [0.4, 2], [0.75, 3], [0.85, 4], [0.97, 5], [1.2, 6], [1.35, 7], [1.5, 8], [1.7, 9], [1.85, 10], [2.2, 11], [2.35, 12], [2.47, 13], [3.05, 14], [3.25, 15]] },
-  angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_gag', 3, 0.344, 0.999], seq: [[0, 0], [1.2, 1], [2.6, 2]] },
-  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.991], gag: ['jerry_gag', 3, 0.411, 0.999], seq: [[0, 0], [2.2, 1], [3.05, 2]] },
-  wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_gag', 3, 0.489, 0.921],   seq: [[0, 2], [0.8, 0], [1.1, 1], [1.45, 0], [1.9, 1], [2.25, 0], [2.7, 1], [3.15, 2]] },
+  angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_move', 48, 0.304, 0.985, 8], end: 8.35,   // a stern look, points somebody out of town, then all smiles again (48 frames from a video)
+            seq: inTimes(0, 0.21, 0.42, 0.67, 0.83, 1.04, 1.25, 1.46, 1.62, 1.75, 1.88, 2.04, 2.17, 2.29, 2.42, 2.54, 2.67, 2.79, 2.92, 3.04, 3.21, 3.38, 3.58, 3.79, 4.04, 4.25, 4.5, 4.71, 4.96, 5.17, 5.42, 5.62, 5.75, 5.88, 6.04, 6.17, 6.29, 6.42, 6.58, 6.71, 6.88, 7.08, 7.25, 7.42, 7.62, 7.88, 8.04, 8.25) },
+  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.991], gag: ['jerry_move', 48, 0.516, 0.988, 8], end: 7.22,   // dukes up, bobs, ducks from nothing, brushes himself off, cocky grin (48 frames from a video)
+            seq: inTimes(0, 0.17, 0.29, 0.46, 0.58, 0.75, 0.92, 1.04, 1.17, 1.33, 1.46, 1.58, 1.75, 1.88, 2.04, 2.17, 2.29, 2.42, 2.58, 2.71, 2.83, 3, 3.12, 3.25, 3.38, 3.46, 3.62, 3.75, 3.96, 4.17, 4.33, 4.46, 4.62, 4.75, 4.92, 5.04, 5.17, 5.33, 5.5, 5.67, 5.83, 6, 6.17, 6.33, 6.54, 6.75, 6.96, 7.12) },
+  wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_move', 48, 0.633, 0.848, 8], end: 8.22,   // two heavy hammer blows, back on the shoulder, hand in the pocket (48 frames from a video)
+            seq: inTimes(0, 0.25, 0.5, 0.75, 0.92, 1.08, 1.29, 1.5, 1.67, 1.83, 2, 2.17, 2.29, 2.42, 2.5, 2.62, 2.79, 2.96, 3.08, 3.17, 3.29, 3.42, 3.58, 3.67, 3.79, 3.88, 4.04, 4.21, 4.38, 4.54, 4.67, 4.79, 4.92, 5.08, 5.25, 5.42, 5.62, 5.88, 6.08, 6.29, 6.5, 6.75, 6.96, 7.17, 7.42, 7.67, 7.92, 8.12) },
   german: { walk: ['german_walk', 4, 0.503, 0.995], gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
-  dusty:  { walk: ['dusty_walk', 4, 0.5, 0.999], gag: ['dusty_gag', 3, 0.52, 0.986],  seq: [[0, 0], [1.3, 1], [2.7, 2]] },
+  dusty:  { walk: ['dusty_walk', 4, 0.5, 0.999], gag: ['dusty_move', 48, 0.506, 0.981, 8], end: 7.35,   // salute, fists on his hips, chin up, back to attention (48 frames from a video)
+            seq: inTimes(0, 0.17, 0.33, 0.46, 0.62, 0.79, 0.96, 1.17, 1.33, 1.54, 1.79, 1.96, 2.17, 2.42, 2.54, 2.67, 2.79, 2.96, 3.12, 3.33, 3.46, 3.54, 3.62, 3.71, 3.83, 3.96, 4.08, 4.21, 4.38, 4.54, 4.71, 4.92, 5.12, 5.33, 5.54, 5.71, 5.88, 6.04, 6.21, 6.38, 6.5, 6.62, 6.75, 6.83, 6.92, 7, 7.12, 7.25) },
   stache: { walk: ['stache_walk', 4, 0.53, 0.98], gag: ['stache_gag', 3, 0.506, 0.999], seq: [[0, 0], [1.0, 1], [1.55, 0], [1.95, 2], [2.9, 0]] },
 };
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...Object.values(INTRO_ANIM).flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
-  const im = new Image(); im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
+  const im = new Image(); if (/_move$/.test(n)) im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
 }
-const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
+const introNeeds = () => Object.keys(INTRO_IMG).filter(n => !/_move$/.test(n));   // the big Main Street moves can finish loading during the opening
+const introLoaded = () => introNeeds().map(n => INTRO_IMG[n]).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
 
 const IN_TW = 4032, IN_TH = 1022;          // size of the Main Street painting
@@ -40,11 +48,11 @@ const inBack = x => { x = Math.max(0, Math.min(1, x)); const c = 1.9; return 1 +
 const inLerp = (a, b, k) => a + (b - a) * k;
 // draw frame i of an animation strip with its feet at (x, feetY); h = body height on screen
 function inFrame(spec, i, x, feetY, h, o = {}) {
-  const [name, n, ax, pf] = spec, img = INTRO_IMG[name];
-  const cw = img.naturalWidth / n, ch = img.naturalHeight, dh = h / pf, dw = dh * cw / ch;
+  const [name, n, ax, pf, cols = n] = spec, img = INTRO_IMG[name]; i = ((i % n) + n) % n;
+  const cw = img.naturalWidth / cols, ch = img.naturalHeight / Math.ceil(n / cols), dh = h / pf, dw = dh * cw / ch;
   ctx.save(); ctx.translate(x, feetY); if (o.rot) ctx.rotate(o.rot); ctx.scale(o.sx || 1, o.sy || 1);
   const c0 = o.from || 0, x0 = o.fromX || 0;   // o.from / o.fromX = only draw the cell from this share of its height down / width across
-  ctx.drawImage(img, (i % n) * cw + x0 * cw, c0 * ch, cw * (1 - x0), ch * (1 - c0), -dw * ax + x0 * dw, -dh * (1 - c0), dw * (1 - x0), dh * (1 - c0)); ctx.restore();
+  ctx.drawImage(img, (i % cols) * cw + x0 * cw, (Math.floor(i / cols) + c0) * ch, cw * (1 - x0), ch * (1 - c0), -dw * ax + x0 * dw, -dh * (1 - c0), dw * (1 - x0), dh * (1 - c0)); ctx.restore();
 }
 
 // ---------- the shot list ----------
@@ -838,7 +846,7 @@ function Intro(next, seek = 0, opts = {}) {
     enter() {},
     update(dt) {
       if (done) return;
-      if (introLoaded() < Object.keys(INTRO_IMG).length) return;          // still loading
+      if (introLoaded() < introNeeds().length) return;          // still loading
       introPrep();
       // give the recorded theme up to 2.5 s to get ready once sound is allowed
       if (!started && ac && !introTrackReady() && (waitTrack += dt) < 2.5) return;
@@ -873,7 +881,7 @@ function Intro(next, seek = 0, opts = {}) {
     },
     draw() {
       ctx.fillStyle = '#120a04'; ctx.fillRect(0, 0, W, H);
-      const total = Object.keys(INTRO_IMG).length, got = introLoaded();
+      const total = introNeeds().length, got = introLoaded();
       if (got < total || !IN_FX) {
         inText('Riding into Allen Gulch...', W / 2, H / 2 - 20, 44);
         ctx.fillStyle = '#5a3416'; rrect(W / 2 - 200, H / 2 + 30, 400, 22, 11); ctx.fill();
