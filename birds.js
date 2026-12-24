@@ -47,7 +47,7 @@ const HB_ANIM = {
 };
 // Germán's second sheet: the draw at three more aim heights (Max's sheets), cells 400x504, boots at 170,496
 const HB_AIMIMG = { img: new Image(), cw: 400, ch: 504, fx: 170, fy: 496, h: 340 / 414 };
-HB_AIMIMG.img.src = 'birds/german_aim.webp?v=2';
+HB_AIMIMG.img.src = 'birds/german_aim.webp?v=3';
 // one set per aim height (degrees above level). pull = drawings from loose to full draw,
 // pose = [fork x, fork y, bird x, bird y] in cell pixels for each, rel = his own release drawings
 const HB_AIMSETS = [

@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v87 Mark is Mark again';
+const VERSION = 'v88 birds fix';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
