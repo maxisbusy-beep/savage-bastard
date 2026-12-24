@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -275,7 +275,7 @@ function BandComic() {
 // ---------- 6. the Beretta, all the way to Florida ----------
 function BandDrive() {
   wbLoad(); let t = 0, honk = 0; const LEN = 12, bits = SwBits();
-  const palm = (x, y, s, sw) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = 30; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -130, 40 + sw, -260); ctx.stroke(); ctx.strokeStyle = '#a5754a'; ctx.lineWidth = 21; ctx.stroke(); ctx.lineWidth = 5; for (let i = 0; i < 8; i++) { const a = -Math.PI * (i / 7) , ex = Math.cos(a) * 150, ey = Math.sin(a) * 74 + 40; ctx.fillStyle = i % 2 ? '#3f9a6a' : '#58b87a'; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(40 + sw, -260); ctx.quadraticCurveTo(40 + sw + ex * 0.6, -300 + ey * 0.4 - 40, 40 + sw + ex, -260 + ey); ctx.quadraticCurveTo(40 + sw + ex * 0.5, -262 + ey * 0.4, 40 + sw, -260); ctx.fill(); ctx.stroke(); } ctx.restore(); };
+  const palm = (i, x, y, s, sw) => { const n = i % 2 ? 'fl_palm2' : 'fl_palm1', im = SW_IMG[n]; if (!swReady(n)) return; ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, sw, 1, 0, 0); ctx.scale(s, s); ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight); ctx.restore(); };
   return {
     update(dt) { t += dt; honk = Math.max(0, honk - dt); swDecode(); townMusicStop(); swMusic('tv', { vol: 0.5, fade: 0.8 }); bits.update(dt); if (t < 9.6 && Math.random() < 0.5) bits.add({ x: 430, y: 620, vx: -260, vy: rand(-50, -10), max: 0.7, r: rand(6, 14), kind: 'dot', col: 'rgba(240,235,245,0.55)' }); if (t > LEN) { swMusicStop(0.8); go(BandDoor()); } },
     draw() {
@@ -283,11 +283,11 @@ function BandDrive() {
       // the painted coast, in strips that move at their own speed. Every second tile is mirrored, so the edges always meet
       const strip = (n, y, h, sp) => { const im = SW_IMG[n]; if (!swReady(n)) return; const w = im.naturalWidth * h / im.naturalHeight, o = (d * sp) % (w * 2); for (let i = 0; i * w - o < W; i++) { if ((i + 1) * w - o < 0) continue; ctx.save(); ctx.translate(i * w - o, y); if (i % 2) { ctx.translate(w, 0); ctx.scale(-1, 1); } ctx.drawImage(im, 0, 0, w + 1, h); ctx.restore(); } };
       if (swReady('road_sky')) ctx.drawImage(SW_IMG.road_sky, 0, 0, W, 332); strip('road_sea', 330, 120, 0.05); strip('road_sand', 343, 147, 0.4);
-      for (let i = 0; i < 5; i++) palm(((i * 420 - d * 0.8) % 2100 + 2100) % 2100 - 300, 530, 0.9 + (i % 2) * 0.25, Math.sin(t * 2 + i) * 6);
+      for (let i = 0; i < 6; i++) palm(i, ((i * 350 + (i % 3) * 60 - d * 0.8) % 2100 + 2100) % 2100 - 300, 512, [0.8, 0.95, 0.9, 0.8, 0.74, 1.05][i], Math.sin(t * 2 + i) * 0.02);
+      const sx = 930 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700 && swReady('fl_sign')) ctx.drawImage(SW_IMG.fl_sign, sx - 180, 24, 360, 570);
       strip('road_road', 482, 238, 1);
       if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 246, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-      const sx = 1230 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700) ppFloridaSign(sx - 230, 535, t);
-      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 648, 250, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
+      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
       if (t < 5) { ctx.globalAlpha = Math.min(1, 5 - t); bigText(WL.honk, W / 2, 60, 32, '#fff'); ctx.globalAlpha = 1; } wbFade('#ffd6b2', 1 - t * 1.5); wbFade('#fff', (t - LEN + 0.6) / 0.6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { swMusicStop(0.5); go(BandDoor()); return; } honk = 0.5; swFx('horn', 0.8); }, debug: () => ({ t }),
@@ -299,9 +299,11 @@ function BandDoor() {
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); swMusic('florida', { vol: 0.6, fade: 1 }); bits.update(dt); if (t - dt < 1 && t >= 1) swFx('birds', 0.7); if (t > 2.2 && Math.random() < dt * 5) bits.add({ x: rand(160, 1120), y: rand(250, 320), vy: -80, max: 1.5, r: rand(9, 17), kind: 'heart' }); if (t > LEN) go(BandPhoto()); },
     draw() {
-      const op = swEase((t - 0.9) / 1.5), z = swMix(1.0, 1.16, swEase((t - 1.6) / 6.5)); ctx.fillStyle = '#1c120e'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(W / 2, H / 2 + (z - 1) * -260); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); if (swReady('welcome')) ctx.drawImage(SW_IMG.welcome, 0, 0, W, H); bits.draw(); ctx.restore();
-      const e = swEase((t - 2.2) / 4), m = swMix(250, -60, e), top = swMix(70, -70, e); ctx.fillStyle = '#1c120e'; ctx.fillRect(0, 0, Math.max(0, m), H); ctx.fillRect(W - Math.max(0, m), 0, Math.max(0, m), H); ctx.fillRect(0, 0, W, Math.max(0, top)); ctx.strokeStyle = '#e9e0cc'; ctx.lineWidth = 26; ctx.strokeRect(m, top, W - m * 2, H + 200);
-      if (op < 1) { const w = (W - m * 2) * (1 - op); ctx.fillStyle = '#e27a5a'; ctx.strokeStyle = INK; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(m, top); ctx.lineTo(m + w, top - op * 60); ctx.lineTo(m + w, H + op * 80); ctx.lineTo(m, H); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#c85f42'; for (const y of [130, 420]) { ctx.fillRect(m + w * 0.14, y, w * 0.3, 220); ctx.fillRect(m + w * 0.56, y, w * 0.3, 220); } ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(m + w * 0.93, 390, Math.max(1, 18 * (1 - op)), 18, 0, 0, 7); ctx.fill(); ctx.stroke(); wbFade('#fff', Math.sin(op * Math.PI) * 0.35); }
+      const op = swEase((t - 0.9) / 1.6), z = swMix(1.0, 1.16, swEase((t - 1.6) / 6.5)); ctx.fillStyle = '#1c120e'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(W / 2, H / 2 + (z - 1) * -260); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); if (swReady('welcome')) ctx.drawImage(SW_IMG.welcome, 0, 0, W, H); bits.draw(); ctx.restore();
+      const s = 1.09 * Math.pow(6, swEase((t - 2) / 3.6)); if (s < 6.4 && swReady('fl_door', 'fl_frame')) {   // he walks up to the door, it swings open, and he steps through
+        const X = x => W / 2 + (x - 207) * s, Y = y => 412 + (y - 400) * s, L = X(53), R = X(362), T = Y(58), F = SW_IMG.fl_frame, D = SW_IMG.fl_door, g = ctx.createRadialGradient(W / 2, 380, 120, W / 2, 380, 800); g.addColorStop(0, '#5a3c2c'); g.addColorStop(1, '#170d0a'); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H); ctx.fillRect(R, 0, W - R, H); ctx.fillRect(L - 1, 0, R - L + 2, T);
+        if (op < 1) { const a = op * 1.5, N = 48, w = R - L, h = Y(700) - T; for (let i = 0; i < N; i++) { const p0 = i / N, p1 = (i + 1) / N, f = p => 1 / (1 + p * Math.sin(a) * 0.3), x0 = L + p0 * w * Math.cos(a) * f(p0), x1 = L + p1 * w * Math.cos(a) * f(p1), k = f((p0 + p1) / 2); ctx.drawImage(D, 9 + p0 * 322, 12, 322 / N, 638, x0, T + h / 2 - h * k / 2, x1 - x0 + 1, h * k); } }
+        ctx.drawImage(F, X(0), Y(0), F.naturalWidth * s, F.naturalHeight * s); }
       wbFade('#fff', 1 - t * 1.6); wbFade('#fff', (t - LEN + 0.25) * 4); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y) || t > 3) go(BandPhoto()); }, debug: () => ({ t }),
