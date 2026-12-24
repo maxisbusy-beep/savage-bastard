@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -277,16 +277,17 @@ function BandDrive() {
   wbLoad(); let t = 0, honk = 0; const LEN = 12, bits = SwBits();
   const palm = (x, y, s, sw) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineWidth = 30; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -130, 40 + sw, -260); ctx.stroke(); ctx.strokeStyle = '#a5754a'; ctx.lineWidth = 21; ctx.stroke(); ctx.lineWidth = 5; for (let i = 0; i < 8; i++) { const a = -Math.PI * (i / 7) , ex = Math.cos(a) * 150, ey = Math.sin(a) * 74 + 40; ctx.fillStyle = i % 2 ? '#3f9a6a' : '#58b87a'; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(40 + sw, -260); ctx.quadraticCurveTo(40 + sw + ex * 0.6, -300 + ey * 0.4 - 40, 40 + sw + ex, -260 + ey); ctx.quadraticCurveTo(40 + sw + ex * 0.5, -262 + ey * 0.4, 40 + sw, -260); ctx.fill(); ctx.stroke(); } ctx.restore(); };
   return {
-    update(dt) { t += dt; honk = Math.max(0, honk - dt); swDecode(); townMusicStop(); swMusic('tv', { vol: 0.5, fade: 0.8 }); bits.update(dt); if (t < 9.6 && Math.random() < 0.5) bits.add({ x: 430, y: 610, vx: -260, vy: rand(-50, -10), max: 0.7, r: rand(6, 14), kind: 'dot', col: 'rgba(240,235,245,0.55)' }); if (t > LEN) { swMusicStop(0.8); go(BandDoor()); } },
+    update(dt) { t += dt; honk = Math.max(0, honk - dt); swDecode(); townMusicStop(); swMusic('tv', { vol: 0.5, fade: 0.8 }); bits.update(dt); if (t < 9.6 && Math.random() < 0.5) bits.add({ x: 430, y: 620, vx: -260, vy: rand(-50, -10), max: 0.7, r: rand(6, 14), kind: 'dot', col: 'rgba(240,235,245,0.55)' }); if (t > LEN) { swMusicStop(0.8); go(BandDoor()); } },
     draw() {
       const k = swEase((t - 1.6) / 3.4), v = swEase((LEN - 1.4 - t) / 2.2), d = t < LEN - 3.6 ? t * 900 : (LEN - 3.6) * 900 + (1 - Math.pow(1 - clamp((t - LEN + 3.6) / 2.6, 0, 1), 2)) * 1170;
-      const g = ctx.createLinearGradient(0, 0, 0, 470); g.addColorStop(0, `rgb(${swMix(60, 120, k)},${swMix(30, 200, k)},${swMix(90, 225, k)})`); g.addColorStop(1, `rgb(${swMix(150, 255, k)},${swMix(70, 206, k)},${swMix(110, 170, k)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#fff0b0'; ctx.beginPath(); ctx.arc(980, swMix(560, 230, k), 92, 0, 7); ctx.fill(); ppGlow(980, swMix(560, 230, k), 420, 'rgba(255,220,130,1)', 0.6);
-      ctx.fillStyle = '#4fc3c8'; ctx.globalAlpha = k; ctx.fillRect(0, 400, W, 100); ctx.fillStyle = 'rgba(255,255,255,0.6)'; for (let i = 0; i < 14; i++) ctx.fillRect((i * 130 - d * 0.1 % 130 + 1400) % 1400 - 60, 414 + (i % 4) * 20, 70, 4); ctx.globalAlpha = 1;
-      if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 190, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-      if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#f2dca8'; ctx.fillRect(0, 480, W, 80); ctx.fillStyle = '#6a6478'; ctx.fillRect(0, 548, W, 172); ctx.fillStyle = '#ffd84a'; for (let i = 0; i < 9; i++) ctx.fillRect(((i * 200 - d) % 1800 + 1800) % 1800 - 200, 640, 110, 11); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 548); ctx.lineTo(W, 548); ctx.stroke(); for (let i = 0; i < 5; i++) palm(((i * 420 - d * 0.9) % 2100 + 2100) % 2100 - 300, 552, 0.9 + (i % 2) * 0.25, Math.sin(t * 2 + i) * 6); ctx.globalAlpha = 1; }
-      const sx = 1230 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700) ppFloridaSign(sx - 230, 560, t);
-      bits.draw(); const y = 604 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 692, 260, 0.35); ppTool('car', 620, y, 430); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
+      // the painted coast, in strips that move at their own speed. Every second tile is mirrored, so the edges always meet
+      const strip = (n, y, h, sp) => { const im = SW_IMG[n]; if (!swReady(n)) return; const w = im.naturalWidth * h / im.naturalHeight, o = (d * sp) % (w * 2); for (let i = 0; i * w - o < W; i++) { if ((i + 1) * w - o < 0) continue; ctx.save(); ctx.translate(i * w - o, y); if (i % 2) { ctx.translate(w, 0); ctx.scale(-1, 1); } ctx.drawImage(im, 0, 0, w + 1, h); ctx.restore(); } };
+      if (swReady('road_sky')) ctx.drawImage(SW_IMG.road_sky, 0, 0, W, 332); strip('road_sea', 330, 120, 0.05); strip('road_sand', 343, 147, 0.4);
+      for (let i = 0; i < 5; i++) palm(((i * 420 - d * 0.8) % 2100 + 2100) % 2100 - 300, 530, 0.9 + (i % 2) * 0.25, Math.sin(t * 2 + i) * 6);
+      strip('road_road', 482, 238, 1);
+      if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 246, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+      const sx = 1230 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700) ppFloridaSign(sx - 230, 535, t);
+      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 648, 250, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
       if (t < 5) { ctx.globalAlpha = Math.min(1, 5 - t); bigText(WL.honk, W / 2, 60, 32, '#fff'); ctx.globalAlpha = 1; } wbFade('#ffd6b2', 1 - t * 1.5); wbFade('#fff', (t - LEN + 0.6) / 0.6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { swMusicStop(0.5); go(BandDoor()); return; } honk = 0.5; swFx('horn', 0.8); }, debug: () => ({ t }),
