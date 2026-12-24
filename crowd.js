@@ -20,13 +20,14 @@ for (const k in CROWD_ART) { const im = new Image(); im.src = `intro/crowd/${k}.
 
 // ---------- on the street (looking down Main Street) ----------
 // Spots are fractions of the street picture. y = where the feet touch, h = how tall, x0 -> x1 = where they cross.
+// (the undertaker and paperboy stay between the hitching rails, Max v86: he looked like he'd walk through the fence)
 // period = seconds between crossings, cross = seconds a crossing takes, phase shifts when they start, dir 1 = to the right.
 const CROWD_STREET = [
   { key: 'lady',       y: 0.618, h: 0.080, x0: 0.40, x1: 0.60, period: 26, cross: 20, phase: 4,  dir: 1 },
   { key: 'prospector', y: 0.625, h: 0.085, x0: 0.38, x1: 0.62, period: 30, cross: 24, phase: 14, dir: -1 },
   { key: 'devil',      y: 0.610, h: 0.150, x0: 0.33, x1: 0.68, period: 38, cross: 16, phase: 22, dir: 1, alpha: 0.85 },
-  { key: 'paperboy',   y: 0.700, h: 0.150, x0: 0.22, x1: 0.80, period: 15, cross: 12, phase: 3,  dir: -1 },
-  { key: 'undertaker', y: 0.690, h: 0.190, x0: 0.22, x1: 0.80, period: 23, cross: 19, phase: 11, dir: 1 },
+  { key: 'paperboy',   y: 0.700, h: 0.150, x0: 0.27, x1: 0.72, period: 15, cross: 9.5, phase: 3,  dir: -1 },
+  { key: 'undertaker', y: 0.690, h: 0.190, x0: 0.27, x1: 0.72, period: 23, cross: 15, phase: 11, dir: 1 },
   { key: 'tonic',      y: 0.715, h: 0.190, x0: 0.20, x1: 0.82, period: 19, cross: 15, phase: 0,  dir: 1 },
   { key: 'farmer',     y: 0.735, h: 0.190, x0: 0.18, x1: 0.84, period: 25, cross: 21, phase: 16, dir: -1 },
   { key: 'rider',      y: 0.790, h: 0.290, x0: -0.25, x1: 1.25, period: 17, cross: 1.6, phase: 15.5, dir: 1 },
@@ -54,8 +55,11 @@ function fpStreetCrowd(t, P, s) {
     const k = q / c.cross, fx = c.dir > 0 ? c.x0 + (c.x1 - c.x0) * k : c.x1 - (c.x1 - c.x0) * k;
     const p = P(fx, c.y), h = c.h * s;
     const hop = c.hop ? Math.abs(Math.sin(q * 4.5)) * h * 0.35 : 0;
+    const fade = c.x0 > 0 ? Math.min(1, k / 0.06, (1 - k) / 0.06) : 1;   // folks who start or stop mid-street fade in and out
+    ctx.save(); ctx.globalAlpha *= fade;
     if (c.key !== 'devil') crowdShadow(p.x, p.y, h * (c.key === 'rider' || c.key === 'farmer' || c.key === 'prospector' ? 0.4 : c.hop ? 0.35 : 0.18) * (1 - hop / h * 0.6));
     crowdFrame(c.key, q * CROWD_ART[c.key].fps, p.x, p.y - hop, h, c.dir < 0, c.alpha);
+    ctx.restore();
     if (c.key === 'rider') for (let i = 0; i < 5; i++) {   // dust behind the horse
       const dq = (q * 3 + i * 0.2) % 1, dp = P(fx - c.dir * (0.05 + dq * 0.12), c.y);
       ctx.fillStyle = `rgba(225,185,130,${0.35 * (1 - dq)})`; ctx.beginPath(); ctx.arc(dp.x, dp.y - h * 0.08, h * (0.08 + dq * 0.12), 0, 7); ctx.fill();

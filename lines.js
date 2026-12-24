@@ -102,8 +102,6 @@ const MEDAL_LINES = [
   ['lake', 3, 'jimmy', "Every tin. Not a scratch. That's MY mustache, folks."],
   ['lake', 3, 'nancy', "The Marshal won't stop talkin' about Lake Day. Make him stop."],
   ['jerry', 1, 'jerry', "I LET you do that. Everybody saw."],
-  ['jerry', 1, 'angel', "Jerry Mark's been blowin' bubbles all week."],
-  ['jerry', 2, 'jerry', "Who keeps puttin' up that poster?!"],
   ['jerry', 2, 'janet', "Jerry Mark ordered his roast beef with a side of soap."],
   ['jerry', 3, 'jerry', "Mmmph. ...I still say you cheated."],
   ['jerry', 3, 'jimmy', "You were holdin' the soap, Jerry Mark."],
@@ -333,7 +331,6 @@ const STROLL_LINES = {
 };
 MEDAL_LINES.push(
   ['stroll', 1, 'german', '(quietly moves the anvil off the roof)'],
-  ['stroll', 1, 'wes', "I'm not wearin' slippers. You're wearin' slippers."],
   ['stroll', 2, 'jerry', 'You put a sousaphone on your own neighbors?!'],
   ['stroll', 2, 'janet', 'Those are nice tomatoes, Wes. Dream tomatoes.'],
   ['stroll', 3, 'jimmy', "There's a horseless carriage behind the shop. I'm not askin'."],

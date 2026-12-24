@@ -44,10 +44,17 @@ const TOWN_PEOPLE = [
   { key: 'german', name: 'Germán',         x: 2265, in: 68, b: [2190, 2400], plateX: 2300 },
   { key: 'dusty',  name: 'Colonel Dusty',  x: 2640, in: 76, b: [2400, 2900] },
   { key: 'house',  name: 'The Homestead',  x: 3035, in: 82, b: [2900, 3170], plateX: 3000 },
-  { key: 'savage', name: 'The Savage Bastard', x: 3300, in: 0, b: [3170, 3660], plateX: 3345 },
+  { key: 'savage', name: 'The Savage Bastard', x: 3300, in: 0, b: [3170, 3660], plateX: 3345, noPlate: true },
   { key: 'stache', name: 'The Mustache',   x: 3780, in: 60, b: [3660, 4032] },
 ];
 for (const p of TOWN_PEOPLE) p.h = p.in * TOWN_INCH;
+// Main Street moves that differ from the opening's. Janet waves her cleaver like in the opening (no bell: Max, v86 notes).
+const TOWN_ANIM = {
+  // only used while the opening's sheet is still the bell one; a new Main Street move in INTRO_ANIM takes over by itself
+  janet: { replaces: 'janet_bell', walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_greet', 4, 0.607, 0.99], end: 3.4,
+           seq: [[0, 0], [0.5, 1], [0.9, 2], [1.3, 3], [1.7, 2], [2.1, 3], [2.5, 1], [3.0, 0]] },
+};
+function townAnim(k) { const o = TOWN_ANIM[k], a = INTRO_ANIM[k]; return o && a && a.gag && a.gag[0] === o.replaces ? o : a; }
 const TOWN_PET_SCALE = 0.6;            // pets shrank with the people
 const TOWN_FEET = 910;                 // where everyone's boots touch the street, in the painting
 const TOWN = { camX: null, music: null };   // remembers where you were on the street
@@ -129,10 +136,10 @@ function Town() {
   const s2w = sx => (sx - W / 2) / z + camX;
 
   function gagFrame(p, s) {
-    const a = INTRO_ANIM[p.key]; if (!a) return 0;
+    const a = townAnim(p.key); if (!a) return 0;
     if (s.gag < 0) return 0;
     if (a.seq) return inSeq(a, s.gag);
-    return s.gag > 0.3 && s.gag < 2.2 ? 1 + (Math.floor(s.gag * 8) % 2) : 0;   // Janet rings her bell
+    return 0;
   }
   function plank(x, y, w, h, glow) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; rrect(x + 6, y + 7, w, h, 9); ctx.fill();
@@ -188,12 +195,11 @@ function Town() {
     s.taps = (s.taps || 0) + 1;
     if (!lineKey) townBabble(p.key, line);
     s.say = line; s.sayT = 3.2; s.gag = 0; s.shake = 0.5;
-    if (p.key === 'savage' && !lineKey) { sfx('bang'); s.holed = true; } else sfx('swish');
     if (p.key === 'wes') for (let i = 0; i < 20; i++) parts.push({ wx: 2268, wy: 735, vx: rand(-300, 300), vy: -rand(150, 500), g: 900, life: 0, max: rand(0.4, 0.9), r: rand(2, 5), kind: 'spark' });
   }
   function enter(p) {
     if (leaving) return;
-    sfx('coin'); const s = st[p.key]; s.gag = 0; s.shake = 0.5;
+    const s = st[p.key]; s.gag = 0; s.shake = 0.5;
     s.say = TOWN_CATCH[p.key]; s.sayT = 1.2; townBabble(p.key, s.say);
     townMusicStop();
     leaving = { p, k: 0, from: camX, to: clampX(p.x) };
@@ -221,7 +227,7 @@ function Town() {
       }
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key];
-        if (s.gag >= 0) { s.gag += dt; if (s.gag > ((INTRO_ANIM[p.key] || {}).end || 3.4)) { s.gag = -1; s.next = rand(5, 14); } }
+        if (s.gag >= 0) { s.gag += dt; if (s.gag > ((townAnim(p.key) || {}).end || 3.4)) { s.gag = -1; s.next = rand(5, 14); } }
         else if ((s.next -= dt) <= 0) s.gag = 0;          // now and then, people do their thing on their own
         s.sayT = Math.max(0, s.sayT - dt); s.shake = Math.max(0, s.shake - dt);
       }
@@ -244,28 +250,16 @@ function Town() {
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key], f = w2s(p.x, TOWN_FEET), hS = p.h * z;
         if (f.x < -300 || f.x > W + 300) continue;
-        if (p.key === 'savage') {
-          const sway = Math.sin(t * 1.7) * 0.03 + (s.gag >= 0 ? Math.sin(s.gag * 14) * 0.15 * Math.exp(-s.gag * 3) : 0);
-          ctx.save(); ctx.translate(f.x, f.y - 360); ctx.scale(0.62, 0.62);
-          inWanted(0, 0, sway, s.holed, s.gag >= 0 && s.gag < 1 ? 1 : 0); ctx.restore();
-          hits.push({ p, box: { x: f.x - 100, y: f.y - 370, w: 200, h: 340 } });
-          continue;
-        }
+        if (p.key === 'savage') continue;   // no wanted poster on the empty lot (Max, v86 notes); tapping the lot still gets a line
         if (p.key === 'house') { fxHouse(f.x, f.y - 45 * z, t, 0.85 * z); hits.push({ p, box: { x: f.x - 130 * z, y: f.y - 320 * z, w: 260 * z, h: 290 * z } }); continue; }   // the homestead on the first lot (Carlsbad)
-        const a = INTRO_ANIM[p.key], spec = a && (a.gag);
+        const a = townAnim(p.key), spec = a && (a.gag);
         const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
         ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();
         if (spec && INTRO_IMG[spec[0]].naturalWidth) inFrame(spec, gagFrame(p, s), f.x, f.y, hS, { sy: (1 + bob) * sq });
         else if (a && a.walk && INTRO_IMG[a.walk[0]].naturalWidth) inFrame(a.walk, 0, f.x, f.y, hS, { sy: (1 + bob) * sq });   // big move sheet still loading
         hits.push({ p, box: { x: f.x - hS * 0.25, y: f.y - hS, w: hS * 0.5, h: hS } });
         // a few comic touches while they do their thing
-        if (p.key === 'wes') for (const hit of [2.62, 4.54]) if (s.gag > hit && s.gag < hit + 0.8) inBurst(f.x - hS * 0.55, f.y - hS * 0.78, 'CLANG!', (s.gag - hit) / 0.8);
-        if (p.key === 'janet' && s.gag >= 0) inBurst(f.x - 90, f.y - hS - 10, 'DING!', (s.gag - 0.3) / 1.0, '#ffe680');
-        if (p.key === 'jimmy' && s.gag >= 0) inBurst(f.x + 120, f.y - hS - 10, 'PING!', (s.gag - 1.75) / 0.9);
-        if (p.key === 'stache' && s.gag > 1.95 && s.gag < 2.6) {
-          ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineCap = 'round';
-          for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2, r1 = 120 + (s.gag - 1.95) * 90, cy = f.y - hS * 0.55; ctx.beginPath(); ctx.moveTo(f.x + Math.cos(an) * r1, cy + Math.sin(an) * r1 * 0.8); ctx.lineTo(f.x + Math.cos(an) * (r1 + 30), cy + Math.sin(an) * (r1 + 30) * 0.8); ctx.stroke(); }
-        }
+        // (no cartoon words or bursts on Main Street: Max, v86 notes)
       }
       pets.draw(w2s, z * TOWN_PET_SCALE); cats.draw(w2s, z * TOWN_PET_SCALE);
       // sparks and dust
@@ -330,9 +324,9 @@ function Town() {
     up() { if (drag && performance.now() - drag.lt > 90) vel = 0; const was = drag; drag = null; this.wasDrag = was && was.moved > 25; },
     tap(x, y) {
       if (leaving || this.wasDrag) return;
-      if (inside(bTitle, x, y)) { townMusicStop(); sfx('swish'); go(Title()); return; }
-      if (inside(bSettings, x, y)) { townMusicStop(); sfx('swish'); go(SettingsScene(() => go(Menu()))); return; }
-      if (inside(bMedals, x, y)) { townMusicStop(); sfx('swish'); go(MedalBoard(() => go(Menu()))); return; }
+      if (inside(bTitle, x, y)) { townMusicStop(); go(Title()); return; }
+      if (inside(bSettings, x, y)) { townMusicStop(); go(SettingsScene(() => go(Menu()))); return; }
+      if (inside(bMedals, x, y)) { townMusicStop(); go(MedalBoard(() => go(Menu()))); return; }
       if (inside(bOpening, x, y)) { townMusicStop(); go(openingScene()); return; }
       if (pets.tap(x, y) || cats.tap(x, y)) return;
       // name plates first, then people, then their buildings

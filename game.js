@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v87 marching band';
+const VERSION = 'v89 marching band';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
