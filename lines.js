@@ -242,7 +242,7 @@ const STROLL_LINES = {
     wes: 'It\'s fine up there. It\'s storage.',
     last: 'Huh.',
   },
-  twister: { jerry: 'Grab my hand, Wes!', wes: ['Germán?', "I don't think we're in the shop anymore."] },
+  twister: { jerry: 'Grab my hand, Wes!', wes: ['Germán?', "I don't think we're on the mesa anymore."] },
   // the TV show: [name, joke underneath]
   tv: {
     jw: ['John Wesley', 'as Himself'],
@@ -330,7 +330,7 @@ const STROLL_LINES = {
   next: ["Next week on John Wesley: Ladies' Man... the hair has its own episode.", "Next week on John Wesley: Ladies' Man... Boomer finds a second tape.", "Next week on John Wesley: Ladies' Man... Chip puts the sweater ON."],
 };
 MEDAL_LINES.push(
-  ['stroll', 1, 'german', '(quietly moves the anvil off the roof)'],
+  ['stroll', 1, 'german', '(quietly brings coffee from home)'],
   ['stroll', 2, 'jerry', 'You put a sousaphone on your own neighbors?!'],
   ['stroll', 2, 'janet', 'Those are nice tomatoes, Wes. Dream tomatoes.'],
   ['stroll', 3, 'jimmy', "There's a horseless carriage behind the shop. I'm not askin'."],
@@ -339,7 +339,7 @@ MEDAL_LINES.push(
 // Wes's game, the band version (band.js). John Wesley and his friends are on their way to marching band practice.
 const BAND_LINES = {
   title: ['John Wesley', 'Marching Band'],
-  forge: { hint: 'Tap to hammer!', rope: 'Querido... that rope?', wes: "It's a good rope.", yell: '¡QUERIDO!', last: 'Huh.' },
+  mesa: { wes: ['You said it was just up the hill.', 'Closed? At this hour?', 'One... venti...'], german: ['The best coffee is always at the top, querido.', 'Not closed. CLOSED closed.', 'At least they left the sign!'], yell: '¡DIOS MÍO!' },
   how: ['Drag your finger. John Wesley follows it.', 'Walk up to every family. They have your instruments.'],
   start: 'Off to marching band practice!',
   // what each family hands over: [instrument, what they say]
