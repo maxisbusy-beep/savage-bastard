@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v77 band practice (test)';
+const VERSION = 'v78 painted band (test)';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

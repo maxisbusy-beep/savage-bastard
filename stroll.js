@@ -16,7 +16,7 @@ const SW_TRACKS = ['tv', 'stroll', 'chase', 'florida', 'home'];
 let swLoading = false;
 function swLoad() {
   if (swLoading) return; swLoading = true;
-  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const tw = new Image(); tw.src = 'intro/crowd/devil.webp?v=1'; SW_IMG.devil = tw;
   for (const n of SW_TRACKS.concat(SW_FX.map(f => 'fx_' + f))) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
   try { if (document.fonts) document.fonts.load('48px Pacifico'); } catch (e) {}
@@ -94,10 +94,15 @@ function swScript(text, x, y, size, fill = '#fff', stroke = '#3a1238', sw = 0.16
   ctx.font = `${size}px ${SW_FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   if (stroke) { ctx.lineWidth = size * sw; ctx.strokeStyle = stroke; ctx.strokeText(text, x, y); } ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
-function swHeart(x, y, r, col = '#ff5a8a', rot = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(r / 10, r / 10); ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-16, -3, -9, -14, 0, -5); ctx.bezierCurveTo(9, -14, 16, -3, 0, 9); ctx.fill(); ctx.stroke(); ctx.restore();
+// ---------- the small painted things: small.webp, two rows of five ----------
+const SW_SMALL = ['grab', 'palm', 'note', 'notes', 'heart', 'star', 'halo', 'puff', 'arrow', 'burst'], SW_TINT = {};
+function swSmall(n, x, y, w, rot = 0, col) {   // w = width of its square cell on the screen. col colors it in (the notes)
+  if (!swHas('small')) return; const i = SW_SMALL.indexOf(n); let im = SW_IMG.small, q = 240, sx = (i % 5) * 240, sy = Math.floor(i / 5) * 240;
+  if (col) { const key = n + col; if (!SW_TINT[key]) { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 120; g.imageSmoothingQuality = 'high'; g.drawImage(im, sx, sy, 240, 240, 0, 0, 120, 120); g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, 120, 120); g.globalCompositeOperation = 'destination-in'; g.drawImage(im, sx, sy, 240, 240, 0, 0, 120, 120); SW_TINT[key] = c; } im = SW_TINT[key]; sx = sy = 0; q = 120; }
+  ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot); ctx.drawImage(im, sx, sy, q, q, -w / 2, -w / 2, w, w); ctx.restore();
 }
+const swSpark = (x, y, r) => swSmall('star', x, y, r * 4.4);
+const swHeart = (x, y, r, rot = 0) => swSmall('heart', x, y, r * 2.8, rot);
 const SW_FLOWERS = ['#ff8fb4', '#ffd23f', '#ffffff', '#b59bff', '#ff9d5c'];
 function swFlower(x, y, r, c = 0, stem = true, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.strokeStyle = '#3f7d35'; ctx.lineWidth = r * 0.28; ctx.lineCap = 'round';
@@ -123,10 +128,10 @@ const swMix = (a, b, k) => a + (b - a) * k;
 function SwBits() {
   const L = [];
   return {
-    L, add(o) { if (o.kind === 'heart' && !o.col) o.col = '#ff5a8a'; if (L.length < 260) L.push(Object.assign({ vx: 0, vy: 0, g: 0, t: 0, max: 1, r: 6, rot: 0, vr: 0, kind: 'dot', col: '#fff' }, o)); },
+    L, add(o) { if (L.length < 260) L.push(Object.assign({ vx: 0, vy: 0, g: 0, t: 0, max: 1, r: 6, rot: 0, vr: 0, kind: 'dot', col: '#fff' }, o)); },
     burst(x, y, n, cols, sp = 260, g = 500, kind = 'conf') { for (let i = 0; i < n; i++) { const a = rand(0, 6.28), v = rand(0.3, 1) * sp; this.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * 0.5, g, max: rand(0.6, 1.3), r: rand(4, 9), rot: rand(0, 6), vr: rand(-9, 9), kind, col: pick(cols) }); } },
     update(dt) { for (const p of L) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; } for (let i = L.length - 1; i >= 0; i--) if (L[i].t > L[i].max) L.splice(i, 1); },
-    draw() { for (const p of L) { ctx.globalAlpha = Math.min(1, (p.max - p.t) * 3); if (p.kind === 'heart') swHeart(p.x, p.y, p.r, p.col, p.rot); else if (p.kind === 'star') inSparkle(p.x, p.y, p.r); else if (p.kind === 'flower') swFlower(p.x, p.y, p.r, p.c || 0, false, p.rot); else if (p.kind === 'note') { ctx.fillStyle = p.col; ctx.font = `bold ${p.r * 4}px Georgia`; ctx.textAlign = 'center'; ctx.fillText('♪', p.x, p.y); } else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col; if (p.kind === 'conf') ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * 0.66); else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 7); ctx.fill(); } ctx.restore(); } } ctx.globalAlpha = 1; },
+    draw() { for (const p of L) { ctx.globalAlpha = Math.min(1, (p.max - p.t) * 3); if (p.kind === 'heart') swHeart(p.x, p.y, p.r, p.rot); else if (p.kind === 'star') swSpark(p.x, p.y, p.r); else if (p.kind === 'flower') swFlower(p.x, p.y, p.r, p.c || 0, false, p.rot); else if (p.kind === 'note') swSmall('note', p.x, p.y, p.r * 4, p.rot, p.col); else if (p.kind === 'puff') swSmall('puff', p.x, p.y, p.r * 2.6 * (0.7 + p.t), p.rot); else { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.col; if (p.kind === 'conf') ctx.fillRect(-p.r / 2, -p.r / 3, p.r, p.r * 0.66); else { ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 7); ctx.fill(); } ctx.restore(); } } ctx.globalAlpha = 1; },
   };
 }
 const SW_CONF = ['#ff5a8a', '#ffd23f', '#4fc3c8', '#b59bff', '#7ed957', '#ff9d5c'];
@@ -210,7 +215,7 @@ function StrollForge() {
       ctx.save(); if (down) { ctx.translate(WX + 60, WY); ctx.rotate(lean); ctx.translate(-WX - 60, -WY); } sheet('wes_work', 4, down ? 3 : f, WX, WY, 372, 0.5, false, sq); ctx.restore();
       if (an && an.complete && an.naturalWidth && !(down && bonked > 2.2)) { ctx.save(); if (down) { const q = Math.max(0, bonked - 0.95); x = WX + 6 + q * 250; y = 372 + sq * 330 - q * 260 + q * q * 900; r = q * 4; } ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(an, -78, -107, 156, 111); ctx.restore(); }
       if (down) for (let i = 0; i < 6; i++) {   // seeing stars (and a clay bird or two)
-        const a = bonked * 4 + i * 1.05, px = WX + Math.cos(a) * 110, py = 330 + Math.sin(a) * 30 + swEase((bonked - 2) / 1) * 220; if (i % 3 === 0 && typeof hbBird === 'function') hbBird(['sparrow', 'turkey'][i / 3], px, py, 20, 0, {}); else inSparkle(px, py, 13);
+        const a = bonked * 4 + i * 1.05, px = WX + Math.cos(a) * 110, py = 330 + Math.sin(a) * 30 + swEase((bonked - 2) / 1) * 220; if (i % 3 === 0 && typeof hbBird === 'function') hbBird(['sparrow', 'turkey'][i / 3], px, py, 20, 0, {}); else swSpark(px, py, 13);
       }
       bits.draw(); ctx.restore();
       if (bub) bubble(bub.text, bub.who === 'german' ? 430 : 860, bub.who === 'german' ? 345 : 318, 360);
@@ -227,7 +232,7 @@ function StrollForge() {
 // ---------- 2. the twister, on the way to somewhere else ----------
 function StrollTwister() {
   let t = 0, said = 0, bub = null; const LEN = 9.5; let wind = null;
-  const fly = [['anvil', 0.6, 1], ['stache', 1.4, -1], ['rb', 2.3, 1], ['jerry', 3.3, -1], ['cat', 4.6, 1], ['chick', 6.2, 1]];
+  const fly = [['anvil', 0.4, 1], ['wheel', 1, -1], ['stache', 1.6, -1], ['chicken', 2.2, 1], ['rb', 2.8, 1], ['jerry', 3.4, -1], ['barrel', 4.2, 1], ['outhouse', 5, -1], ['chair', 5.7, 1], ['chicken', 6.3, -1]], THINGS = ['wheel', 'barrel', 'chicken', 'outhouse', 'chair'];
   const rb = typeof LR_IMG !== 'undefined' ? LR_IMG.rb : null;
   return {
     update(dt) {
@@ -238,24 +243,28 @@ function StrollTwister() {
     },
     leave() { if (wind) try { wind.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); } catch (e) {} go(StrollTV()); },
     draw() {
-      const k = t / LEN, hue = swMix(32, 300, swEase((k - 0.35) / 0.6)), sat = swMix(28, 70, swEase((k - 0.3) / 0.7));
-      ctx.fillStyle = `hsl(${hue},${sat}%,24%)`; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.translate(W / 2, H / 2 - 10);   // looking down the funnel
-      for (let i = 0; i < 34; i++) { const q = ((i / 34 + t * 0.16) % 1), r = 30 + q * q * 1050; ctx.save(); ctx.rotate(t * (2.4 - q) + i * 0.9); ctx.strokeStyle = `hsla(${hue + i * 4},${sat}%,${52 + (i % 3) * 12}%,${0.16 + q * 0.4})`; ctx.lineWidth = 5 + q * 44; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.62, 0, 0, 3.4 + (i % 4) * 0.5); ctx.stroke(); ctx.restore(); }
-      ctx.restore();
+      // looking down the funnel: the same painting three times, growing toward us and turning, the nearer ones faded in over the others
+      const k = t / LEN, pink = swEase((k - 0.45) / 0.45); ctx.fillStyle = '#4a321e'; ctx.fillRect(0, 0, W, H);
+      if (swHas('funnel')) {
+        ctx.save(); ctx.translate(W / 2, H / 2 - 10); const base = 1500, turn = t * -1.1;
+        ctx.save(); ctx.rotate(turn * 0.8); ctx.drawImage(SW_IMG.funnel, -base / 2, -base / 2, base, base); ctx.restore();
+        for (let i = 0; i < 3; i++) { const q = (i / 3 + t * 0.3) % 1, z = base * (1 + q * 1.1); ctx.save(); ctx.globalAlpha = Math.sin(q * Math.PI) * 0.62; ctx.rotate(turn * (1 + i * 0.12) + i * 2.1); ctx.drawImage(SW_IMG.funnel, -z / 2, -z / 2, z, z); ctx.restore(); }
+        ctx.restore();
+      }
+      if (pink > 0) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = pink; const g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 760); g.addColorStop(0, '#ffd23f'); g.addColorStop(0.35, '#ff4d9a'); g.addColorStop(1, '#3a1a9a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = pink * 0.62; ctx.fillRect(0, 0, W, H); ctx.restore(); }   // the 1980s are coming
       for (const [n, at, dir] of fly) {
         const q = (t - at) / 2.6; if (q < 0 || q > 1) continue; const a = q * 5.5 * dir + at, r = 80 + q * 620, x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r * 0.55, s = 0.3 + q * 1.1; let im, sx = 0, sw, sh, h = 190;
-        if (n === 'anvil') im = INTRO_IMG.anvil; else if (n === 'rb') im = rb; else if (n === 'stache') { im = INTRO_IMG.stache_gag; sw = 3; h = 250; } else if (n === 'jerry') { im = INTRO_IMG.jerry_walk; sw = 4; h = 320; } else if (n === 'cat' && typeof CATS_IMG !== 'undefined') im = CATS_IMG.M1; else im = SW_IMG.devil, sw = 1;
-        if (n === 'cat' || n === 'chick') { ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.scale(s, s); if (n === 'chick') fxJunk('wheel', 0, 0, 1.6); else fxJunk('barrel', 0, 0, 1.7); ctx.restore(); continue; }
+        if (THINGS.includes(n)) { if (!swHas('things')) continue; const z = n === 'outhouse' ? 330 : n === 'chicken' ? 210 : 230; ctx.save(); ctx.translate(x, y); ctx.rotate(n === 'chicken' ? Math.sin(t * 9 + at) * 0.35 : a * (n === 'wheel' ? 2.4 : 1.1)); ctx.scale(s * (n === 'chicken' && dir < 0 ? -1 : 1), s); ctx.drawImage(SW_IMG.things, THINGS.indexOf(n) * 320, 0, 320, 320, -z / 2, -z / 2, z, z); ctx.restore(); continue; }
+        if (n === 'anvil') { im = SW_IMG.anvil; h = 150; } else if (n === 'rb') im = rb; else if (n === 'stache') { im = INTRO_IMG.stache_gag; sw = 3; h = 250; } else if (n === 'jerry') { im = INTRO_IMG.jerry_walk; sw = 4; h = 320; }
         if (!im || !im.complete || !im.naturalWidth) continue; const fw = im.naturalWidth / (sw || 1), fh = im.naturalHeight, w = h * fw / fh;
         ctx.save(); ctx.translate(x, y); ctx.rotate(n === 'jerry' ? Math.sin(t * 3) * 0.5 : a * 1.2); ctx.scale(s, s); ctx.drawImage(im, sx, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
-        if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x, 160, W - 160), clamp(y - 110 * s, 110, 560), 300);
+        if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x + (x > W / 2 ? -190 : 190), 160, W - 160), clamp(y - 90 * s, 110, 560), 300);
       }
       // Wes tumbles, and every turn he's a little more 1985
       const spin = t * 2.1, side = Math.cos(spin * 1.5), h = 350 + Math.sin(t * 1.3) * 26, y = H / 2 + 190 + Math.sin(t * 2.1) * 24, young = t > 6.9 || (t > 5.2 && side < 0) || (t > 6.1 && Math.sin(t * 22) > 0);
       ctx.save(); ctx.translate(W / 2, y - h / 2); ctx.rotate(Math.sin(t * 1.7) * 0.5 + (t > 6.9 ? (t - 6.9) * -0.1 : 0)); ctx.scale(Math.max(0.3, Math.abs(side)) * (side < 0 ? -1 : 1), 1); ctx.translate(-W / 2, -(y - h / 2));
       const im = INTRO_IMG.wes_walk; if (young) swChar('jw', W / 2, y, h); else if (im && im.complete && im.naturalWidth) { const fw = im.naturalWidth / 4, w = h * fw / im.naturalHeight; ctx.drawImage(im, 0, 0, fw, im.naturalHeight, W / 2 - w / 2, y - h, w, h); } ctx.restore();
-      if (young) for (let i = 0; i < 5; i++) inSparkle(W / 2 + Math.cos(t * 3 + i * 1.26) * 170, y - h / 2 + Math.sin(t * 4 + i * 1.26) * 190, 9 + Math.sin(t * 9 + i) * 5);
+      if (young) for (let i = 0; i < 5; i++) swSpark(W / 2 + Math.cos(t * 3 + i * 1.26) * 170, y - h / 2 + Math.sin(t * 4 + i * 1.26) * 190, 9 + Math.sin(t * 9 + i) * 5);
       if (bub) bubble(bub.text, W / 2 + 90, y - h + 30, 420);
       if (t < 0.7) { ctx.fillStyle = `rgba(20,10,20,${1 - t / 0.7})`; ctx.fillRect(0, 0, W, H); } if (k > 0.9) { ctx.fillStyle = `rgba(255,255,255,${(k - 0.9) * 10})`; ctx.fillRect(0, 0, W, H); }
       swSkip();
@@ -306,7 +315,7 @@ function StrollTV(at = 0) {
     else { const C = { tammy: ['#ff9ac0', '#7a3aa8', '#ffe08a'], chip: ['#8fe0d8', '#2f5fa8', '#fff0c0'], boomer: ['#ffb36a', '#b8327a', '#ffe95a'], john: ['#ffd98a', '#c0433a', '#fff3d0'] }[kind]; sun(...C);
       const x = kind === 'john' ? swMix(-200, W / 2, swEase(lt / 1.9)) : kind === 'boomer' ? swMix(W + 200, W / 2, swEase(lt / 0.65)) : W / 2, h = 690, b = fz ? 0 : Math.abs(Math.sin(lt * 6)) * 16;
       swChar(kind, x, 860 - b, h * 1.12, { walk: kind === 'john' || kind === 'boomer' ? lt * 8 : lt * 5, flip: false, lean: Math.sin(lt * 5) * 0.03 });
-      if (kind === 'tammy') for (let i = 0; i < 4; i++) inSparkle(W / 2 + Math.cos(lt * 2 + i * 1.6) * 210, 170 + Math.sin(lt * 3 + i * 2) * 110, 14); if (kind === 'boomer') for (let i = 0; i < 4; i++) { ctx.fillStyle = '#fff'; ctx.font = 'bold 60px Georgia'; ctx.textAlign = 'center'; ctx.fillText('♪', 330 - i * 40 - ((lt * 80 + i * 50) % 160), 280 - ((lt * 120 + i * 60) % 220)); } }
+      if (kind === 'tammy') for (let i = 0; i < 4; i++) swSpark(W / 2 + Math.cos(lt * 2 + i * 1.6) * 210, 170 + Math.sin(lt * 3 + i * 2) * 110, 14); if (kind === 'boomer') for (let i = 0; i < 4; i++) { swSmall(i % 2 ? 'notes' : 'note', 330 - i * 40 - ((lt * 80 + i * 50) % 160), 260 - ((lt * 120 + i * 60) % 220), 76); } }
   }
   return {
     update(dt) {
@@ -332,7 +341,7 @@ function StrollTV(at = 0) {
           const a = swEase(k * 1.6); const g = ctx.createLinearGradient(0, 380, 0, H); g.addColorStop(0, 'rgba(60,10,80,0)'); g.addColorStop(1, 'rgba(60,10,80,0.85)'); ctx.fillStyle = g; ctx.fillRect(0, 380, W, 340); bits.draw();
           ctx.save(); ctx.translate(W / 2, 500); ctx.rotate(-0.045); const s = swPop(k * 1.9); ctx.scale(s, s); swScript(SL.tv.title[0], -120, -8, 88, '#ffe9a8', '#3a1248', 0.18); ctx.restore();
           if (k > 0.45) { ctx.save(); ctx.translate(W / 2, 606); ctx.rotate(-0.045); const q = swPop((k - 0.45) * 2); ctx.scale(q, q); swScript(SL.tv.title[1], 8, 8, 132, '#4fc3c8', null); swScript(SL.tv.title[1], 0, 0, 132, '#ff5a9a', '#fff', 0.12); swScript(SL.tv.title[1], 0, 0, 132, '#ff5a9a', null); ctx.restore(); }
-          if (k > 0.7 && k < 1.6) { const r = Math.sin((k - 0.7) / 0.9 * Math.PI) * 34; inSparkle(W / 2 + 3, 353, r); }   // the tooth
+          if (k > 0.7 && k < 1.6) { const r = Math.sin((k - 0.7) / 0.9 * Math.PI) * 34; swSpark(W / 2 + 3, 353, r); }   // the tooth
           if (k > 2.2) { ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.4; bigText(WB.on ? 'Tap to start' : 'Tap to go for a walk', W / 2, 40, 28, '#fff'); ctx.globalAlpha = 1; }
         } else if (card) swNameCard(SL.tv[card], k / 1.4);
         if (k < 0.16) { ctx.fillStyle = `rgba(255,255,255,${1 - k / 0.16})`; ctx.fillRect(0, 0, W, H); }
@@ -434,11 +443,7 @@ function StrollWalk(startX = 60) {
     debug: () => ({ x: me.x, phase, phT, hellos, flowersGot }),
   };
 }
-function swPie(s, t) {
-  ctx.save(); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.fillStyle = '#b9bfc6'; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-26, 14); ctx.lineTo(26, 14); ctx.lineTo(34, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#d99444'; ctx.beginPath(); ctx.ellipse(0, -1, 36, 11, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e8b063'; ctx.beginPath(); ctx.ellipse(0, -4, 27, 8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a4a1c'; ctx.lineWidth = 2; for (const q of [-9, 0, 9]) { ctx.beginPath(); ctx.moveTo(q - 3, -7); ctx.lineTo(q + 3, -2); ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; for (const q of [-9, 8]) { ctx.beginPath(); ctx.moveTo(q, -16); ctx.quadraticCurveTo(q + 6 * Math.sin(t * 3), -24, q, -33); ctx.stroke(); } ctx.restore();
-}
+function swPie(s, t) { if (swHas('pie')) ctx.drawImage(SW_IMG.pie, -48 * s, -26 * s, 96 * s, 51 * s); }   // hot out of the oven
 function swHalo(x, y, k, t) {   // everybody the posse gets, gets one of these
-  y += Math.sin(t * 3) * 3; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(255,220,90,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0, 34, 10, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffe27a'; ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fffbe0'; ctx.stroke(); ctx.restore();
+  y += Math.sin(t * 3) * 3; const w = 92 * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha *= 0.3; swSmall('halo', x, y, w * 1.12); ctx.restore(); swSmall('halo', x, y, w);
 }
