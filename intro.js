@@ -26,7 +26,7 @@ const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...Object.values(INTRO_ANIM).flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
-  const im = new Image(); im.src = 'intro/' + n + '.webp?v=6'; INTRO_IMG[n] = im;
+  const im = new Image(); im.src = 'intro/' + n + '.webp?v=7'; INTRO_IMG[n] = im;
 }
 const introLoaded = () => Object.values(INTRO_IMG).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
@@ -89,7 +89,7 @@ const FP_ANIM = {
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=7'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=8'; INTRO_IMG[v[0]] = im;
 }
 const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
