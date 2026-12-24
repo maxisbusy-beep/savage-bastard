@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v90 new Main Street';
+const VERSION = 'v91 new Main Street';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
