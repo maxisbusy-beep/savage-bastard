@@ -117,8 +117,6 @@ const TOWN_CHANGES = [
   { id: 'lake2', game: 'lake', m: 2, x: 270, note: "Jimmy's trophy fish on the jail roof" },
   { id: 'lake3', game: 'lake', m: 3, x: 270, note: 'A gold star on the jail roof' },
   { id: 'jerry1', game: 'jerry', m: 1, x: 1400, note: 'A crate of Lava soap' },
-  { id: 'jerry2', game: 'jerry', m: 2, x: 1250, note: "Jerry Mark's wanted poster" },
-  { id: 'jerry3', game: 'jerry', m: 3, x: 1395, note: 'Jerry Mark blows bubbles for good' },
   { id: 'birds1', game: 'birds', m: 1, x: 2200, note: 'A clay bird on the blacksmith roof' },
   { id: 'birds2', game: 'birds', m: 2, x: 2200, note: "Germán's birds move in" },
   { id: 'birds3', game: 'birds', m: 3, x: 2640, note: 'A hog is hiding in the hayloft' },
@@ -129,7 +127,6 @@ const TOWN_CHANGES = [
   { id: 'fixer2', game: 'fixer', m: 2, x: 3480, note: 'A fort, almost finished' },
   { id: 'fixer3', game: 'fixer', m: 3, x: 3600, note: 'A pile of perfectly good stuff' },
   { id: 'stroll1', game: 'stroll', m: 1, x: 2130, note: "Tomatoes at the blacksmith's" },
-  { id: 'stroll2', game: 'stroll', m: 2, x: 2130, note: 'Ruby slippers on the porch roof' },
   { id: 'stroll3', game: 'stroll', m: 3, x: 2480, note: 'A horseless carriage behind the shop' },
 ];
 function townChangesOn() { return TOWN_CHANGES.filter(c => medalOf(c.game) >= c.m); }
@@ -192,20 +189,7 @@ function tcBubble(x, y, r) {
 function drawTownChanges(w2s, z, t, glow) {
   const on = townChangesOn(), has = id => on.some(c => c.id === id);
   const at = (x, y, fn) => { const p = w2s(x, y); if (p.x < -400 || p.x > W + 400) return; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(z, z); fn(); ctx.restore(); };
-  // bunting: one string of flags between rooftops for every medal won
-  const total = medalTotal(), roofs = [[100, 365], [500, 290], [960, 240], [1440, 380], [2030, 385], [2650, 300]];
-  const flagCols = ['#c0392b', '#f5d27a', '#3f8fc0', '#4f9a3a', '#e88b3a'];
-  for (let i = 0; i < Math.min(total, roofs.length - 1); i++) {
-    const [x1, y1] = roofs[i], [x2, y2] = roofs[i + 1], a = w2s(x1, y1), b = w2s(x2, y2);
-    if (Math.max(a.x, b.x) < -50 || Math.min(a.x, b.x) > W + 50) continue;
-    const sag = 70 * z, n = 9;
-    const pt = k => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k + Math.sin(k * Math.PI) * sag + Math.sin(t * 2 + k * 6) * 2 * z });
-    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k <= 20; k++) { const p = pt(k / 20); k ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); } ctx.stroke();
-    for (let k = 1; k < n; k++) {
-      const p = pt(k / n), fw = 15 * z, fh = 30 * z;
-      ctx.fillStyle = flagCols[(k + i) % flagCols.length]; ctx.beginPath(); ctx.moveTo(p.x - fw, p.y); ctx.lineTo(p.x + fw, p.y); ctx.lineTo(p.x, p.y + fh); ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-  }
+  // (no bunting on the rooftops: Max, v86 notes)
   // Lake Day: Jimmy's jail
   if (has('lake1')) at(440, 812, () => {
     ctx.strokeStyle = '#6b4220'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(70, -300); ctx.stroke();
@@ -226,19 +210,11 @@ function drawTownChanges(w2s, z, t, glow) {
     ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeRect(-40, -40, 80, 80);
   });
   // Hey, Loser!: Jerry Mark's corner by the saloon
-  if (has('jerry2')) at(1250, 455, () => tcPoster(0, 0, t));
   if (has('jerry1')) at(1555, 862, () => {
     ctx.fillStyle = '#9a6434'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(-60, -70, 120, 70); ctx.strokeRect(-60, -70, 120, 70);
     ctx.strokeStyle = 'rgba(40,20,5,0.5)'; ctx.lineWidth = 2; for (const yy of [-47, -24]) { ctx.beginPath(); ctx.moveTo(-58, yy); ctx.lineTo(58, yy); ctx.stroke(); }
     ctx.fillStyle = '#ffe7a8'; ctx.font = '20px ' + IN_RYE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SOAP', 0, -34);
     tcLava(-28, -82, 0.8, -0.1); tcLava(26, -84, 0.8, 0.15); tcLava(0, -104, 0.8, 0.05);
-  });
-  if (has('jerry3')) at(1395, 500, () => {
-    for (let i = 0; i < 7; i++) {
-      const k = ((t * 0.25 + i / 7) % 1), bx = Math.sin(k * 7 + i) * 60 + (i - 3) * 14, by = -k * 380;
-      ctx.globalAlpha = Math.min(1, (1 - k) * 2.5); tcBubble(bx, by, 10 + (i % 3) * 6 + k * 8);
-    }
-    ctx.globalAlpha = 1;
   });
   // Happy Birds: Germán's clay birds on the blacksmith roof
   const birdAt = (x, y, kind, ph, flip) => at(x, y, () => { if (typeof hbBird === 'function') hbBird(kind, 0, -Math.abs(Math.sin(t * 2 + ph)) * (Math.sin(t * 0.7 + ph) > 0.85 ? 18 : 0), 26, HB_PERCH + Math.sin(t * 1.5 + ph) * 0.1, { flip }); });
@@ -270,7 +246,6 @@ function drawTownChanges(w2s, z, t, glow) {
   if (has('fixer1')) at(3165, 895, () => { ctx.scale(0.6, 0.6); fxStove(0, 0, 92, [0, 9, -4], t, false); });
   // A Stroll in the Park: things Wes brought back from the dream
   if (has('stroll1')) at(1985, 905, () => { swNeed('florida'); swShadow(0, 0, 40); ppTool('tomato', 0, -62, 130); });
-  if (has('stroll2')) at(2185, 566, () => { for (const [x, r] of [[-20, -0.06], [22, 0.1]]) tcSlipper(x, 0, r); for (let i = 0; i < 3; i++) { const a = Math.sin(t * 3 + i * 2); if (a > 0) inSparkle(-34 + i * 34, -26 - (i % 2) * 12, a * 7); } });
   if (has('stroll3')) at(2440, 858, () => { swNeed('florida'); swShadow(0, 2, 130); ppTool('car', 0, -40, 232); });
   // sparkle around anything new
   if (glow && glow.length) for (const c of glow) {
