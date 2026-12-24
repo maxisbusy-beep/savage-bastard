@@ -83,19 +83,19 @@ const FP_ANIM = {
   // Janet chops roast beef with a cleaver (16 frames, once through), then waves the cleaver at you; her table stays in front
   janet: { work: ['janet_work', 16, 0.521, 0.812], greet: ['janet_greet', 4, 0.607, 0.99], rate: 7.5, once: true, snap: true, look: 2.1, waveEnd: 3.6, cover: [14, 0.48] },
   // the flex-off: one 40-frame sheet each, played side by side (Dusty tips his hat and flexes, Angel waves,
-  // Dusty looks over, Angel out-flexes him, Dusty swoons). Angel's sheet stops at the knees, so she stands behind the trough.
+  // Dusty looks over, Angel out-flexes him, Dusty swoons).
   dusty: { work: ['dusty_show', 40, 0.495, 0.993], rate: 6.5, once: true, look: 99 },
-  angel: { work: ['angel_show', 40, 0.513, 0.997], rate: 6.5, once: true, look: 99 },
+  angel: { work: ['angel_show', 40, 0.505, 0.998], rate: 6.5, once: true, look: 99 },
 };
 for (const a of Object.values(FP_ANIM)) for (const v of Object.values(a)) {
   if (typeof v[1] !== 'number' || v.length < 4) { if (v[0] === 'anvil') { const im = new Image(); im.src = 'intro/fp/anvil.webp?v=1'; INTRO_IMG.anvil = im; } continue; }
-  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=9'; INTRO_IMG[v[0]] = im;
+  const im = new Image(); im.src = 'intro/fp/' + v[0] + '.webp?v=10'; INTRO_IMG[v[0]] = im;
 }
 const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
   { img: 'blacksmith', side: 1, hold: 5.0, cardsOut: 2.6, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
-  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, fore: [0.36, 0.792, 0.15, 0.055], cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.435, y: 0.81, h: 0.40 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
+  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.462, y: 0.905, h: 0.53 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
   { img: 'stef', side: 1, hold: 3.0, mirror: true, cards: ['stef'], people: [] },
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
