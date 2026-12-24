@@ -23,7 +23,12 @@ const NOTE_SPOTS = {
 };
 // called by game.js once every scene function exists: from then on each scene knows its own name
 function noteScenes() {
-  for (const n of Object.keys(NOTE_PLACES)) { const f = window[n]; if (typeof f === 'function') window[n] = function (...a) { const s = f.apply(this, a); if (s) s.noteName = n; return s; }; }
+  for (const n of Object.keys(NOTE_PLACES)) {
+    const f = window[n]; if (typeof f !== 'function') continue;
+    const w = function (...a) { const s = f.apply(this, a); if (s) s.noteName = n; return s; };
+    Object.assign(w, f);   // keep what a scene keeps on itself (like HappyBirds.tipped), or the game crashes
+    window[n] = w;
+  }
 }
 
 const Notes = (() => {
