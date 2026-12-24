@@ -43,9 +43,9 @@ const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...[...Object.values(INTRO_ANIM), ...Object.values(TOWN_MOVES)].flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
   if (INTRO_IMG[n]) continue;
-  const im = new Image(); if (/_move$/.test(n)) im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
+  const im = new Image(); if (/_move$/.test(n) && n !== 'jerry_dukes_move') im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
 }
-const introNeeds = () => Object.keys(INTRO_IMG).filter(n => !/_move$/.test(n));   // the big Main Street moves can finish loading during the opening
+const introNeeds = () => Object.keys(INTRO_IMG).filter(n => !/_move$/.test(n) || n === 'jerry_dukes_move');   // the big Main Street moves can finish loading during the opening (Jerry's is used in it)
 const introLoaded = () => introNeeds().map(n => INTRO_IMG[n]).filter(im => im.complete && im.naturalWidth > 0).length;
 try { if (document.fonts) document.fonts.load('48px Rye'); } catch (e) {}
 
@@ -90,10 +90,9 @@ for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', '
 }
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
-  // Jerry saws, then notices you and waves. Max's original 4-frame sheets: keep this face (Max, 2026-12-23: don't change faces with upgrades)
-  jerry: { work: ['jerry_work', 4, 0.536, 0.990], greet: ['jerry_greet', 4, 0.562, 0.991], rate: 2.5, look: 1.4, cover: [0, 0.56, 0.6],
-           // surprised, hand up, then an easy wave (each pose held, quick melt between)
-           gseq: [[0, 0], [0.45, 0], [0.5, 1], [0.85, 1], [0.9, 2], [1.35, 2], [1.4, 3], [1.85, 3], [1.9, 2], [2.35, 2], [2.4, 3], [2.85, 3], [2.9, 2], [3.3, 2], [3.35, 1], [3.6, 1]] },
+  // Jerry saws, is surprised to see you, puts up his dukes and flinches from nothing (the 48-frame Main Street move, middle of the bobbing left out). Max's original 4-frame sheets: keep this face (Max, 2026-12-23: don't change faces with upgrades)
+  jerry: { work: ['jerry_work', 4, 0.536, 0.990], greet: ['jerry_greet', 4, 0.562, 0.991], rate: 2.5, look: 1.2, cover: [0, 0.56, 0.6],
+           move: INTRO_ANIM.jerry, moveCut: [1, 2.58] },   // moveCut = seconds of the move that are skipped
   wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
   // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
@@ -734,8 +733,12 @@ function Intro(next, seek = 0, opts = {}) {
       const look = A.look || 1.0, waveEnd = A.waveEnd || 3.2, g0 = A.g0 || 0, o = { sy: breathe };
       const wf = lt * (A.rate || 5), work = A.once ? clamp(wf, 0, A.work[1] - 1) : wf;
       const gEnd = A.gseq ? look + A.gseq[A.gseq.length - 1][0] : waveEnd + 0.35;
-      const greeting = !(flex && A.flex && lt > flex[0] && lt < flex[1]) && lt >= look && lt <= gEnd;
-      if (greeting && A.gseq) {   // a hand-timed greeting: [seconds after noticing, frame], each pose melting into the next
+      const greeting = !(flex && A.flex && lt > flex[0] && lt < flex[1]) && lt >= look && (A.move || lt <= gEnd);
+      if (greeting && A.move) {   // a surprised look, then one of the long moves, which ends holding its last picture
+        const q = lt - look - 0.4, m = q < A.moveCut[0] ? q : q + A.moveCut[1] - A.moveCut[0];
+        if (q < 0) inFrame(A.greet, 0, x, feet, h, o); else inFrame(A.move.gag, inSeq(A.move, m), x, feet, h, o);
+      }
+      else if (greeting && A.gseq) {   // a hand-timed greeting: [seconds after noticing, frame], each pose melting into the next
         const q = lt - look, G = A.gseq; let k = 0; while (k < G.length - 2 && q >= G[k + 1][0]) k++;
         const a = clamp((q - G[k][0]) / (G[k + 1][0] - G[k][0]), 0, 1);
         inFrame(A.greet, G[k][1], x, feet, h, o);
