@@ -6,17 +6,17 @@
 //  number: 1 = leg rub, 2 = hog stealing, 3 = porch in the opening, 4 = Main Street
 // =====================================================================
 
-// home, feet = spot in the Main Street painting; size = scale there; meow = voice pitch; run = speed in Happy Birds.
+// home, feet = spot in the Main Street painting (kept inside Wes and Germán's shop, 1950 to 2400: Max, v86 notes); size = scale there; meow = voice pitch; run = speed in Happy Birds.
 // big = how many times the other cats' size in Happy Birds (the Maine Coon is twice as big; the hogs in its sheet are drawn smaller to match).
 // play = how the cat plays with the hog: [frame, seconds] (frames 6 to 17 of sheet 2).
 const CATS = [
-  { key: 'W', name: 'the little white cat', home: 2175, feet: 905, roam: 55, size: 0.82, walk: 85, meow: 2.5, run: 620, hogDx: 93,
+  { key: 'W', name: 'the little white cat', home: 2045, feet: 905, roam: 20, size: 0.82, walk: 85, meow: 2.5, run: 620, hogDx: 93,
     play: [[6, .12], [7, .22], [8, .2], [9, .18], [10, .18], [11, .3], [12, .15], [13, .15], [14, .13], [15, .13], [12, .15], [13, .15], [14, .13], [15, .13], [12, .15], [13, .15], [16, .15], [17, .2]] },
-  { key: 'M', name: 'the Maine Coon', home: 1975, feet: 945, roam: 70, size: 1.75, big: 2, walk: 60, meow: 1.25, run: 560, hogDx: 82,
+  { key: 'M', name: 'the Maine Coon', home: 2200, feet: 945, roam: 25, size: 1.75, big: 2, walk: 60, meow: 1.25, run: 560, hogDx: 82,
     play: [[6, .2], [7, .35], [8, .25], [9, .25], [10, .3], [11, .4], [12, .3], [13, .3], [12, .25], [14, .3], [15, .3], [16, .7], [15, .2], [17, .35]] },
-  { key: 'G', name: 'the lazy gray cat', home: 2385, feet: 912, roam: 45, size: 0.92, walk: 40, meow: 1.8, run: 400, hogDx: 92,
+  { key: 'G', name: 'the lazy gray cat', home: 2310, feet: 912, roam: 10, size: 0.92, walk: 40, meow: 1.8, run: 400, hogDx: 92,
     play: [[6, .2], [7, .3], [8, .25], [9, .3], [10, .25], [12, .22], [13, .22], [12, .22], [13, .22], [14, .6], [15, .7], [16, .45], [17, .3]] },
-  { key: 'O', name: 'the outside cat', home: 2490, feet: 902, roam: 70, size: 0.9, walk: 95, meow: 2.0, run: 700, hogDx: 95,
+  { key: 'O', name: 'the outside cat', home: 2110, feet: 902, roam: 25, size: 0.9, walk: 95, meow: 2.0, run: 700, hogDx: 95,
     play: [[6, .2], [7, .35], [6, .1], [8, .1], [6, .1], [8, .2], [9, .13], [10, .16], [11, .25], [12, .15], [13, .2], [14, .16], [15, .16], [16, .14], [17, .25]] },
 ];
 const CAT_CELL = { w: 324, h: 252, feet: 234 };
