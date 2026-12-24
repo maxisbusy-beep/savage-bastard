@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'shakes', 'garage', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + (['lookup', 'friends', 'friends_old', 'face_jw'].includes(n) ? 2 : 1); SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + (['lookup', 'friends', 'friends_old', 'face_jw'].includes(n) ? 2 : 1); SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -64,7 +64,7 @@ const wbFade = (col, a) => { if (a > 0) { ctx.globalAlpha = Math.min(1, a); ctx.
 
 // ---------- the start, with every part one tap away (for trying things out) ----------
 function BandMenu() {
-  wbLoad(); WB.on = true; wbBandStop(); let t = 0; const P = [['From the start', () => BandForge()], ['TV show', () => StrollTV()], ['Band practice', () => BandTitle()], ['Comic book', () => BandComic()], ['The run', () => PosseChase(0, { pp: WB_RUN })], ['Florida', () => BandDrive()], ['Waking up', () => StrollWake()]];
+  wbLoad(); WB.on = true; wbBandStop(); let t = 0; const P = [['From the start', () => BandForge()], ['TV show', () => StrollTV()], ['Marching band', () => BandTitle()], ['Comic book', () => BandComic()], ['The run', () => PosseChase(0, { pp: WB_RUN })], ['Florida', () => BandDrive()], ['Waking up', () => StrollWake()]];
   const b = P.map((p, i) => i ? { x: 100 + ((i - 1) % 3) * 370, y: 452 + Math.floor((i - 1) / 3) * 96, w: 340, h: 80 } : { x: W / 2 - 240, y: 318, w: 480, h: 104 }), back = { x: 24, y: 646, w: 190, h: 60 };
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); swMusic('stroll', { vol: 0.45, fade: 0.8 }); },
@@ -143,13 +143,11 @@ function BandTitle() {
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); if (!WB_MIX.src) wbBandStart(on); },
     draw() {
-      if (swReady('garage')) ctx.drawImage(SW_IMG.garage, 0, 0, W, H); else { ctx.fillStyle = '#241050'; ctx.fillRect(0, 0, W, H); } const beat = Math.pow(1 - ((t * 112 / 60) % 1), 2);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';   // the painted lamps swing to the beat: [x, y, color, which way]
-      for (const [x, y, c, a] of [[142, 100, 'rgba(255,90,150,0.34)', -0.62], [226, 142, 'rgba(80,210,200,0.3)', -0.72], [301, 166, 'rgba(255,205,90,0.3)', -0.8], [984, 164, 'rgba(255,90,150,0.34)', 0.8], [1058, 133, 'rgba(80,210,200,0.3)', 0.72], [1140, 100, 'rgba(255,205,90,0.3)', 0.62]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.sin(t * 1.4 + x) * 0.16); const g = ctx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.globalAlpha = 0.45 + beat * 0.55; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-120, 620); ctx.lineTo(120, 620); ctx.lineTo(14, 0); ctx.fill(); ctx.restore(); }
-      ctx.restore();
+      const beat = Math.pow(1 - ((t * 112 / 60) % 1), 2); swStreet({ x: 1240 + t * 60, y: 250, z: 1 }); ctx.fillStyle = 'rgba(58,18,72,0.45)'; ctx.fillRect(0, 0, W, 300);
       const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2, 128); ctx.rotate(-0.04); ctx.scale(s, s); swScript(WL.title[0], -300, -84, 50, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 10, 32, 128, '#4fc3c8', null); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', null); ctx.restore();
-      ['john', 'chip', 'bru', 'jw', 'blo', 'tammy', 'boomer'].forEach((n, i) => { const x = 160 + i * 160, y = 580 - Math.abs(Math.sin(t * 112 / 60 * Math.PI + i * 0.3)) * 14; swShadow(x, 582, 56); swChar(n, x, y, swTall(n) * 1.06 + (n === 'jw' ? 20 : 0), { lean: Math.sin(t * 5.86 + i) * 0.04 }); });
-      const fs = Math.round(24 * Math.min(UI, 1.25)); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e44'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => { ctx.strokeText(l, W / 2, 238 + i * (fs + 8)); ctx.fillText(l, W / 2, 238 + i * (fs + 8)); }); button(b, WL.start); wbFade('#fff', 1 - t * 3);
+      // everybody in step, left right left right, each with an instrument
+      [['john', 'trumpet'], ['chip', 'cymbals'], ['bru', 'flute'], ['jw', 'sousaphone'], ['blo', 'clarinet'], ['tammy', 'triangle'], ['boomer', 'drums']].forEach(([n, q], i) => { const x = 160 + i * 160, ph = t * 112 / 60 * Math.PI, y = 584 - Math.abs(Math.sin(ph)) * 12, h = swTall(n) * 1.06 + (n === 'jw' ? 20 : 0); swShadow(x, 586, 56); if (q === 'sousaphone') wbInst(q, x - 6, y - h * 0.86, 1.6, -0.06); swChar(n, x, y, h, { walk: ph, front: true }); if (q !== 'sousaphone') wbInst(q, x + 22, y - h * 0.5, 0.78, -0.15 + Math.sin(ph) * 0.07); });
+      const fs = Math.round(24 * Math.min(UI, 1.25)); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e44'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => { ctx.strokeText(l, W / 2, 252 + i * (fs + 8)); ctx.fillText(l, W / 2, 252 + i * (fs + 8)); }); button(b, WL.start); wbFade('#fff', 1 - t * 3);
     },
     tap(x, y) { if (t > 0.4 && inside(b, x, y)) { swFx('pop'); wbBandStop(0.3); go(BandWalk()); } },
   };
@@ -167,14 +165,14 @@ const WB_FAMILY = {
   proctors: [['proctor', 0, 6, 1], ['proctor', 82, 0, 0.94, 1], ['proctor', -72, 18, 0.7], ['proctor', 42, 26, 0.55, 1]],
   mckinneys: [['scot', 0, 6, 1], ['scot', 116, 0, 1.05, 1], ['scot', -96, 18, 0.68], ['scot', 60, 26, 0.5, 1]],
 };
-// ---------- 3. to band practice. Shake every hand, pick up every instrument ----------
+// ---------- 3. to marching band practice. Every family hands over an instrument ----------
 function BandWalk(startX = 160) {
-  wbLoad(); swDecode(); WB.got = new Set(); WB.notes = 0; WB.score = 0; let t = 0, camX = Math.max(0, startX - 400), hold = null, bub = [], shakeH = null, pops = [], combo = 0, end = 0, zoom = 0, keys = {}; const said = new Set(), bits = SwBits(), Z0 = 0.84, END = 9000;
+  wbLoad(); swDecode(); WB.got = new Set(); WB.notes = 0; WB.score = 0; let t = 0, camX = Math.max(0, startX - 400), hold = null, bub = [], gift = [], pops = [], combo = 0, end = 0, keys = {}; const said = new Set(), bits = SwBits(), Z0 = 0.84, END = 9000;
   const me = { x: startX, y: 820, ph: 0, flip: false, moving: false }, pals = ['tammy', 'bru', 'blo', 'chip', 'boomer', 'john'].map((n, i) => ({ n, x: startX - 90 - i * 62, y: 780 + (i % 3) * 60, ph: i, moving: false, flip: false }));
   const homes = SW_HOMES.map(h => ({ key: h.key, x: h.x, inst: WL[h.key][0], met: 0, ppl: WB_FAMILY[h.key].map(([n, dx, dy, s, f]) => ({ n, x: h.x + dx, y: 658 + dy, s, f, p: rand(0, 6) })) }));
   const notes = []; for (let x = 420, i = 0; x < END - 350; x += 92, i++) { const near = homes.some(h => Math.abs(h.x - x) < 210); if (i % 9 > 6 && !near) continue; notes.push({ x, y: near ? 752 : 850 + Math.sin(x / 260) * 86, i }); }
   const say = (who, text, at) => { bub = bub.filter(b => b.who !== who); bub.push({ who, text, at, t: 1.6 + text.length * 0.05 }); if (bub.length > 2) bub.shift(); swSay(who, text); };
-  const cam = () => { const z = swMix(Z0, 1.12, swEase(zoom)); return { z, x: camX + (W / Z0 - W / z) * (shakeH ? clamp(((shakeH.h.x + me.x) / 2 - camX) / (W / Z0), 0.2, 0.8) : 0.5), y: swMix(1008 - H / Z0, 330, swEase(zoom)) }; }, s2w = (x, y) => { const c = cam(); return { x: c.x + x / c.z, y: c.y + y / c.z }; };
+  const cam = () => ({ z: Z0, x: camX, y: 1008 - H / Z0 }), s2w = (x, y) => { const c = cam(); return { x: c.x + x / c.z, y: c.y + y / c.z }; };
   const follow = (p, gx, gy, v, dt) => { const dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy); p.moving = d > 14; if (p.moving) { const s = Math.min(v, d * 3.4); p.x += dx / d * s * dt; p.y += dy / d * s * dt; p.ph += Math.max(s, 40) * dt / 32; if (Math.abs(dx) > 25) p.flip = dx < 0; } else p.flip = false; };
   const leave = () => { off(); wbBandStop(0.1); go(BandComic()); };
   const key = e => { if (scene !== self) { off(); return; } keys[e.key] = e.type === 'keydown'; }, off = () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', key); };
@@ -183,8 +181,7 @@ function BandWalk(startX = 160) {
     enter() { window.addEventListener('keydown', key); window.addEventListener('keyup', key); },
     update(dt) {
       t += dt; swDecode(); townMusicStop(); if (!WB_MIX.src && !end) wbBandStart(new Set([0, ...[...WB.got].map(n => WB_INST.indexOf(n))])); bits.update(dt); for (const b of bub) b.t -= dt; bub = bub.filter(b => b.t > 0); for (const p of pops) p.t -= dt; pops = pops.filter(p => p.t > 0); for (const h of homes) if (h.met) h.met += dt;
-      zoom = clamp(zoom + (shakeH ? 1 : -1) * dt * 2.6, 0, 1);
-      if (shakeH) { const s = shakeH, was = s.t; s.t += dt; me.moving = false; me.flip = s.h.x < me.x; if (was < 0.35 && s.t >= 0.35) { swFx('clap', 0.35, 1.2); swFx('pat', 0.8, 1.3); buzz([20, 40, 20]); say(s.h.ppl[0].n, WL[s.h.key][1], { x: s.h.x, y: 655 - swTall(s.h.ppl[0].n) }); } if (was < 1.1 && s.t >= 1.1) { WB.got.add(s.h.inst); wbBandOn(WB_INST.indexOf(s.h.inst)); swFx('heal', 0.7); WB.score += 100; pops.push({ x: s.h.x + 260, y: 540, s: '+100', t: 1.2 }); bits.burst(s.h.x, 520, 30, SW_CONF, 420); if (s.h.key === 'drakes') swFx('quack', 0.7); if (WB.got.size === 9) pops.push({ x: s.h.x + 260, y: 640, s: WL.all, t: 2 }); } if (s.t > 2.5) shakeH = null; pals.forEach(p => { p.moving = false; }); return; }
+      for (const g of gift) { g.t += dt; if (g.t >= 0.75) { WB.got.add(g.h.inst); wbBandOn(WB_INST.indexOf(g.h.inst)); swFx('heal', 0.7); buzz(30); WB.score += 100; pops.push({ x: me.x, y: me.y + 60, s: WB.got.size === 9 ? WL.all : '+100', t: 1.4 }); bits.burst(me.x, me.y - 170, 24, SW_CONF, 380); } } gift = gift.filter(g => g.t < 0.75);
       if (end) { end += dt; me.moving = false; follow(me, END + 40, 830, 260, dt); pals.forEach((p, i) => follow(p, END + 40 + [-420, -290, 170, 300, -160, 430][i], 800 + (i % 2) * 50, 420, dt)); camX += (END + 40 - W / Z0 / 2 - camX) * Math.min(1, dt * 3); if (end > 1.2 && Math.random() < dt * 14) bits.add({ x: END + rand(-480, 520), y: rand(560, 640), vy: -120, vx: rand(-30, 30), max: 1.3, r: rand(9, 14), kind: 'note', col: pick(SW_CONF) }); if (end > 6.6) leave(); return; }
       let dx = 0, dy = 0, v = 0; const kx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), ky = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
       if (kx || ky) { const d = Math.hypot(kx, ky); dx = kx / d; dy = ky / d; v = WB_SPEED; } else if (hold) { const w = s2w(hold.x, hold.y); dx = w.x - me.x; dy = clamp(w.y, 706, SW_ROAD.bot) - me.y; const d = Math.hypot(dx, dy); if (d > 14) { v = Math.min(WB_SPEED, d * 6); dx /= d; dy /= d; } }
@@ -192,7 +189,7 @@ function BandWalk(startX = 160) {
       pals.forEach((p, i) => { const s = me.flip ? 1 : -1; follow(p, me.x + s * (95 + i * 66), clamp(me.y + [-46, 40, -10, 62, -58, 20][i], 712, SW_ROAD.bot), 460, dt); });
       camX += (clamp(me.x + 130 - W / Z0 / 2, 0, END + 700 - W / Z0) - camX) * Math.min(1, dt * 3.4);
       for (const n of notes) { if (n.got || n.miss) continue; if (Math.hypot(n.x - me.x, (n.y - me.y) * 1.2) < 66) { n.got = true; combo++; WB.notes++; const p = Math.min(5, 1 + Math.floor(combo / 8)); WB.score += 5 * p; swFx('note' + [0, 1, 2, 3, 4, 5, 4, 3][combo % 8], 0.5); bits.burst(n.x, n.y - 40, 6, SW_CONF, 180, 300); if (combo % 10 === 0) pops.push({ x: me.x, y: me.y - 300, s: combo + ' in a row!', t: 1.1 }); } else if (n.x < me.x - 170) { n.miss = true; combo = 0; } }
-      for (const h of homes) if (!h.met && Math.abs(h.x - me.x) < 135 && me.y < 800) { h.met = 0.01; shakeH = { h, t: 0 }; hold = null; bub = []; break; }
+      for (const h of homes) if (!h.met && Math.abs(h.x - me.x) < 135 && me.y < 800) { h.met = 0.01; gift.push({ h, t: 0 }); if (h.key === 'drakes') swFx('quack', 0.7); say(h.ppl[0].n, WL[h.key][1], { x: h.x, y: 655 - swTall(h.ppl[0].n) }); break; }
       WL.walk.forEach((l, i) => { if (!said.has(i) && me.x > l[0]) { said.add(i); say(l[1], l[2]); } }); if (me.x >= END - 30) { end = 0.01; hold = null; bub = []; swFx('clap', 0.8); }
     },
     draw() {
@@ -204,24 +201,21 @@ function BandWalk(startX = 160) {
       const person = (p, n) => list.push([p.y, () => { const k = swDepth(p.y), hh = swTall(n) * k, s = p.flip ? -1 : 1, hop = end > 1 || WB.got.size > 5 ? beat * (end > 1 ? 16 : 5) : 0; swShadow(p.x, p.y, 54 * k); const q9 = H_[n] || []; if (q9.includes('sousaphone')) wbInst('sousaphone', p.x - s * 6 * k, p.y - hop - hh * 0.86, 1.45 * k, s * -0.06);   // the big horn sits behind his shoulders
         swChar(n, p.x, p.y - hop, hh, { walk: p.moving ? p.ph : null, flip: p.flip, lean: p.moving ? 0 : Math.sin(t * 5.86 + p.x) * (end ? 0.05 : 0.012) }); q9.forEach((q, i) => { if (q !== 'sousaphone') wbInst(q, p.x + s * (i ? -40 : 34) * k, p.y - hop - hh * 0.5, 0.66 * k, s * -0.2 + Math.sin(t * 5.86 + i) * 0.06); }); }]);
       pals.forEach(p => person(p, p.n)); person(me, 'jw'); list.sort((a, b) => a[0] - b[0]); for (const l of list) l[1]();
-      if (shakeH) { const s = shakeH, x = (me.x + s.h.x) / 2, y = 560; if (s.t < 1.1) { const u = Math.sin(clamp((s.t - 0.3) * 18, 0, 14)) * 16, k = swPop(s.t * 4); ctx.save(); ctx.translate(x, y + u); ctx.scale(k * 1.12, k * 1.12); wbShake(homes.indexOf(s.h)); ctx.restore(); } else { const q = clamp((s.t - 1.1) / 0.5, 0, 1), k = swPop(q); ppGlow(x, y + 20, 200, 'rgba(255,240,150,1)', 0.9); wbInst(s.h.inst, x, y + 20, 1.45 * k, Math.sin(t * 6) * 0.1); } }
-      if (hold && !shakeH) { const w = s2w(hold.x, hold.y); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(w.x, clamp(w.y, 706, SW_ROAD.bot), 32 + Math.sin(t * 9) * 4, 12, 0, 0, 7); ctx.stroke(); } bits.draw(); ctx.restore();
+      for (const g of gift) { const q = swEase(g.t / 0.75), x = swMix(g.h.x, me.x, q), y = swMix(372, me.y - 150, q) - Math.sin(q * Math.PI) * 90; ppGlow(x, y, 130, 'rgba(255,240,150,1)', 0.8); wbInst(g.h.inst, x, y, swMix(1.3, 0.8, q), q * 6.28); }   // it flies over to him
+      if (hold) { const w = s2w(hold.x, hold.y); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(w.x, clamp(w.y, 706, SW_ROAD.bot), 32 + Math.sin(t * 9) * 4, 12, 0, 0, 7); ctx.stroke(); } bits.draw(); ctx.restore();
       for (const b of bub) { const p = b.at || (b.who === 'jw' ? me : pals.find(q => q.n === b.who)); if (!p) continue; const y = b.at ? p.y : p.y - swTall(b.who) * swDepth(p.y); bubble(b.text, clamp((p.x - c.x) * Z, 150, W - 150), clamp((y - c.y) * Z, 210, 560), 380); }
       for (const p of pops) { ctx.globalAlpha = Math.min(1, p.t * 2.5); bigText(p.s, clamp((p.x - c.x) * Z, 240, W - 240), clamp((p.y - c.y) * Z - (1 - p.t) * 40, 170, 600), 48, '#ffe27a'); ctx.globalAlpha = 1; }
       // the band so far
       ctx.fillStyle = 'rgba(58,18,72,0.72)'; rrect(16, 12, 770, 78, 39); ctx.fill(); homes.forEach((h, i) => { const x = 60 + i * 84, on = WB.got.has(h.inst); ctx.fillStyle = on ? '#ffe27a' : 'rgba(255,255,255,0.14)'; ctx.strokeStyle = on ? INK : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, 51 - (on ? beat * 4 : 0), 33, 0, 7); ctx.fill(); ctx.stroke(); ctx.globalAlpha = on ? 1 : 0.35; wbInst(h.inst, x, 51 - (on ? beat * 4 : 0), 0.5); ctx.globalAlpha = 1; });
       ctx.fillStyle = 'rgba(58,18,72,0.72)'; rrect(802, 20, 190, 62, 31); ctx.fill(); ctx.fillStyle = '#ffe27a'; ctx.font = 'bold 36px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(WB.score, 897, 53);
-      if (t < 6 && !shakeH && !end) { ctx.globalAlpha = Math.min(1, (6 - t) * 2, t * 2); bigText('Hold your finger where he should walk', W / 2, 660, 38, '#fff'); ctx.globalAlpha = 1; } if (end > 0.6) { const s = swPop((end - 0.6) * 2); ctx.save(); ctx.translate(W / 2, 190); ctx.scale(s, s); swScript(WB.got.size === 9 ? WL.all : WL.missed(WB.got.size), 0, 0, 92, '#fff', '#d8418a', 0.17); ctx.restore(); }
+      if (t < 6 && !end) { ctx.globalAlpha = Math.min(1, (6 - t) * 2, t * 2); bigText('Hold your finger where he should walk', W / 2, 660, 38, '#fff'); ctx.globalAlpha = 1; } if (end > 0.6) { const s = swPop((end - 0.6) * 2); ctx.save(); ctx.translate(W / 2, 190); ctx.scale(s, s); swScript(WB.got.size === 9 ? WL.all : WL.missed(WB.got.size), 0, 0, 92, '#fff', '#d8418a', 0.17); ctx.restore(); }
       swSkip(); wbFade('#fff', 1 - t * 2);
     },
-    down(x, y) { if (!swSkipHit(x, y) && !shakeH && !end) hold = { x, y }; }, move(x, y) { if (hold) { hold.x = x; hold.y = y; } }, up() { hold = null; },
-    tap(x, y) { if (swSkipHit(x, y)) { if (end) leave(); else { homes.forEach(h => WB.got.add(h.inst)); for (let i = 1; i < 10; i++) wbBandOn(i); shakeH = null; me.x = END - 20; me.y = 830; pals.forEach((p, i) => { p.x = me.x - 200 + i * 40; }); camX = END - 700; } } },
-    debug: () => ({ x: me.x, y: me.y, got: WB.got.size, notes: WB.notes, score: WB.score, end, shaking: !!shakeH, camX }), hold(x, y) { hold = x === undefined ? null : { x, y }; },
+    down(x, y) { if (!swSkipHit(x, y) && !end) hold = { x, y }; }, move(x, y) { if (hold) { hold.x = x; hold.y = y; } }, up() { hold = null; },
+    tap(x, y) { if (swSkipHit(x, y)) { if (end) leave(); else { homes.forEach(h => WB.got.add(h.inst)); for (let i = 1; i < 10; i++) wbBandOn(i); gift = []; me.x = END - 20; me.y = 830; pals.forEach((p, i) => { p.x = me.x - 200 + i * 40; }); camX = END - 700; } } },
+    debug: () => ({ x: me.x, y: me.y, got: WB.got.size, notes: WB.notes, score: WB.score, end, camX }), hold(x, y) { hold = x === undefined ? null : { x, y }; },
   };
   return self;
-}
-function wbShake(i) {   // John Wesley's hand and the neighbor's. i = which family, in street order
-  if (swReady('shakes')) ctx.drawImage(SW_IMG.shakes, (i % 3) * 420, Math.floor(i / 3) * 210, 420, 210, -210, -105, 420, 210);
 }
 
 // ---------- 4. the comic book ----------
@@ -289,7 +283,7 @@ function BandDrive() {
       const sx = 930 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700 && swReady('fl_sign')) ctx.drawImage(SW_IMG.fl_sign, sx - 180, 24, 360, 570);
       strip('road_road', 482, 238, 1);
       if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 246, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
+      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1);
       if (t < 5) { ctx.globalAlpha = Math.min(1, 5 - t); bigText(WL.honk, W / 2, 60, 32, '#fff'); ctx.globalAlpha = 1; } wbFade('#ffd6b2', 1 - t * 1.5); wbFade('#fff', (t - LEN + 0.6) / 0.6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { swMusicStop(0.5); go(BandDoor()); return; } honk = 0.5; swFx('horn', 0.8); }, debug: () => ({ t }),

@@ -138,7 +138,7 @@ function PosseChase(startBlock = 0, o = {}) {   // o = the band version (see ban
     else p.cd = 9;
   }
   const fx2 = [];   // hammer rings
-  function drive() { phase = 'leave'; phT = 0; me.hidden = true; swMusicStop(1.6); swFx('engine', 1); swFx('horn', 0.9, 1, 0.5); buzz(60); leave = { x: CAR, v: 0 }; say('boomer', WL.go, leave); }
+  function drive() { phase = 'leave'; phT = 0; me.hidden = true; swMusicStop(1.6); swFx('engine', 1); swFx('horn', 0.9, 1, 0.5); buzz(60); leave = { x: CAR, v: 0 }; say('blo', WL.go, { x: CAR + 200, v: 0 }); }
   function win() { phase = 'florida'; phT = 0; swMusicStop(1.4); }
   function retry() {
     healed = new Set(healedAtStart); happy = happy.filter(h => healed.has(h.n)); fails++; touched = 0; posse = []; held = ['album']; fx = null; bub = []; pops = []; fx2.length = 0; phase = 'run'; phT = 0; Object.assign(me, { x: starts[bi] + 160, y: 830, inv: 2, stun: 0, slip: 0, slowT: 0, noRun: 0, hidden: false }); steer = null; johnBack = 0; camX = me.x - 300;
@@ -219,7 +219,7 @@ function PosseChase(startBlock = 0, o = {}) {   // o = the band version (see ban
       // the potluck across the road
       P.blocks.forEach((b, i) => { const x = starts[i + 1]; if (!vis(x, 500) || (i < bi) || (i === bi && gate && gateT > 1.4)) return; const f = i === bi && gate ? gateT : 0; for (let q = 0; q < 4; q++) list.push([706 + q * 82, () => ppTable(x + (q % 2) * 26, 706 + q * 82, q, f, t)]); list.push([700, () => { if (!f) ppGateSign(x - 26, 604, t); }]); });
       if (green && vis(green.x)) list.push([green.y, () => green.draw(t)]);
-      if (o.pp && vis(CAR, 500)) { const cx = leave ? leave.x : CAR; list.push([870, () => { swShadow(cx, 868, 175, 0.35); ppTool('car', cx, 812 + (leave ? Math.sin(t * 40) * 2 : 0), 300); if (!leave && gate) { const b = Math.sin(t * 6) * 10; swSmall('arrow', cx, 668 + b, 96, Math.PI / 2); } }]); if (!leave) ['boomer', 'tammy', 'bru', 'chip'].forEach((n, i) => { const fx_ = CAR + [-215, 200, 270, 335][i], fy = 800 + (i % 2) * 60; list.push([fy, () => { swShadow(fx_, fy, 50); swChar(n, fx_, fy, swTall(n) * swDepth(fy), { flip: true, lean: Math.sin(t * 7 + i) * 0.06 }); }]); }); }
+      if (o.pp && vis(CAR, 500)) { const cx = leave ? leave.x : CAR; list.push([870, () => { swShadow(cx, 868, 175, 0.35); ppTool('car', cx, 812 + (leave ? Math.sin(t * 40) * 2 : 0), 300); if (!leave && gate) { const b = Math.sin(t * 6) * 10; swSmall('arrow', cx, 668 + b, 96, Math.PI / 2); } }]); ['boomer', 'tammy', 'bru', 'chip'].forEach((n, i) => { const fx_ = CAR + [-215, 200, 270, 335][i], fy = 800 + (i % 2) * 60; list.push([fy, () => { swShadow(fx_, fy, 50); swChar(n, fx_, fy, swTall(n) * swDepth(fy), { flip: true, lean: Math.sin(t * 7 + i) * 0.06 }); }]); }); }
       if (!o.pp && vis(END, 700)) list.push([690, () => ppFloridaSign(END - 40, 700, t)]);
       for (const h of happy) if (vis(h.x)) list.push([h.y, () => { const k = swDepth(h.y), q = clamp(h.t / 0.5, 0, 1), b = Math.abs(Math.sin(t * 7.2 + h.ph)); swShadow(h.x, h.y, 50 * k); swChar(q < 0.5 ? h.n + '_t' : h.n, h.x, h.y - (q < 1 ? Math.sin(q * 3.14) * 90 : b * 20), swTall(h.n) * k, { sx: Math.max(0.1, Math.abs(1 - 2 * q)), lean: Math.sin(t * 7.2 + h.ph) * 0.09, sq: q >= 1 ? (0.5 - b) * 0.16 : 0, flip: q >= 1 && Math.floor(t * 1.15 + h.ph) % 2 === 0 }); }]);
       for (const p of posse) if (vis(p.x)) list.push([p.y, () => { const k = swDepth(p.y), h = swTall(p.n) * k; swShadow(p.x, p.y, 54 * k, 0.4); swChar(p.n + '_t', p.x + (p.warn > 0 ? Math.sin(t * 60) * 4 : 0), p.y, h, { walk: p.n === 'a1' ? null : p.ph, flip: p.flip, stride: 0.3, sway: 0.05, lean: Math.sin(t * 2.2 + p.ph * 0.2) * 0.04 + (p.dash > 0 ? (p.flip ? -0.22 : 0.22) : 0), ax: p.n === 'a1' ? 0.4 : 0.5, sq: p.warn > 0 ? 0.35 : 0 }); swHalo(p.x, p.y - h - 22, k, t + p.x * 0.01); if (p.warn > 0) bigText('!', p.x, p.y - h - 66, 60, '#ff5a3a'); }]);
@@ -322,15 +322,15 @@ function StrollFlorida(healed = PP_ALL, touched = 0) {
 
 // ---------- waking up ----------
 // who leans in, from where: [who, seconds, x, y, height, tilt, mirrored]
-const SW_FAMILY = [['jerry', 12.6, 372, 800, 500, 0.07, false], ['janet', 14.8, 905, 815, 490, -0.06, true], ['jimmy', 9.2, 232, 760, 590, 0.07, false], ['nancy', 10.7, 1062, 770, 540, -0.06, true], ['angel', 16.4, 66, 800, 560, 0.08, false], ['dusty', 16.9, 1222, 770, 620, -0.07, true]];
+const SW_FAMILY = [['jerry', 12.6, 408, 806, 610, 0.04, false], ['janet', 14.8, 868, 824, 600, -0.04, true], ['jimmy', 9.2, 262, 800, 725, 0.05, false], ['nancy', 10.7, 1020, 806, 660, -0.05, true], ['angel', 16.4, 104, 822, 650, 0.05, false], ['dusty', 16.9, 1176, 806, 745, -0.05, true]];
 function StrollWake(healed = 0, touched = 0) {
   swLoad(); swDecode(); let t = 0, k = 0, bub = null, shake = 0, pan = -1, taps = 0, click = []; const W_ = SL.wake;
   const say = (who, text, x, y, len) => { bub = { text, x, y, t: len || 1.4 + text.length * 0.05 }; swSay(who, text); }; const MX = 600, MY = 165;
   const S = [
-    [2.2, () => say('german', W_.german, 860, 210, 2.2)], [4.9, () => { whisper = [W_.wes[0], 2.4]; swSay('wes', W_.wes[0]); }], [7.0, () => { whisper = [W_.wes[1], 2.2]; swSay('wes', W_.wes[1]); }],
+    [2.2, () => say('german', W_.german, 640, 398, 2.2)], [4.9, () => { whisper = [W_.wes[0], 2.4]; swSay('wes', W_.wes[0]); }], [7.0, () => { whisper = [W_.wes[1], 2.2]; swSay('wes', W_.wes[1]); }],
     [9.6, () => say('jimmy', W_.family[0][1], ...ppHead('jimmy'))], [11.1, () => say('nancy', W_.family[1][1], ...ppHead('nancy'))], [13.4, () => say('jerry', W_.family[2][1], ...ppHead('jerry'))], [15.4, () => say('janet', W_.family[3][1], ...ppHead('janet'))],
     [17.6, () => { whisper = [W_.dream[0], 2.4]; swSay('wes', W_.dream[0]); }], [20.2, () => { whisper = [W_.dream[1], 2.6]; swSay('wes', W_.dream[1]); }], [23, () => { whisper = [W_.dream[2], 2.2]; swSay('wes', W_.dream[2]); }], [25.4, () => say('angel', W_.angel, ...ppHead('angel'))],
-    [27.6, () => pat()], [28.05, () => pat()], [28.8, () => say('german', W_.back[0], 860, 210, 1.7)], [30.7, () => say('german', W_.back[1], 860, 210, 2.6)], [33.4, () => { pan = 0; bub = null; }],
+    [27.6, () => pat()], [28.05, () => pat()], [28.8, () => say('german', W_.back[0], 640, 398, 1.7)], [30.7, () => say('german', W_.back[1], 640, 398, 2.6)], [33.4, () => { pan = 0; bub = null; }],
   ]; let whisper = null; const pat = () => { taps++; shake = 0.22; swFx('pat', 1); buzz(45); };
   const end = () => { go(WB.on ? BandEnd() : StrollEnd(healed, touched)); };
   // how far open his eyes are
@@ -344,19 +344,21 @@ function StrollWake(healed = 0, touched = 0) {
     draw() {
       ctx.fillStyle = '#080404'; ctx.fillRect(0, 0, W, H);
       if (pan < 0) {
-        if (!swReady('wake')) return; const sway = Math.sin(t * 0.8) * 0.008, blur = clamp(1 - t / 9, 0, 1), im = SW_IMG.wake;
-        ctx.save(); ctx.translate(W / 2 + (shake ? rand(-10, 10) * shake * 4 : 0), H / 2 + (shake ? shake * 90 : 0)); ctx.rotate(sway); const z = 1.05 + Math.sin(t * 0.5) * 0.01; ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); ctx.drawImage(im, 0, 0, W, H);
-        if (blur > 0) { ctx.globalAlpha = 0.45 * blur; const o = 16 * blur; ctx.drawImage(im, -o + Math.sin(t) * 6, -5, W, H); ctx.globalAlpha = 0.3 * blur; ctx.drawImage(im, o, 6, W, H); ctx.globalAlpha = 1; }
-        for (const [n, at, x, y, h, r, f] of SW_FAMILY.slice().reverse()) { const q = swPop((t - at) * 1.5); if (t < at) continue; ppRelative(n, x, y + (1 - q) * 420 + Math.sin(t * 1.6 + x) * 4, h, r, f); }
+        if (!swReady('wake_room', 'wake_german')) return; const sway = Math.sin(t * 0.8) * 0.008, blur = clamp(1 - t / 9, 0, 1);
+        ctx.save(); ctx.translate(W / 2 + (shake ? rand(-10, 10) * shake * 4 : 0), H / 2 + (shake ? shake * 90 : 0)); ctx.rotate(sway); const z = 1.05 + Math.sin(t * 0.5) * 0.01; ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); ctx.drawImage(SW_IMG.wake_room, 0, 0, W, H);
+        for (const [n, at, x, y, h, r, f] of SW_FAMILY.slice().reverse()) { const q = swPop((t - at) * 1.5); if (t < at) continue; ppRelative(n, x, y + (1 - q) * 520 + Math.sin(t * 1.6 + x) * 4, h, r, f); }
+        const G = (dx, dy) => ctx.drawImage(SW_IMG.wake_german, 640 - 576 + dx, 125 + dy, 1152, 605); G(0, 0);   // Germán sits in front, the family stands behind him
+        if (blur > 0) { ctx.globalAlpha = 0.45 * blur; const o = 16 * blur; G(-o + Math.sin(t) * 6, -5); ctx.globalAlpha = 0.3 * blur; G(o, 6); ctx.globalAlpha = 1; }
         const g = ctx.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 800); g.addColorStop(0, 'rgba(20,8,0,0)'); g.addColorStop(1, 'rgba(20,8,0,0.6)'); ctx.fillStyle = g; ctx.fillRect(-50, -50, W + 100, H + 100); ctx.restore();
-        if (bub) bubble(bub.text, bub.x, bub.y, 360);
+        if (bub) bubble(bub.text, bub.x, bub.y, 360, bub.x !== 640);   // Germán's hangs under his chin, everyone else's is over their head
         const o = lids() * H * 0.62; ctx.fillStyle = '#080404'; for (const s of [-1, 1]) { const y = H / 2 + s * o; ctx.beginPath(); ctx.moveTo(-10, s < 0 ? -10 : H + 10); ctx.lineTo(-10, H / 2 + s * Math.max(0, o - 170)); ctx.quadraticCurveTo(W / 2, y + s * Math.min(170, o), W + 10, H / 2 + s * Math.max(0, o - 170)); ctx.lineTo(W + 10, s < 0 ? -10 : H + 10); ctx.closePath(); ctx.fill(); }
         if (whisper) { ctx.globalAlpha = Math.min(1, whisper[1] * 2); ctx.font = `italic ${Math.round(44 * Math.min(UI, 1.15))}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(10,4,0,0.85)'; ctx.strokeText(whisper[0], W / 2, H - 70); ctx.fillStyle = '#ffe7a8'; ctx.fillText(whisper[0], W / 2, H - 70); ctx.globalAlpha = 1; }
-      } else if (swReady('bed')) {   // and then the camera pulls back
+      } else if (swReady('bed', 'slippers')) {   // and then the camera pulls back
         const e = swEase((pan - 0.7) / 3.2), z = swMix(2.7, 1, e), fx = swMix(560, W / 2, e), fy = swMix(300, H / 2, e); ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-fx, -fy); ctx.drawImage(SW_IMG.bed, 0, 0, W, H);
-        const c = click.length ? pan - click[click.length - 1] : 9; if (c < 0.22) { const q = Math.sin(c / 0.22 * Math.PI); for (const [sx, d] of [[855, 7], [912, -7]]) { ctx.save(); ctx.beginPath(); ctx.ellipse(sx, 412, 34, 62, 0.25, 0, 7); ctx.clip(); ctx.translate(sx + d * q, 440); ctx.rotate(d * 0.008 * q); ctx.translate(-sx, -440); ctx.drawImage(SW_IMG.bed, 0, 0, W, H); ctx.restore(); } }
+        const c = click.length ? pan - click[click.length - 1] : 9, q7 = c < 0.26 ? Math.sin(c / 0.26 * Math.PI) * 4.8 : 0;   // only the slippers move: heels together, and apart
+        [q7, -q7].forEach((d, i) => { ctx.save(); ctx.translate(840 + 76 + d, 352 + 120); ctx.rotate(d * 0.013); ctx.drawImage(SW_IMG.slippers, i * 190, 0, 190, 200, -76, -120, 152, 160); ctx.restore(); });
         if (pan > 2.4) for (let i = 0; i < 7; i++) { const a = Math.sin(pan * 3.1 + i * 2.4); if (a > 0) swSpark(842 + (i * 37) % 92, 372 + (i * 53) % 78, a * (c < 0.5 ? 13 : 8)); } ctx.restore();
-        if (pan > 6.6) { const q = swEase((pan - 6.6) / 2.2), r = swMix(1100, 92, q); ctx.fillStyle = '#080404'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(swMix(W / 2, 885, q), swMix(H / 2, 408, q), r, 0, 7, true); ctx.fill('evenodd'); if (pan > 8.6) { ctx.globalAlpha = clamp((pan - 8.6) * 1.5, 0, 1); inText(W_.end, 440, 380, 110, '#ffe7a8', IN_RYE, 12); ctx.globalAlpha = 1; } }
+        if (pan > 6.6) { const q = swEase((pan - 6.6) / 2.2), r = swMix(1100, 92, q); ctx.fillStyle = '#080404'; ctx.beginPath(); ctx.rect(0, 0, W, H); const ix = swMix(W / 2, 885, q), iy = swMix(H / 2, 408, q); ctx.moveTo(ix + r, iy); ctx.arc(ix, iy, r, 0, Math.PI * 2, true); ctx.fill('evenodd'); if (pan > 8.6) { ctx.globalAlpha = clamp((pan - 8.6) * 1.5, 0, 1); inText(W_.end, 440, 380, 110, '#ffe7a8', IN_RYE, 12); ctx.globalAlpha = 1; } }
         if (pan < 0.6) { ctx.fillStyle = `rgba(8,4,4,${1 - pan / 0.6})`; ctx.fillRect(0, 0, W, H); }
       }
       swSkip();
