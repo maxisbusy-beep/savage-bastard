@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v92 the mesa';
+const VERSION = 'v93 everybody moves';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

@@ -93,13 +93,7 @@ const TOWN_SPOTS = {
   '2440,858': [3780, 866],   // horseless carriage by the blacksmith
 };
 for (const p of TOWN_PEOPLE) p.h = p.in * TOWN_INCH;
-// Main Street moves that differ from the opening's. Janet waves her cleaver like in the opening (no bell: Max, v86 notes).
-const TOWN_ANIM = {
-  // only used while the opening's sheet is still the bell one; a new Main Street move in INTRO_ANIM takes over by itself
-  janet: { replaces: 'janet_bell', walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_greet', 4, 0.607, 0.99], end: 3.4,
-           seq: [[0, 0], [0.5, 1], [0.9, 2], [1.3, 3], [1.7, 2], [2.1, 3], [2.5, 1], [3.0, 0]] },
-};
-function townAnim(k) { const o = TOWN_ANIM[k], a = INTRO_ANIM[k]; return o && a && a.gag && a.gag[0] === o.replaces ? o : a; }
+const townAnim = k => TOWN_MOVES[k] || INTRO_ANIM[k];   // Main Street's own long moves (intro.js) go before the short ones
 const TOWN_PET_SCALE = 0.6;            // pets shrank with the people
 const TOWN_FEET = TOWN_SHOPS ? 870 : 910;   // where everyone's boots touch the street, in the picture
 const TOWN = { camX: null, music: null };   // remembers where you were on the street
