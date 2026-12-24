@@ -144,7 +144,7 @@ function BandTitle() {
     update(dt) { t += dt; swDecode(); townMusicStop(); if (!WB_MIX.src) wbBandStart(on); },
     draw() {
       const beat = Math.pow(1 - ((t * 112 / 60) % 1), 2); swStreet({ x: 1240 + t * 60, y: 250, z: 1 }); ctx.fillStyle = 'rgba(58,18,72,0.45)'; ctx.fillRect(0, 0, W, 300);
-      const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2, 128); ctx.rotate(-0.04); ctx.scale(s, s); swScript(WL.title[0], -300, -84, 50, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 10, 32, 128, '#4fc3c8', null); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', null); ctx.restore();
+      const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2 - 40, 128); ctx.rotate(-0.04); ctx.scale(s, s); swScript(WL.title[0], -300, -84, 50, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 10, 32, 116, '#4fc3c8', null); swScript(WL.title[1], 0, 24, 116, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 24, 116, '#ff5a9a', null); ctx.restore();
       // everybody in step, left right left right, each with an instrument
       [['john', 'trumpet'], ['chip', 'cymbals'], ['bru', 'flute'], ['jw', 'sousaphone'], ['blo', 'clarinet'], ['tammy', 'triangle'], ['boomer', 'drums']].forEach(([n, q], i) => { const x = 160 + i * 160, ph = t * 112 / 60 * Math.PI, y = 584 - Math.abs(Math.sin(ph)) * 12, h = swTall(n) * 1.06 + (n === 'jw' ? 20 : 0); swShadow(x, 586, 56); if (q === 'sousaphone') wbInst(q, x - 6, y - h * 0.86, 1.6, -0.06); swChar(n, x, y, h, { walk: ph, front: true }); if (q !== 'sousaphone') wbInst(q, x + 22, y - h * 0.5, 0.78, -0.15 + Math.sin(ph) * 0.07); });
       const fs = Math.round(24 * Math.min(UI, 1.25)); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e44'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => { ctx.strokeText(l, W / 2, 252 + i * (fs + 8)); ctx.fillText(l, W / 2, 252 + i * (fs + 8)); }); button(b, WL.start); wbFade('#fff', 1 - t * 3);
@@ -269,6 +269,10 @@ function BandComic() {
 }
 
 // ---------- 6. the Beretta, all the way to Florida ----------
+function wbCar(x, y, s) {   // John Wesley at the wheel, all by himself
+  ppTool('car', x, y, s); const k = s / 743 * 1.25; ctx.save(); ctx.translate(x - 371.5 * k, y - 115 * k); ctx.scale(k, k);
+  ctx.beginPath(); [[287, 16], [360, 16], [386, 21], [438, 60], [430, 63], [426, 74], [286, 74]].forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.clip(); swChar('jw', 336, 282, 262); ctx.restore();
+}
 function BandDrive() {
   wbLoad(); let t = 0, honk = 0; const LEN = 12, bits = SwBits();
   const palm = (i, x, y, s, sw) => { const n = i % 2 ? 'fl_palm2' : 'fl_palm1', im = SW_IMG[n]; if (!swReady(n)) return; ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, sw, 1, 0, 0); ctx.scale(s, s); ctx.drawImage(im, -im.naturalWidth / 2, -im.naturalHeight); ctx.restore(); };
@@ -283,7 +287,7 @@ function BandDrive() {
       const sx = 930 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700 && swReady('fl_sign')) ctx.drawImage(SW_IMG.fl_sign, sx - 180, 24, 360, 570);
       strip('road_road', 482, 238, 1);
       if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 246, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1);
+      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); wbCar(620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1);
       if (t < 5) { ctx.globalAlpha = Math.min(1, 5 - t); bigText(WL.honk, W / 2, 60, 32, '#fff'); ctx.globalAlpha = 1; } wbFade('#ffd6b2', 1 - t * 1.5); wbFade('#fff', (t - LEN + 0.6) / 0.6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { swMusicStop(0.5); go(BandDoor()); return; } honk = 0.5; swFx('horn', 0.8); }, debug: () => ({ t }),

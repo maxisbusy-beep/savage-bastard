@@ -219,7 +219,7 @@ function PosseChase(startBlock = 0, o = {}) {   // o = the band version (see ban
       // the potluck across the road
       P.blocks.forEach((b, i) => { const x = starts[i + 1]; if (!vis(x, 500) || (i < bi) || (i === bi && gate && gateT > 1.4)) return; const f = i === bi && gate ? gateT : 0; for (let q = 0; q < 4; q++) list.push([706 + q * 82, () => ppTable(x + (q % 2) * 26, 706 + q * 82, q, f, t)]); list.push([700, () => { if (!f) ppGateSign(x - 26, 604, t); }]); });
       if (green && vis(green.x)) list.push([green.y, () => green.draw(t)]);
-      if (o.pp && vis(CAR, 500)) { const cx = leave ? leave.x : CAR; list.push([870, () => { swShadow(cx, 868, 175, 0.35); ppTool('car', cx, 812 + (leave ? Math.sin(t * 40) * 2 : 0), 300); if (!leave && gate) { const b = Math.sin(t * 6) * 10; swSmall('arrow', cx, 668 + b, 96, Math.PI / 2); } }]); ['boomer', 'tammy', 'bru', 'chip'].forEach((n, i) => { const fx_ = CAR + [-215, 200, 270, 335][i], fy = 800 + (i % 2) * 60; list.push([fy, () => { swShadow(fx_, fy, 50); swChar(n, fx_, fy, swTall(n) * swDepth(fy), { flip: true, lean: Math.sin(t * 7 + i) * 0.06 }); }]); }); }
+      if (o.pp && vis(CAR, 500)) { const cx = leave ? leave.x : CAR; list.push([870, () => { swShadow(cx, 868, 175, 0.35); (leave ? wbCar : (x, y, s) => ppTool('car', x, y, s))(cx, 812 + (leave ? Math.sin(t * 40) * 2 : 0), 300); if (!leave && gate) { const b = Math.sin(t * 6) * 10; swSmall('arrow', cx, 668 + b, 96, Math.PI / 2); } }]); ['boomer', 'tammy', 'bru', 'chip'].forEach((n, i) => { const fx_ = CAR + [-215, 200, 270, 335][i], fy = 800 + (i % 2) * 60; list.push([fy, () => { swShadow(fx_, fy, 50); swChar(n, fx_, fy, swTall(n) * swDepth(fy), { flip: true, lean: Math.sin(t * 7 + i) * 0.06 }); }]); }); }
       if (!o.pp && vis(END, 700)) list.push([690, () => ppFloridaSign(END - 40, 700, t)]);
       for (const h of happy) if (vis(h.x)) list.push([h.y, () => { const k = swDepth(h.y), q = clamp(h.t / 0.5, 0, 1), b = Math.abs(Math.sin(t * 7.2 + h.ph)); swShadow(h.x, h.y, 50 * k); swChar(q < 0.5 ? h.n + '_t' : h.n, h.x, h.y - (q < 1 ? Math.sin(q * 3.14) * 90 : b * 20), swTall(h.n) * k, { sx: Math.max(0.1, Math.abs(1 - 2 * q)), lean: Math.sin(t * 7.2 + h.ph) * 0.09, sq: q >= 1 ? (0.5 - b) * 0.16 : 0, flip: q >= 1 && Math.floor(t * 1.15 + h.ph) % 2 === 0 }); }]);
       for (const p of posse) if (vis(p.x)) list.push([p.y, () => { const k = swDepth(p.y), h = swTall(p.n) * k; swShadow(p.x, p.y, 54 * k, 0.4); swChar(p.n + '_t', p.x + (p.warn > 0 ? Math.sin(t * 60) * 4 : 0), p.y, h, { walk: p.n === 'a1' ? null : p.ph, flip: p.flip, stride: 0.3, sway: 0.05, lean: Math.sin(t * 2.2 + p.ph * 0.2) * 0.04 + (p.dash > 0 ? (p.flip ? -0.22 : 0.22) : 0), ax: p.n === 'a1' ? 0.4 : 0.5, sq: p.warn > 0 ? 0.35 : 0 }); swHalo(p.x, p.y - h - 22, k, t + p.x * 0.01); if (p.warn > 0) bigText('!', p.x, p.y - h - 66, 60, '#ff5a3a'); }]);
@@ -259,6 +259,7 @@ function PosseChase(startBlock = 0, o = {}) {   // o = the band version (see ban
     },
     tap(x, y) { if (o.pp && phase === 'run' && swSkipHit(x, y)) { off(); WB.healed = healed.size; go(BandDrive()); return; } if (o.pp && phase === 'run' && inside(bQuit, x, y)) { off(); swMusicStop(); go(BandMenu()); return; } if (phase === 'caught' && phT > 1.6 && inside(bRetry, x, y)) { swFx('pop'); retry(); } else if (phase === 'run' && inside(bQuit, x, y)) { off(); swMusicStop(); go(StrollMenu()); } },
     move() {},   // steering is handled above; this tells the game not to treat drags as swipes
+    drive,
     debug: () => ({ x: me.x, y: me.y, bi, phase, touched, healed: healed.size, posse: posse.map(p => ({ n: p.n, x: p.x, y: p.y, dash: p.dash })), tools: tools.map(q => ({ ...q })), held: held.slice(), gate, fx: fx && fx.n, fails, playT, me, camX, need: need(), end: END, pud }),
     steerTo(wx, wy) { touches.set('bot', { x: (wx - camX) * Z, y: (wy - camY) * Z }); steer = 'bot'; }, use: i => useTool(i), give: n => held.push(n), cheat: n => { for (const p of posse.slice()) heal(p); },
   };
@@ -322,7 +323,7 @@ function StrollFlorida(healed = PP_ALL, touched = 0) {
 
 // ---------- waking up ----------
 // who leans in, from where: [who, seconds, x, y, height, tilt, mirrored]
-const SW_FAMILY = [['jerry', 12.6, 408, 806, 610, 0.04, false], ['janet', 14.8, 868, 824, 600, -0.04, true], ['jimmy', 9.2, 262, 800, 725, 0.05, false], ['nancy', 10.7, 1020, 806, 660, -0.05, true], ['angel', 16.4, 104, 822, 650, 0.05, false], ['dusty', 16.9, 1176, 806, 745, -0.05, true]];
+const SW_FAMILY = [['jerry', 12.6, 408, 806, 610, 0.04, false], ['janet', 14.8, 868, 824, 600, -0.04, true], ['jimmy', 9.2, 262, 800, 725, 0.05, false], ['nancy', 10.7, 1010, 838, 645, -0.05, true], ['angel', 16.4, 104, 822, 650, 0.05, false], ['dusty', 16.9, 1176, 806, 745, -0.05, true]];
 function StrollWake(healed = 0, touched = 0) {
   swLoad(); swDecode(); let t = 0, k = 0, bub = null, shake = 0, pan = -1, taps = 0, click = []; const W_ = SL.wake;
   const say = (who, text, x, y, len) => { bub = { text, x, y, t: len || 1.4 + text.length * 0.05 }; swSay(who, text); }; const MX = 600, MY = 165;
