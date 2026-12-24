@@ -1,6 +1,6 @@
 // =====================================================================
 //  THE SAVAGE BASTARD  -  WES'S GAME, THE BAND VERSION
-//  The shop from the inside and the anvil > twister > TV show > the walk to
+//  The mesa and the closed Starbucks > twister > TV show > the walk to
 //  band practice > the comic book > the run (PosseChase in posse.js, made
 //  easy) > the Beretta > Florida > back home.
 //  Try it with ?scene=band. The words are BAND_LINES in lines.js.
@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + (['lookup', 'friends', 'friends_old', 'face_jw'].includes(n) ? 2 : 1); SW_IMG[n] = im; }
+  for (const n of ['mesa_hike', 'mesa_shop', 'mesa_hit', 'sbux_sign', 'tumble', 'bikelady', 'girls', 'march_bg', 'march_a', 'march_b', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + (['friends', 'friends_old', 'face_jw'].includes(n) ? 2 : 1); SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -64,7 +64,7 @@ const wbFade = (col, a) => { if (a > 0) { ctx.globalAlpha = Math.min(1, a); ctx.
 
 // ---------- the start, with every part one tap away (for trying things out) ----------
 function BandMenu() {
-  wbLoad(); WB.on = true; wbBandStop(); let t = 0; const P = [['From the start', () => BandForge()], ['TV show', () => StrollTV()], ['Marching band', () => BandTitle()], ['Comic book', () => BandComic()], ['The run', () => PosseChase(0, { pp: WB_RUN })], ['Florida', () => BandDrive()], ['Waking up', () => StrollWake()]];
+  wbLoad(); WB.on = true; wbBandStop(); let t = 0; const P = [['From the start', () => BandMesa()], ['TV show', () => StrollTV()], ['Marching band', () => BandTitle()], ['Comic book', () => BandComic()], ['The run', () => PosseChase(0, { pp: WB_RUN })], ['Florida', () => BandDrive()], ['Waking up', () => StrollWake()]];
   const b = P.map((p, i) => i ? { x: 100 + ((i - 1) % 3) * 370, y: 452 + Math.floor((i - 1) / 3) * 96, w: 340, h: 80 } : { x: W / 2 - 240, y: 318, w: 480, h: 104 }), back = { x: 24, y: 646, w: 190, h: 60 };
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); swMusic('stroll', { vol: 0.45, fade: 0.8 }); },
@@ -73,83 +73,72 @@ function BandMenu() {
   };
 }
 
-// ---------- 1. inside the shop. The anvil hangs from the big beam, on a rope ----------
-function BandForge() {
-  wbLoad(); let t = 0, hits = 0, swing = 9, F = -1, bub = null, shake = 0, q0 = -1, wind = null; const bits = SwBits(), NEED = 5, WX = 640, WY = 680, AY = 250, dust = [];
-  for (let i = 0; i < 40; i++) dust.push({ x: rand(0, W), y: rand(0, H), s: rand(6, 20), p: rand(0, 6) });
-  // the shots of the fall: [starts at, name]
-  const CUT = [[0, 'rope'], [1.7, 'german'], [2.8, 'wes'], [4.1, 'fall'], [6.1, 'hit'], [9.6, 'end']], at = n => CUT.find(c => c[1] === n)[0], IMPACT = 6.1;
-  const say = (who, text, len) => { bub = { who, text, t: len || 1.3 + text.length * 0.045 }; swSay(who, text); };
-  const sheet = (n, cols, f, x, y, h, axr, sq = 0) => { const im = INTRO_IMG[n]; if (!im || !im.complete || !im.naturalWidth) return; const fw = im.naturalWidth / cols, k = h / im.naturalHeight; ctx.save(); ctx.translate(x, y); ctx.scale(1 + sq * 0.5, 1 - sq); ctx.drawImage(im, f * fw, 0, fw, im.naturalHeight, -fw * k * axr, -h, fw * k, h); ctx.restore(); };
-  const anvil = (x, y, w, r = 0) => { const im = SW_IMG.anvil; if (!swReady('anvil')) return; const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); };
-  // a piece of the painted rope: cell c (0 whole, 1 frayed, 2 snapped, 3 knot and ring), from a to b in the picture, its top at (0, y), k = scale, st = stretch. Gives back where it ends
-  const rope = (c, a, b, y, k, st = 1, th = 1) => { if (swReady('rope')) ctx.drawImage(SW_IMG.rope, c * 230, a, 230, b - a, -115 * k * th, y, 230 * k * th, (b - a) * k * st); return y + (b - a) * k * st; };
-  function room(z, cx, cy, o = {}) {   // the whole shop, seen by a camera at (cx, cy)
-    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cx, -cy);
-    if (swReady('shop')) ctx.drawImage(SW_IMG.shop, 0, 0, W, H); else { ctx.fillStyle = '#4a2f1c'; ctx.fillRect(0, 0, W, H); }
-    ppGlow(1180, 330, 420 + Math.sin(t * 9) * 16 + Math.sin(t * 23) * 8, 'rgba(255,140,40,0.8)', 0.7);
-    if (!o.empty) { const sw = Math.sin(t * 1.3) * 0.02 * (1 + hits * 0.4); if (!o.gone) { ctx.save(); ctx.translate(WX + 6, 66); ctx.rotate(sw); const K = 0.23; let y = hits < 2 ? rope(0, 6, 420, -6, K) : rope(1, 90, 510, -6, K); y = rope(3, 300, 622, y - 1, K); anvil(-10, y + 24, 160, -sw); ctx.restore(); }
-      ctx.fillStyle = `rgba(0,0,0,${o.shadow || 0.28})`; ctx.beginPath(); ctx.ellipse(WX, WY - 2, (o.shW || 120), (o.shW || 120) * 0.17, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(330, 666, 74, 13, 0, 0, 7); ctx.fill();
-      sheet('german_gag', 3, bub && bub.who === 'german' ? 1 : 0, 330, 668, 330, 0.44);
-      const f = swing < 0.1 ? 0 : swing < 0.2 ? 1 : swing < 0.42 ? 2 : swing < 0.6 ? 3 : 0, H_ = q0 >= 0 ? q0 : -1; ctx.save(); if (H_ >= 0) { const l = swEase((H_ - 1.5) / 0.7) * 1.45 + Math.sin(H_ * 6) * 0.05; ctx.translate(WX + 70, WY); ctx.rotate(l); ctx.translate(-WX - 70, -WY); } sheet('wes_work', 4, H_ >= 0 ? 3 : f, WX, WY, 372, 0.5, H_ >= 0 ? Math.max(0, 0.42 - H_ * 1.1) : 0); ctx.restore();
-      if (o.after) o.after(); }
+// ---------- 1. up the tallest mesa for a coffee. The Starbucks is shut, and its sign hangs by two ropes ----------
+function BandMesa() {
+  wbLoad(); let t = 0, F = 0, bub = null, shake = 0, wind = null, stop = false; const bits = SwBits();
+  // the shots: [starts at, name]
+  const CUT = [[0, 'hike'], [7.4, 'backs'], [10.4, 'door'], [13.6, 'wide'], [17, 'rope'], [18.8, 'fall'], [19.9, 'face'], [25.8, 'end']], at = n => CUT.find(c => c[1] === n)[0], HIT = at('fall') + 0.62;
+  const say = (who, text, len) => { bub = { who, text, t: len || 1.3 + text.length * 0.045 }; swSay(who, text); }, M = WL.mesa;
+  const cue = [[1, () => say('wes', M.wes[0])], [3.4, () => say('german', M.german[0])], [8, () => say('wes', M.wes[1])], [11, () => say('german', M.german[1])], [14.1, () => say('german', M.german[2])],
+    [17, () => { bub = null; }], [17.5, () => { swFx('pop', 0.8, 0.6); shake = 0.12; buzz(15); }], [18, () => { swFx('pop', 0.8, 0.8); shake = 0.14; buzz(15); }], [18.8, () => { stop = true; townMusicStop(); swFx('bonk', 0.4, 2); buzz(50); shake = 0.3; }],
+    [HIT, () => { swFx('bonk'); swFx('clang', 0.7, 0.6); buzz([100, 40, 220]); shake = 1; bits.burst(272, 322, 26, ['#fff6c0', '#ffd23f', '#fff'], 300, 300, 'star'); }], [20.5, () => say('german', M.yell, 1.9)], [22.7, () => say('wes', M.wes[2], 2)]]; let ci = 0;
+  const rope = (c, a, b, y, k) => { if (swReady('rope')) ctx.drawImage(SW_IMG.rope, c * 230, a, 230, b - a, -115 * k, y, 230 * k, (b - a) * k); };
+  // the front of the shop, seen by a camera at (cx, cy). ang = how far the loose end of the sign has dropped, fray = 0 whole, 1 fraying, 2 gone
+  const LX = 150, RX = 342, TOP = 150, LEN = 32;
+  function front(z, cx, cy, ang = 0, fray = 0) {
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-clamp(cx, W / 2 / z, W - W / 2 / z), -clamp(cy, H / 2 / z, H - H / 2 / z)); if (swReady('mesa_shop')) ctx.drawImage(SW_IMG.mesa_shop, 0, 0, W, H);
+    const sway = Math.sin(t * 1.7) * 0.09 * (ang ? 0.3 : 1), dx = Math.sin(-sway) * LEN, K = 0.085;
+    for (const [x, r] of [[LX, 0], [RX, fray]]) { ctx.save(); ctx.translate(x, TOP); ctx.rotate(x === LX && ang ? ang * 0.6 : sway); if (r < 2) rope(r, r ? 90 : 60, (r ? 90 : 60) + LEN / K + 60, -4, K); else rope(2, 330, 540, -4, K); ctx.restore(); }
+    if (swReady('sbux_sign')) { const w = (RX - LX) / 0.834, h = w * 371 / 900; ctx.save(); ctx.translate(LX + dx + (ang ? -Math.sin(ang * 0.6) * LEN : 0), TOP + LEN); ctx.rotate(ang); ctx.fillStyle = 'rgba(30,14,6,0.3)'; if (!ang) ctx.fillRect(-w * 0.083 + 9, h * 0.17 + 9, w, h * 0.83); ctx.drawImage(SW_IMG.sbux_sign, -w * 0.083, -h * 0.05, w, h); ctx.restore(); }
     bits.draw(); ctx.restore();
-    const g = ctx.createRadialGradient(W * 0.62, H * 0.5, 220, W / 2, H / 2, 780); g.addColorStop(0, 'rgba(10,4,0,0)'); g.addColorStop(1, 'rgba(10,4,0,0.72)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(255,214,140,0.5)'; for (const d of dust) { const x = (d.x + t * d.s) % W, y = (d.y + Math.sin(t * 0.5 + d.p) * 30 + H) % H; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, 7); ctx.fill(); } }
-  const land = () => { hits++; swFx('clang', 0.7, rand(0.95, 1.06)); buzz(25); shake = 0.18; bits.burst(WX - 4, WY - 78, 16, ['#ffd23f', '#ff9d3a', '#fff3c0'], 330, 900, 'dot'); bits.burst(WX, 170, 5, ['#c79a5e', '#d9b27a'], 60, 300, 'conf');
-    if (hits === 2) say('german', WL.forge.rope); if (hits === 3) say('wes', WL.forge.wes); if (hits >= NEED) { F = 0; bub = null; townMusicStop(); } };
-  const tick = (n, dt) => F - dt < n && F >= n;
-  const lines = (a, col = 'rgba(255,240,200,') => { for (let i = 0; i < 40; i++) { const an = i * 0.157 + Math.sin(i * 7.3 + Math.floor(t * 14)) * 0.05, r = 330 + (i * 53) % 150; ctx.strokeStyle = col + a * (0.3 + (i % 4) * 0.15) + ')'; ctx.lineWidth = 3 + (i % 5) * 2; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(an) * r, H / 2 + Math.sin(an) * r); ctx.lineTo(W / 2 + Math.cos(an) * 1000, H / 2 + Math.sin(an) * 1000); ctx.stroke(); } };
+  }
+  const leave = () => { townMusicStop(); if (wind) try { wind.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); } catch (e) {} go(StrollTwister()); };
   return {
     update(dt) {
-      t += dt; swDecode(); introTrackReady(); if (F < 0) townMusicStart(); shake = Math.max(0, shake - dt); bits.update(dt); const was = swing; swing += dt; if (was < 0.2 && swing >= 0.2) land(); if (bub && (bub.t -= dt) <= 0) bub = null;
-      if (F >= 0) {
-        F += dt; for (const s of [0.45, 0.8, 1.05, 1.25]) if (tick(s, dt)) { swFx('pop', 0.8, 0.5 + s * 0.3); shake = 0.12; buzz(15); } if (tick(1.5, dt)) { swFx('horn', 0.01); swFx('bonk', 0.4, 2); buzz(60); shake = 0.4; } if (tick(1.75, dt)) say('german', WL.forge.yell, 1); if (tick(3.2, dt)) say('wes', WL.forge.last, 0.8); if (tick(4.1, dt)) { bub = null; wind = swFx('wind', 1, 1.5); }
-        if (tick(IMPACT, dt)) { q0 = 0; if (wind) try { wind.g.gain.setTargetAtTime(0, ac.currentTime, 0.03); } catch (e) {} swFx('bonk'); swFx('clang', 1, 0.5); buzz([100, 40, 220]); shake = 1; bits.burst(WX, 300, 34, ['#fff6c0', '#ffd23f', '#fff'], 560, 500, 'star'); }
-        if (q0 >= 0) { q0 += dt; if (q0 - dt < 1.15 && q0 >= 1.15) { swFx('clang', 0.9, 0.7); shake = 0.5; } if (q0 - dt < 2.1 && q0 >= 2.1) { swFx('pat', 1, 0.7); shake = 0.3; } } if (F > 9.9) go(StrollTwister());
-      }
+      if (!swReady('mesa_hike', 'mesa_shop', 'mesa_hit', 'sbux_sign', 'rope') && t < 12) { t += dt; swDecode(); return; }
+      t += dt; F += dt; swDecode(); introTrackReady(); if (!stop) townMusicStart(); if (!wind) wind = swFx('wind', 0.25); shake = Math.max(0, shake - dt); bits.update(dt); if (bub && (bub.t -= dt) <= 0) bub = null;
+      while (ci < cue.length && F >= cue[ci][0]) cue[ci++][1](); if (F > at('end') + 0.9) leave();
     },
     draw() {
-      ctx.fillStyle = '#080402'; ctx.fillRect(0, 0, W, H); ctx.save(); if (shake > 0) ctx.translate(rand(-16, 16) * shake, rand(-16, 16) * shake); let shot = 'work'; if (F >= 0) for (const c of CUT) if (F >= c[0]) shot = c[1]; const k = F - (F >= 0 && shot !== 'work' ? at(shot) : 0);
-      if (shot === 'work') { const z = 1 + swEase(t / 2) * 0.06 + hits * 0.045, cy = swMix(H / 2, 320, hits / NEED); room(z, swMix(W / 2, 640, hits / NEED), cy); }
-      else if (shot === 'rope') {   // close on the rope: it goes one strand at a time
-        ctx.save(); ctx.translate(W / 2, H / 2); const z = 1 + k * 0.08; ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); ctx.filter = 'none'; room(3.4, 646, 150, { empty: true }); wbFade('#0a0502', 0.45); const n = k < 0.45 ? 0.55 : k < 0.8 ? 0.7 : k < 1.05 ? 0.82 : k < 1.25 ? 0.92 : 1, tw = Math.sin(t * 60) * 3;
-        const K = 1.3, d = k > 1.5 ? (k - 1.5) * 1700 : 0; ctx.save(); ctx.translate(W / 2 + tw, 60);
-        if (k < 0.45) rope(0, 6, 620, -190, K); else if (k < 1.5) { const s = 1 + (n - 0.7) * 5, up = (s - 1) * 28; rope(1, 6, 326, -190 - up, K); rope(1, 325, 341, 225 - up, K, 1 + up * 2 / 20.8); rope(1, 340, 624, 246 + up, K); }
-        else { rope(2, 6, 540, -260 - Math.min(90, (k - 1.5) * 500), K, 1 + Math.sin(t * 40) * 0.02); rope(1, 341, 624, 290 + d, K); } ctx.restore(); anvil(W / 2 - 50, 700 + d, 620); ctx.restore(); ppGlow(W, 300, 700, 'rgba(255,140,40,0.8)', 0.5); }
-      else if (shot === 'german') { room(2.5 + k * 0.25, 345, 420, { gone: true }); }
-      else if (shot === 'wes') { room(2.3 + k * 0.2, 640, 440, { gone: true, shadow: 0.6 }); wbFade('#0a0402', swEase(k / 1.2) * 0.45); }
-      else if (shot === 'fall') {   // from up in the beams, in slow motion: he looks up, the anvil drops away from us toward him
-        const q = k / 2, z = 1.02 + swEase(q) * 0.5 + Math.pow(q, 8) * 1.6, fx = 622, fy = 262; ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(Math.sin(k * 1.4) * 0.03); ctx.scale(z, z); ctx.translate(-swMix(W / 2, fx, swEase(q)), -swMix(H / 2, fy + 40, swEase(q)));
-        if (swReady('lookup')) ctx.drawImage(SW_IMG.lookup, 0, 0, W, H); ctx.fillStyle = `rgba(0,0,0,${0.1 + q * 0.4})`; ctx.beginPath(); ctx.ellipse(660, 560, 90 + q * 130, 50 + q * 70, 0, 0, 7); ctx.fill(); ctx.restore(); wbFade('#120802', q * 0.2); lines(clamp(k - 0.3, 0, 1) * 0.8);
-        const e = Math.pow(q, 1.6); anvil(swMix(1120, W / 2, e), swMix(-330, H / 2 - 150, e), swMix(1000, 230, e), -0.5 + k * 0.5); }
-      else { const pan = swEase((q0 - 1.6) / 1.2); room(1.5 - swEase(q0 / 1.4) * 0.35 + pan * 0.05, 640 + pan * 60, 400 + pan * 50, { gone: true, after: () => {
-          const b = q0 < 0.75 ? 0 : q0 - 0.75, x = WX + 6 + b * 300 * (b < 0.55 ? 1 : 0.55 / b), y = b < 0.55 ? 302 + Math.max(0, 0.3 - q0) * -40 - b * 260 + b * b * 1690 : 654; anvil(x, y, 160, b < 0.55 ? b * 5 : Math.PI * 2 * 0);
-          const lay = swEase((q0 - 1.5) / 0.7); for (let i = 0; i < 6; i++) { const a = q0 * 4 + i * 1.05; swSpark(WX + lay * 330 + Math.cos(a) * 110, swMix(300, 560, lay) + Math.sin(a) * 28, 13); } } });
-        if (q0 < 0.85) { const s = swPop(q0 * 6) * (1 + q0 * 0.1); ctx.save(); ctx.translate(W / 2 + 250, 190); ctx.rotate(-0.12); ctx.scale(s, s); if (swReady('burst')) ctx.drawImage(SW_IMG.burst, -310, -215, 620, 430); inText('BONK!', 0, 0, 100, '#e0342a', IN_RYE, 14); ctx.restore(); } }
-      ctx.restore(); if (F >= 0) wbBars(swEase(F * 4));
-      if (bub) { if (shot === 'work') bubble(bub.text, bub.who === 'german' ? 340 : 690, bub.who === 'german' ? 310 : 250, 340); else bubble(bub.text, shot === 'german' ? 960 : 960, 250, 420); }
-      if (shot === 'work' && t > 0.6) { const p = 1 + Math.sin(t * 6) * 0.05; ctx.save(); ctx.translate(W / 2 - 60, 60); ctx.scale(p, p); bigText(WL.forge.hint, 0, 0, 48); ctx.restore(); }
-      if (F > IMPACT) { wbFade('#fff', 1 - q0 * 4); wbFade('#080402', (q0 - 2.7) / 0.9); } wbFade('#080402', 1 - t * 1.6); swSkip();
+      ctx.fillStyle = '#080402'; ctx.fillRect(0, 0, W, H); let shot = 'hike'; for (const c of CUT) if (F >= c[0]) shot = c[1]; const k = F - at(shot); let b = null;
+      ctx.save(); if (shake > 0) ctx.translate(rand(-16, 16) * shake, rand(-16, 16) * shake);
+      if (shot === 'hike') {   // close on the two of them, then up, up, up to the little shop on the very top
+        const q = swEase((k - 5) / 1.9), z = swMix(2.2, 3.1, q) - Math.sin(q * Math.PI) * 1.2, x = swMix(480 + k * 7, 795, q), y = swMix(500, 130, q), step = Math.abs(Math.sin(k * 4.2)) * 5 * (1 - q), cx = clamp(x, W / 2 / z, W - W / 2 / z), cy = clamp(y, H / 2 / z, H - H / 2 / z);
+        ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cx, -cy); if (swReady('mesa_hike')) ctx.drawImage(SW_IMG.mesa_hike, 0, 0, W, H); ctx.restore();
+        if (bub) b = bub.who === 'wes' ? [W / 2 + (428 - cx) * z, H / 2 + (388 - cy) * z] : [W / 2 + (560 - cx) * z, H / 2 + (381 - cy) * z];
+      } else if (shot === 'backs') { front(2.1 + k * 0.04, 380, 400); b = [470, 235]; }
+      else if (shot === 'door') { const q = swEase(k / 1.2); front(2.18 + k * 0.05, swMix(395, 700, q), 400); b = [250, 300]; }
+      else if (shot === 'wide') { const q = swEase(k / 1.4); front(swMix(2.3, 1.02, q), swMix(700, 640, q), swMix(400, 360, q)); b = [505, 325]; if (k < 1) b = null; }
+      else if (shot === 'rope') { front(4.6 + k * 0.3, RX - 20, 172, 0, k < 0.5 ? 0 : 1); wbFade('#1a0a02', 0.14); }
+      else if (shot === 'fall') { const HK = 0.62, A = 0.38, a = k < HK ? A * Math.pow(k / HK, 2.2) : A - Math.sin(Math.min(1, (k - HK) / 0.3) * Math.PI) * 0.2; front(2.3, 280, 250, Math.max(0.001, a), 2); }
+      else {   // his face. That one landed
+        const z = 1.02 + swEase(k / 4) * 0.16, w = Math.sin(k * 2.6) * 0.035 * Math.max(0.25, 1 - k * 0.2); ctx.save(); ctx.translate(W / 2, H * 0.8); ctx.rotate(w); ctx.scale(z * 1.05, z * 1.05); ctx.translate(-W / 2, -H * 0.8); if (swReady('mesa_hit')) ctx.drawImage(SW_IMG.mesa_hit, 0, 0, W, H); ctx.restore();
+        for (let i = 0; i < 7; i++) { const a = k * 3.4 + i * 0.9; swSpark(632 + Math.cos(a) * 300, 120 + Math.sin(a) * 56, 17 + Math.sin(a) * 6); }
+        if (bub) b = bub.who === 'german' ? [1236, 360] : [760, 470];
+      }
+      ctx.restore(); wbBars(swEase(F * 2) * 0.62);
+      if (bub && b) { if (bub.text === M.yell) { ctx.save(); const s = swPop((1.9 - bub.t) * 4); ctx.translate(1090, 250); ctx.scale(s, s); ctx.rotate(-0.05); ctx.translate(-1090, -250); bubble(bub.text, 1200, 250, 420); ctx.restore(); } else bubble(bub.text, clamp(b[0], 200, W - 200), Math.max(b[1], 165), 400, !(shot === 'face')); }
+      if (shot === 'face') wbFade('#fff', 1 - k * 4); if (F > 24.7) wbFade('#080402', (F - 24.7) / 1.2); if (shot === 'backs') wbFade('#080402', 1 - k * 3); if (shot === 'hike') { wbFade('#080402', 1 - k * 1.6); wbFade('#080402', (k - 7.1) / 0.3); } swSkip();
     },
-    down(x, y) { if (!swSkipHit(x, y) && F < 0 && t > 0.5 && swing > 0.24) swing = 0; }, move() {}, tap(x, y) { if (swSkipHit(x, y)) { townMusicStop(); go(StrollTwister()); } },
-    debug: () => ({ hits, F, q0 }), at(s) { hits = NEED; F = s; if (s > IMPACT) q0 = s - IMPACT; },
+    tap(x, y) { if (swSkipHit(x, y)) { leave(); return; } if (F < at('rope')) { F = CUT.find(c => c[0] > F)[0]; bub = null; while (ci < cue.length && cue[ci][0] < F) ci++; } },   // a tap moves on to the next shot
+    debug: () => ({ F, shot: CUT.filter(c => F >= c[0]).pop()[1] }), at(s) { F = s; while (ci < cue.length && cue[ci][0] < F) ci++; },
   };
 }
 
 // ---------- 2. after the TV show: now it's a band game ----------
 function BandTitle() {
-  wbLoad(); WB.on = true; WB.got = new Set(); WB.notes = 0; WB.score = 0; WB.healed = 0; let t = 0; const b = { x: W / 2 - 250, y: 596, w: 500, h: 100 }, on = new Set([0, 1, 8]);
+  wbLoad(); WB.on = true; WB.got = new Set(); WB.notes = 0; WB.score = 0; WB.healed = 0; let t = 0; const b = { x: W / 2 - 250, y: 622, w: 500, h: 82 }, on = new Set([0, 1, 8]), SHOW = 3.6;
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); if (!WB_MIX.src) wbBandStart(on); },
     draw() {
-      const beat = Math.pow(1 - ((t * 112 / 60) % 1), 2); swStreet({ x: 1240 + t * 60, y: 250, z: 1 }); ctx.fillStyle = 'rgba(58,18,72,0.45)'; ctx.fillRect(0, 0, W, 300);
-      const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2 - 40, 128); ctx.rotate(-0.04); ctx.scale(s, s); swScript(WL.title[0], -300, -84, 50, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 10, 32, 116, '#4fc3c8', null); swScript(WL.title[1], 0, 24, 116, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 24, 116, '#ff5a9a', null); ctx.restore();
-      // everybody in step, left right left right, each with an instrument
-      [['john', 'trumpet'], ['chip', 'cymbals'], ['bru', 'flute'], ['jw', 'sousaphone'], ['blo', 'clarinet'], ['tammy', 'triangle'], ['boomer', 'drums']].forEach(([n, q], i) => { const x = 160 + i * 160, ph = t * 112 / 60 * Math.PI, y = 584 - Math.abs(Math.sin(ph)) * 12, h = swTall(n) * 1.06 + (n === 'jw' ? 20 : 0); swShadow(x, 586, 56); if (q === 'sousaphone') wbInst(q, x - 6, y - h * 0.86, 1.6, -0.06); swChar(n, x, y, h, { walk: ph, front: true }); if (q !== 'sousaphone') wbInst(q, x + 22, y - h * 0.5, 0.78, -0.15 + Math.sin(ph) * 0.07); });
-      const fs = Math.round(24 * Math.min(UI, 1.25)); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e44'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => { ctx.strokeText(l, W / 2, 252 + i * (fs + 8)); ctx.fillText(l, W / 2, 252 + i * (fs + 8)); }); button(b, WL.start); wbFade('#fff', 1 - t * 3);
+      const bt = t * 112 / 60, beat = Math.pow(1 - (bt % 1), 2), z = 1 + (1 - Math.cos(t * 0.25)) * 0.02; ctx.fillStyle = '#a9d6d0'; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.translate(W / 2, 400); ctx.scale(z, z); ctx.translate(-W / 2, -400); if (swReady('march_bg')) ctx.drawImage(SW_IMG.march_bg, 0, 0, W, H); ctx.restore();
+      if (swReady('march_a', 'march_b')) ctx.drawImage(Math.floor(bt) % 2 ? SW_IMG.march_b : SW_IMG.march_a, 0, 4 - Math.sin((bt % 1) * Math.PI) * 11, W, H);   // everybody in step: left, right, left, right
+      const g = ctx.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(58,18,72,0.7)'); g.addColorStop(1, 'rgba(58,18,72,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 230);
+      const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2 + 24, 96); ctx.rotate(-0.03); ctx.scale(s, s); swScript(WL.title[0], -270, -62, 44, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 9, 22, 98, '#4fc3c8', null); swScript(WL.title[1], 0, 15, 98, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 15, 98, '#ff5a9a', null); ctx.restore();
+      const a = swEase((t - SHOW) / 0.5); if (a > 0) { ctx.save(); ctx.translate(0, (1 - a) * 220); const fs = Math.round(25 * Math.min(UI, 1.2)); ctx.fillStyle = 'rgba(42,14,68,0.72)'; ctx.fillRect(0, 530, W, 200); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => ctx.fillText(l, W / 2, 556 + i * (fs + 9))); button(b, WL.start); ctx.restore(); } wbFade('#fff', 1 - t * 3);
     },
-    tap(x, y) { if (t > 0.4 && inside(b, x, y)) { swFx('pop'); wbBandStop(0.3); go(BandWalk()); } },
+    tap(x, y) { if (t < 0.4) return; if (t < SHOW) { t = SHOW; return; } if (inside(b, x, y)) { swFx('pop'); wbBandStop(0.3); go(BandWalk()); } },
   };
 }
 

@@ -11,7 +11,7 @@ const NOTE_PLACES = {
   Lake: 'Lake Day', LakeRun: 'Lake Day', Talk: 'Story scene',
   JerryOpening: 'Jerry Mark: opening', Weapons: 'Jerry Mark: choose your weapon', WeaponTry: 'Jerry Mark: trying a weapon', OutOfWeapons: 'Jerry Mark: out of weapons', SoapToss: 'Jerry Mark: soap toss',
   HappyBirdsMenu: 'Happy Birds: menu', HappyBirds: 'Happy Birds', LunchMenu: 'Lunch Rush: menu', LunchRush: 'Lunch Rush', FixerMenu: 'Carlsbad: menu', FixerUpper: 'Carlsbad', FixerLater: 'Carlsbad: last screen',
-  BandMenu: "Wes's game: menu", BandForge: "Wes's game: the shop and the anvil", StrollTwister: "Wes's game: twister", StrollTV: "Wes's game: TV show", BandTitle: "Wes's game: marching band title", BandWalk: "Wes's game: walk to marching band", BandComic: "Wes's game: comic book", PosseChase: "Wes's game: the run",
+  BandMenu: "Wes's game: menu", BandMesa: "Wes's game: the mesa and the Starbucks", StrollTwister: "Wes's game: twister", StrollTV: "Wes's game: TV show", BandTitle: "Wes's game: marching band title", BandWalk: "Wes's game: walk to marching band", BandComic: "Wes's game: comic book", PosseChase: "Wes's game: the run",
   BandDrive: "Wes's game: car to Florida", BandDoor: "Wes's game: front door in Florida", BandPhoto: "Wes's game: group picture", StrollWake: "Wes's game: waking up", BandEnd: "Wes's game: last screen",
   StrollMenu: "Wes's old version: menu", StrollForge: "Wes's old version: the shop", StrollWalk: "Wes's old version: the stroll", PosseTitle: "Wes's old version: run title", PosseHow: "Wes's old version: how to play", StrollFlorida: "Wes's old version: Florida", StrollEnd: "Wes's old version: last screen",
 };
