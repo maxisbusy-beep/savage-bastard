@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'shakes', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'shakes', 'garage', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -143,9 +143,11 @@ function BandTitle() {
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); if (!WB_MIX.src) wbBandStart(on); },
     draw() {
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#241050'); g.addColorStop(0.6, '#a02a78'); g.addColorStop(1, '#ff8a4a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); const beat = Math.pow(1 - ((t * 112 / 60) % 1), 2);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const x = 120 + i * 208, a = Math.sin(t * 1.1 + i * 1.3) * 0.5; ctx.save(); ctx.translate(x, -20); ctx.rotate(a); const c = ctx.createLinearGradient(0, 0, 0, 760); c.addColorStop(0, ['rgba(255,90,150,0.5)', 'rgba(80,200,210,0.45)', 'rgba(255,210,70,0.4)'][i % 3]); c.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-120, 760); ctx.lineTo(120, 760); ctx.lineTo(8, 0); ctx.fill(); ctx.restore(); } ctx.restore();
-      ctx.fillStyle = 'rgba(20,6,40,0.55)'; ctx.fillRect(0, 548, W, 172); const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2, 128); ctx.rotate(-0.04); ctx.scale(s, s); swScript(WL.title[0], -250, -74, 54, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 10, 32, 128, '#4fc3c8', null); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', null); ctx.restore();
+      if (swReady('garage')) ctx.drawImage(SW_IMG.garage, 0, 0, W, H); else { ctx.fillStyle = '#241050'; ctx.fillRect(0, 0, W, H); } const beat = Math.pow(1 - ((t * 112 / 60) % 1), 2);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';   // the painted lamps swing to the beat: [x, y, color, which way]
+      for (const [x, y, c, a] of [[142, 100, 'rgba(255,90,150,0.34)', -0.62], [226, 142, 'rgba(80,210,200,0.3)', -0.72], [301, 166, 'rgba(255,205,90,0.3)', -0.8], [984, 164, 'rgba(255,90,150,0.34)', 0.8], [1058, 133, 'rgba(80,210,200,0.3)', 0.72], [1140, 100, 'rgba(255,205,90,0.3)', 0.62]]) { ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.sin(t * 1.4 + x) * 0.16); const g = ctx.createLinearGradient(0, 0, 0, 620); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.globalAlpha = 0.45 + beat * 0.55; ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(-120, 620); ctx.lineTo(120, 620); ctx.lineTo(14, 0); ctx.fill(); ctx.restore(); }
+      ctx.restore();
+      const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2, 128); ctx.rotate(-0.04); ctx.scale(s, s); swScript(WL.title[0], -300, -84, 50, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 10, 32, 128, '#4fc3c8', null); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 24, 128, '#ff5a9a', null); ctx.restore();
       ['john', 'chip', 'bru', 'jw', 'blo', 'tammy', 'boomer'].forEach((n, i) => { const x = 160 + i * 160, y = 580 - Math.abs(Math.sin(t * 112 / 60 * Math.PI + i * 0.3)) * 14; swShadow(x, 582, 56); swChar(n, x, y, swTall(n) * 1.06 + (n === 'jw' ? 20 : 0), { lean: Math.sin(t * 5.86 + i) * 0.04 }); });
       const fs = Math.round(24 * Math.min(UI, 1.25)); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 7; ctx.strokeStyle = '#2a0e44'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => { ctx.strokeText(l, W / 2, 238 + i * (fs + 8)); ctx.fillText(l, W / 2, 238 + i * (fs + 8)); }); button(b, WL.start); wbFade('#fff', 1 - t * 3);
     },
