@@ -16,7 +16,7 @@ const SW_TRACKS = ['tv', 'stroll', 'chase', 'florida', 'home'];
 let swLoading = false;
 function swLoad() {
   if (swLoading) return; swLoading = true;
-  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const tw = new Image(); tw.src = 'intro/crowd/devil.webp?v=1'; SW_IMG.devil = tw;
   for (const n of SW_TRACKS.concat(SW_FX.map(f => 'fx_' + f))) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
   try { if (document.fonts) document.fonts.load('48px Pacifico'); } catch (e) {}
@@ -232,7 +232,7 @@ function StrollForge() {
 // ---------- 2. the twister, on the way to somewhere else ----------
 function StrollTwister() {
   let t = 0, said = 0, bub = null; const LEN = 9.5; let wind = null;
-  const fly = [['anvil', 0.6, 1], ['stache', 1.4, -1], ['rb', 2.3, 1], ['jerry', 3.3, -1], ['cat', 4.6, 1], ['chick', 6.2, 1]];
+  const fly = [['anvil', 0.4, 1], ['wheel', 1, -1], ['stache', 1.6, -1], ['chicken', 2.2, 1], ['rb', 2.8, 1], ['jerry', 3.4, -1], ['barrel', 4.2, 1], ['outhouse', 5, -1], ['chair', 5.7, 1], ['chicken', 6.3, -1]], THINGS = ['wheel', 'barrel', 'chicken', 'outhouse', 'chair'];
   const rb = typeof LR_IMG !== 'undefined' ? LR_IMG.rb : null;
   return {
     update(dt) {
@@ -243,18 +243,22 @@ function StrollTwister() {
     },
     leave() { if (wind) try { wind.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); } catch (e) {} go(StrollTV()); },
     draw() {
-      const k = t / LEN, hue = swMix(32, 300, swEase((k - 0.35) / 0.6)), sat = swMix(28, 70, swEase((k - 0.3) / 0.7));
-      ctx.fillStyle = `hsl(${hue},${sat}%,24%)`; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.translate(W / 2, H / 2 - 10);   // looking down the funnel
-      for (let i = 0; i < 34; i++) { const q = ((i / 34 + t * 0.16) % 1), r = 30 + q * q * 1050; ctx.save(); ctx.rotate(t * (2.4 - q) + i * 0.9); ctx.strokeStyle = `hsla(${hue + i * 4},${sat}%,${52 + (i % 3) * 12}%,${0.16 + q * 0.4})`; ctx.lineWidth = 5 + q * 44; ctx.lineCap = 'round'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.62, 0, 0, 3.4 + (i % 4) * 0.5); ctx.stroke(); ctx.restore(); }
-      ctx.restore();
+      // looking down the funnel: the same painting three times, growing toward us and turning, the nearer ones faded in over the others
+      const k = t / LEN, pink = swEase((k - 0.45) / 0.45); ctx.fillStyle = '#4a321e'; ctx.fillRect(0, 0, W, H);
+      if (swHas('funnel')) {
+        ctx.save(); ctx.translate(W / 2, H / 2 - 10); const base = 1500, turn = t * -1.1;
+        ctx.save(); ctx.rotate(turn * 0.8); ctx.drawImage(SW_IMG.funnel, -base / 2, -base / 2, base, base); ctx.restore();
+        for (let i = 0; i < 3; i++) { const q = (i / 3 + t * 0.3) % 1, z = base * (1 + q * 1.1); ctx.save(); ctx.globalAlpha = Math.sin(q * Math.PI) * 0.62; ctx.rotate(turn * (1 + i * 0.12) + i * 2.1); ctx.drawImage(SW_IMG.funnel, -z / 2, -z / 2, z, z); ctx.restore(); }
+        ctx.restore();
+      }
+      if (pink > 0) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = pink; const g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 760); g.addColorStop(0, '#ffd23f'); g.addColorStop(0.35, '#ff4d9a'); g.addColorStop(1, '#3a1a9a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'color'; ctx.globalAlpha = pink * 0.62; ctx.fillRect(0, 0, W, H); ctx.restore(); }   // the 1980s are coming
       for (const [n, at, dir] of fly) {
         const q = (t - at) / 2.6; if (q < 0 || q > 1) continue; const a = q * 5.5 * dir + at, r = 80 + q * 620, x = W / 2 + Math.cos(a) * r, y = H / 2 + Math.sin(a) * r * 0.55, s = 0.3 + q * 1.1; let im, sx = 0, sw, sh, h = 190;
-        if (n === 'anvil') im = INTRO_IMG.anvil; else if (n === 'rb') im = rb; else if (n === 'stache') { im = INTRO_IMG.stache_gag; sw = 3; h = 250; } else if (n === 'jerry') { im = INTRO_IMG.jerry_walk; sw = 4; h = 320; } else if (n === 'cat' && typeof CATS_IMG !== 'undefined') im = CATS_IMG.M1; else im = SW_IMG.devil, sw = 1;
-        if (n === 'cat' || n === 'chick') { ctx.save(); ctx.translate(x, y); ctx.rotate(a * 1.4); ctx.scale(s, s); if (n === 'chick') fxJunk('wheel', 0, 0, 1.6); else fxJunk('barrel', 0, 0, 1.7); ctx.restore(); continue; }
+        if (THINGS.includes(n)) { if (!swHas('things')) continue; const z = n === 'outhouse' ? 330 : n === 'chicken' ? 210 : 230; ctx.save(); ctx.translate(x, y); ctx.rotate(n === 'chicken' ? Math.sin(t * 9 + at) * 0.35 : a * (n === 'wheel' ? 2.4 : 1.1)); ctx.scale(s * (n === 'chicken' && dir < 0 ? -1 : 1), s); ctx.drawImage(SW_IMG.things, THINGS.indexOf(n) * 320, 0, 320, 320, -z / 2, -z / 2, z, z); ctx.restore(); continue; }
+        if (n === 'anvil') { im = SW_IMG.anvil; h = 150; } else if (n === 'rb') im = rb; else if (n === 'stache') { im = INTRO_IMG.stache_gag; sw = 3; h = 250; } else if (n === 'jerry') { im = INTRO_IMG.jerry_walk; sw = 4; h = 320; }
         if (!im || !im.complete || !im.naturalWidth) continue; const fw = im.naturalWidth / (sw || 1), fh = im.naturalHeight, w = h * fw / fh;
         ctx.save(); ctx.translate(x, y); ctx.rotate(n === 'jerry' ? Math.sin(t * 3) * 0.5 : a * 1.2); ctx.scale(s, s); ctx.drawImage(im, sx, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
-        if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x, 160, W - 160), clamp(y - 110 * s, 110, 560), 300);
+        if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x + (x > W / 2 ? -190 : 190), 160, W - 160), clamp(y - 90 * s, 110, 560), 300);
       }
       // Wes tumbles, and every turn he's a little more 1985
       const spin = t * 2.1, side = Math.cos(spin * 1.5), h = 350 + Math.sin(t * 1.3) * 26, y = H / 2 + 190 + Math.sin(t * 2.1) * 24, young = t > 6.9 || (t > 5.2 && side < 0) || (t > 6.1 && Math.sin(t * 22) > 0);

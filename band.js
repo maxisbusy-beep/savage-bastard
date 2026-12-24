@@ -81,16 +81,14 @@ function BandForge() {
   const CUT = [[0, 'rope'], [1.7, 'german'], [2.8, 'wes'], [4.1, 'fall'], [6.1, 'hit'], [9.6, 'end']], at = n => CUT.find(c => c[1] === n)[0], IMPACT = 6.1;
   const say = (who, text, len) => { bub = { who, text, t: len || 1.3 + text.length * 0.045 }; swSay(who, text); };
   const sheet = (n, cols, f, x, y, h, axr, sq = 0) => { const im = INTRO_IMG[n]; if (!im || !im.complete || !im.naturalWidth) return; const fw = im.naturalWidth / cols, k = h / im.naturalHeight; ctx.save(); ctx.translate(x, y); ctx.scale(1 + sq * 0.5, 1 - sq); ctx.drawImage(im, f * fw, 0, fw, im.naturalHeight, -fw * k * axr, -h, fw * k, h); ctx.restore(); };
-  const anvil = (x, y, w, r = 0) => { const im = INTRO_IMG.anvil; if (!im || !im.complete || !im.naturalWidth) return; const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); };
-  const rope = (x0, y0, x1, y1, w, fray) => {   // twisted rope, coming apart in the middle
-    const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0); ctx.save(); ctx.translate(x0, y0); ctx.rotate(a); ctx.lineCap = 'round'; const n = Math.ceil(L / (w * 0.62));
-    for (let i = 0; i < n; i++) { const x = i * w * 0.62, k = Math.max(0, 1 - Math.abs(x / L - 0.5) * 9), ww = w * (1 - k * fray * 0.86); ctx.strokeStyle = INK; ctx.lineWidth = w * 0.62; ctx.beginPath(); ctx.moveTo(x, -ww * 0.42); ctx.lineTo(x + w * 0.5, ww * 0.42); ctx.stroke(); ctx.strokeStyle = i % 2 ? '#c79a5e' : '#b38549'; ctx.lineWidth = w * 0.42; ctx.stroke(); }
-    if (fray > 0) for (let i = 0; i < 9 * fray; i++) { const s = i % 2 ? 1 : -1, x = L / 2 + (i - 4) * w * 0.3; ctx.strokeStyle = '#d9b27a'; ctx.lineWidth = Math.max(1.5, w * 0.06); ctx.beginPath(); ctx.moveTo(x, 0); ctx.quadraticCurveTo(x + s * w * 0.4, -s * w * 0.7, x + s * w * (0.9 + (i % 3) * 0.3), -s * w * (0.7 + (i % 4) * 0.2) + Math.sin(t * 9 + i) * 2); ctx.stroke(); } ctx.restore(); };
+  const anvil = (x, y, w, r = 0) => { const im = SW_IMG.anvil; if (!swReady('anvil')) return; const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y); ctx.rotate(r); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore(); };
+  // a piece of the painted rope: cell c (0 whole, 1 frayed, 2 snapped, 3 knot and ring), from a to b in the picture, its top at (0, y), k = scale, st = stretch. Gives back where it ends
+  const rope = (c, a, b, y, k, st = 1, th = 1) => { if (swReady('rope')) ctx.drawImage(SW_IMG.rope, c * 230, a, 230, b - a, -115 * k * th, y, 230 * k * th, (b - a) * k * st); return y + (b - a) * k * st; };
   function room(z, cx, cy, o = {}) {   // the whole shop, seen by a camera at (cx, cy)
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cx, -cy);
     if (swReady('shop')) ctx.drawImage(SW_IMG.shop, 0, 0, W, H); else { ctx.fillStyle = '#4a2f1c'; ctx.fillRect(0, 0, W, H); }
     ppGlow(1180, 330, 420 + Math.sin(t * 9) * 16 + Math.sin(t * 23) * 8, 'rgba(255,140,40,0.8)', 0.7);
-    if (!o.empty) { const sw = Math.sin(t * 1.3) * 0.02 * (1 + hits * 0.4); if (!o.gone) { ctx.save(); ctx.translate(WX + 6, 66); ctx.rotate(sw); rope(0, 0, 0, AY - 100, 13, hits / NEED * 0.9); anvil(0, AY - 66, 150, -sw); ctx.restore(); }
+    if (!o.empty) { const sw = Math.sin(t * 1.3) * 0.02 * (1 + hits * 0.4); if (!o.gone) { ctx.save(); ctx.translate(WX + 6, 66); ctx.rotate(sw); const K = 0.23; let y = hits < 2 ? rope(0, 6, 420, -6, K) : rope(1, 90, 510, -6, K); y = rope(3, 300, 622, y - 1, K); anvil(-10, y + 24, 160, -sw); ctx.restore(); }
       ctx.fillStyle = `rgba(0,0,0,${o.shadow || 0.28})`; ctx.beginPath(); ctx.ellipse(WX, WY - 2, (o.shW || 120), (o.shW || 120) * 0.17, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(330, 666, 74, 13, 0, 0, 7); ctx.fill();
       sheet('german_gag', 3, bub && bub.who === 'german' ? 1 : 0, 330, 668, 330, 0.44);
       const f = swing < 0.1 ? 0 : swing < 0.2 ? 1 : swing < 0.42 ? 2 : swing < 0.6 ? 3 : 0, H_ = q0 >= 0 ? q0 : -1; ctx.save(); if (H_ >= 0) { const l = swEase((H_ - 1.5) / 0.7) * 1.45 + Math.sin(H_ * 6) * 0.05; ctx.translate(WX + 70, WY); ctx.rotate(l); ctx.translate(-WX - 70, -WY); } sheet('wes_work', 4, H_ >= 0 ? 3 : f, WX, WY, 372, 0.5, H_ >= 0 ? Math.max(0, 0.42 - H_ * 1.1) : 0); ctx.restore();
@@ -116,7 +114,9 @@ function BandForge() {
       if (shot === 'work') { const z = 1 + swEase(t / 2) * 0.06 + hits * 0.045, cy = swMix(H / 2, 320, hits / NEED); room(z, swMix(W / 2, 640, hits / NEED), cy); }
       else if (shot === 'rope') {   // close on the rope: it goes one strand at a time
         ctx.save(); ctx.translate(W / 2, H / 2); const z = 1 + k * 0.08; ctx.scale(z, z); ctx.translate(-W / 2, -H / 2); ctx.filter = 'none'; room(3.4, 646, 150, { empty: true }); wbFade('#0a0502', 0.45); const n = k < 0.45 ? 0.55 : k < 0.8 ? 0.7 : k < 1.05 ? 0.82 : k < 1.25 ? 0.92 : 1, tw = Math.sin(t * 60) * 3;
-        if (k < 1.5) rope(W / 2 + tw, -60, W / 2 - tw, 560, 86, n); else { const s = (k - 1.5) * 1500; rope(W / 2, -60, W / 2 + Math.sin(t * 40) * 26, 230 - s * 0.2, 86, 0.3); rope(W / 2, 330 + s, W / 2, 620 + s, 86, 0.3); } anvil(W / 2, 640 + (k > 1.5 ? (k - 1.5) * 1700 : 0), 560); ctx.restore(); ppGlow(W, 300, 700, 'rgba(255,140,40,0.8)', 0.5); }
+        const K = 1.3, d = k > 1.5 ? (k - 1.5) * 1700 : 0; ctx.save(); ctx.translate(W / 2 + tw, 60);
+        if (k < 0.45) rope(0, 6, 620, -190, K); else if (k < 1.5) { const s = 1 + (n - 0.7) * 5, up = (s - 1) * 28; rope(1, 6, 326, -190 - up, K); rope(1, 325, 341, 225 - up, K, 1 + up * 2 / 20.8); rope(1, 340, 624, 246 + up, K); }
+        else { rope(2, 6, 540, -260 - Math.min(90, (k - 1.5) * 500), K, 1 + Math.sin(t * 40) * 0.02); rope(1, 341, 624, 290 + d, K); } ctx.restore(); anvil(W / 2 - 50, 700 + d, 620); ctx.restore(); ppGlow(W, 300, 700, 'rgba(255,140,40,0.8)', 0.5); }
       else if (shot === 'german') { room(2.5 + k * 0.25, 345, 420, { gone: true }); }
       else if (shot === 'wes') { room(2.3 + k * 0.2, 640, 440, { gone: true, shadow: 0.6 }); wbFade('#0a0402', swEase(k / 1.2) * 0.45); }
       else if (shot === 'fall') {   // from up in the beams, in slow motion: he looks up, the anvil drops away from us toward him
