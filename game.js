@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v88 quieter Main Street';
+const VERSION = 'v89 birds fix';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
