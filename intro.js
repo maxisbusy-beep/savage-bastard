@@ -95,7 +95,7 @@ const FP_LOOKS = [
   { img: 'hardware', side: -1, hold: 5.0, cards: ['jerry'], people: [{ key: 'jerry', x: 0.48, y: 0.80, h: 0.49 }] },
   { img: 'blacksmith', side: 1, hold: 5.0, cardsOut: 2.6, cards: ['wes', 'german'], people: [{ key: 'german', x: 0.30, y: 0.80, h: 0.45 }, { key: 'wes', x: 0.53, y: 0.81, h: 0.48 }] },
   { img: 'janet', side: -1, cards: ['janet'], people: [{ key: 'janet', x: 0.48, y: 0.81, h: 0.48 }] },
-  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, fore: [0.36, 0.742, 0.15, 0.1], cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.435, y: 0.81, h: 0.40 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
+  { img: 'saloon-stable', side: 1, hold: 6.6, flex: true, fore: [0.36, 0.792, 0.15, 0.055], cards: ['angel', 'dusty'], people: [{ key: 'angel', x: 0.435, y: 0.81, h: 0.40 }, { key: 'dusty', x: 0.70, y: 0.81, h: 0.50 }] },
   { img: 'stef', side: 1, hold: 3.0, mirror: true, cards: ['stef'], people: [] },
 ];
 const FP_END = { img: 'jail-store', cards: ['jimmy', 'nancy'], people: [{ key: 'jimmy', x: 0.26, y: 0.80, h: 0.46 }, { key: 'nancy', x: 0.72, y: 0.80, h: 0.45 }] };
