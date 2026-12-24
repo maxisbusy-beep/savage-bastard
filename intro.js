@@ -20,8 +20,8 @@ const INTRO_ANIM = {
             seq: [[0, 0], [0.1, 1], [0.4, 2], [0.75, 3], [0.85, 4], [0.97, 5], [1.2, 6], [1.35, 7], [1.5, 8], [1.7, 9], [1.85, 10], [2.2, 11], [2.35, 12], [2.47, 13], [3.05, 14], [3.25, 15]] },
   angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_move', 48, 0.304, 0.985, 8], end: 8.35,   // a stern look, points somebody out of town, then all smiles again (48 frames from a video)
             seq: inTimes(0, 0.21, 0.42, 0.67, 0.83, 1.04, 1.25, 1.46, 1.62, 1.75, 1.88, 2.04, 2.17, 2.29, 2.42, 2.54, 2.67, 2.79, 2.92, 3.04, 3.21, 3.38, 3.58, 3.79, 4.04, 4.25, 4.5, 4.71, 4.96, 5.17, 5.42, 5.62, 5.75, 5.88, 6.04, 6.17, 6.29, 6.42, 6.58, 6.71, 6.88, 7.08, 7.25, 7.42, 7.62, 7.88, 8.04, 8.25) },
-  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.991], gag: ['jerry_wave', 4, 0.562, 0.991], end: 3.6,   // smile, surprised, waves: Max's original drawings (the first video changed his face)
-            seq: [[0, 1], [0.6, 2], [1.0, 3], [1.4, 2], [1.8, 3], [2.2, 2], [2.6, 3], [3.0, 2], [3.4, 0]] },
+  jerry:  { walk: ['jerry_walk', 4, 0.5, 0.991], gag: ['jerry_dukes_move', 48, 0.463, 0.987, 8], end: 7.31,   // dukes up, bobs, flinches from nothing, brushes off his shirt (48 frames from a video, his own face)
+            seq: inTimes(0, 0.17, 0.33, 0.46, 0.67, 0.83, 1, 1.17, 1.29, 1.42, 1.54, 1.71, 1.83, 1.96, 2.12, 2.25, 2.38, 2.58, 2.79, 2.92, 3.04, 3.17, 3.25, 3.46, 3.62, 3.83, 3.96, 4.08, 4.25, 4.38, 4.5, 4.58, 4.71, 4.88, 5.04, 5.17, 5.29, 5.46, 5.62, 5.79, 5.92, 6.04, 6.25, 6.42, 6.58, 6.79, 7, 7.21) },
   wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_move', 48, 0.633, 0.848, 8], end: 8.22,   // two heavy hammer blows, back on the shoulder, hand in the pocket (48 frames from a video)
             seq: inTimes(0, 0.25, 0.5, 0.75, 0.92, 1.08, 1.29, 1.5, 1.67, 1.83, 2, 2.17, 2.29, 2.42, 2.5, 2.62, 2.79, 2.96, 3.08, 3.17, 3.29, 3.42, 3.58, 3.67, 3.79, 3.88, 4.04, 4.21, 4.38, 4.54, 4.67, 4.79, 4.92, 5.08, 5.25, 5.42, 5.62, 5.88, 6.08, 6.29, 6.5, 6.75, 6.96, 7.17, 7.42, 7.67, 7.92, 8.12) },
   german: { walk: ['german_walk', 4, 0.503, 0.995], gag: ['german_gag', 3, 0.416, 0.993], seq: [[0, 0], [1.5, 1], [2.5, 2]] },
@@ -29,10 +29,20 @@ const INTRO_ANIM = {
             seq: inTimes(0, 0.17, 0.33, 0.46, 0.62, 0.79, 0.96, 1.17, 1.33, 1.54, 1.79, 1.96, 2.17, 2.42, 2.54, 2.67, 2.79, 2.96, 3.12, 3.33, 3.46, 3.54, 3.62, 3.71, 3.83, 3.96, 4.08, 4.21, 4.38, 4.54, 4.71, 4.92, 5.12, 5.33, 5.54, 5.71, 5.88, 6.04, 6.21, 6.38, 6.5, 6.62, 6.75, 6.83, 6.92, 7, 7.12, 7.25) },
   stache: { walk: ['stache_walk', 4, 0.53, 0.98], gag: ['stache_gag', 3, 0.506, 0.999], seq: [[0, 0], [1.0, 1], [1.55, 0], [1.95, 2], [2.9, 0]] },
 };
+// Main Street moves of people whose short `gag` sheet is still used in other games (48 frames each, from videos)
+const TOWN_MOVES = {
+  janet: { walk: ['janet_walk', 4, 0.496, 0.992], gag: ['janet_move', 48, 0.483, 0.990, 8], end: 7.60,   // smooths her apron, pushes up her glasses, waves you in, laughs, hands on hips (no bell)
+    seq: inTimes(0, 0.21, 0.33, 0.5, 0.67, 0.83, 0.96, 1.12, 1.29, 1.42, 1.58, 1.83, 2.08, 2.33, 2.46, 2.62, 2.75, 2.92, 3.04, 3.21, 3.42, 3.62, 3.83, 3.96, 4.08, 4.25, 4.38, 4.58, 4.71, 4.88, 5, 5.12, 5.25, 5.38, 5.54, 5.67, 5.79, 5.88, 6, 6.12, 6.25, 6.42, 6.67, 6.92, 7.08, 7.21, 7.33, 7.5) },
+  german: { walk: ['german_walk', 4, 0.503, 0.995], gag: ['german_move', 48, 0.481, 0.991, 8], end: 8.93,   // reads the map upside down, points one way, then the other, shrugs
+    seq: inTimes(0, 0.21, 0.42, 0.71, 0.96, 1.21, 1.5, 1.75, 1.92, 2.04, 2.17, 2.33, 2.54, 2.79, 3.08, 3.33, 3.5, 3.71, 3.92, 4.17, 4.29, 4.46, 4.62, 4.75, 4.88, 5.08, 5.33, 5.62, 5.79, 5.92, 6.04, 6.17, 6.38, 6.62, 6.79, 6.96, 7.12, 7.25, 7.38, 7.46, 7.67, 7.88, 8.04, 8.12, 8.25, 8.42, 8.62, 8.83) },
+  stache: { walk: ['stache_walk', 4, 0.53, 0.98], gag: ['stache_move', 48, 0.507, 0.771, 8], end: 9.77,   // glares left and right, hops out of his hat, bristles (Max's drawing), twirls his tips, taps a boot
+    seq: inTimes(0, 0.25, 0.54, 0.92, 1.17, 1.5, 1.83, 2.21, 2.38, 2.5, 2.62, 2.79, 3, 3.08, 3.12, 3.21, 3.33, 3.46, 3.67, 3.75, 3.83, 3.92, 4, 4.08, 4.21, 4.33, 4.5, 4.83, 5.12, 5.29, 5.5, 5.71, 5.92, 6.17, 6.33, 6.67, 7, 7.17, 7.42, 7.75, 8.08, 8.25, 8.54, 8.79, 9.08, 9.25, 9.42, 9.67) },
+};
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
-  ...Object.values(INTRO_ANIM).flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
+  ...[...Object.values(INTRO_ANIM), ...Object.values(TOWN_MOVES)].flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
+  if (INTRO_IMG[n]) continue;
   const im = new Image(); if (/_move$/.test(n)) im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
 }
 const introNeeds = () => Object.keys(INTRO_IMG).filter(n => !/_move$/.test(n));   // the big Main Street moves can finish loading during the opening
