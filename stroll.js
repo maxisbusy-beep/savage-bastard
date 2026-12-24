@@ -16,7 +16,7 @@ const SW_TRACKS = ['tv', 'stroll', 'chase', 'florida', 'home'];
 let swLoading = false;
 function swLoad() {
   if (swLoading) return; swLoading = true;
-  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake', 'bed', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + (['wake', 'jw', 'jw_hair', 'pals'].includes(n) ? 2 : 1); SW_IMG[n] = im; }
+  for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake_room', 'wake_german', 'bed', 'slippers', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'anvil', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + ({ jw: 2, pals: 2, jw_hair: 3, folks: 2, posse: 2, bed: 2 }[n] || 1); SW_IMG[n] = im; }
   const tw = new Image(); tw.src = 'intro/crowd/devil.webp?v=1'; SW_IMG.devil = tw;
   for (const n of SW_TRACKS.concat(SW_FX.map(f => 'fx_' + f))) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
   try { if (document.fonts) document.fonts.load('48px Pacifico'); } catch (e) {}
@@ -66,7 +66,7 @@ const swSay = (who, text) => townBabble(TOWN_VOICES[who] ? who : who[0] === 'g' 
 const SW_TALL = { jw: 246, tammy: 232, chip: 252, boomer: 250, john: 246, candle: 212, duck: 196, book: 204, baker: 240, goth: 240, smith: 236, proctor: 252, scot: 246,
   g1: 208, g2: 220, g3: 262, g4: 264, g5: 262, g6: 262, g7: 206, g8: 262, gdog: 92, a1: 246, a2: 224, a3: 204, a4: 184, a5: 158, a6: 292 };
 const swTall = n => SW_TALL[n.replace('_t', '')] || 240;
-// o: walk = where in the step (radians), or null to stand; stride, flip, lean, sq (squash), alpha, sx
+// o: walk = where in the step (radians), or null to stand; front = walking toward us; stride, flip, lean, sq (squash), alpha, sx
 function swChar(n, x, y, h, o = {}) {
   const m = SW_ART[n]; if (!m || !swHas(m.s)) return; const img = SW_IMG[m.s], k = h / m.h, sq = o.sq || 0;
   const mid = m.hip ? (m.hip.A[0] + m.hip.B[0]) / 2 * m.w : m.w * (o.ax === undefined ? 0.5 : o.ax);
@@ -79,10 +79,11 @@ function swChar(n, x, y, h, o = {}) {
   const leg = L => {
     const [hx, hy, ang] = m.hip[L], sg = L === 'A' ? -1 : 1;
     ctx.save(); ctx.translate(hx * m.w, hy * m.h);
-    if (walking) { ctx.rotate(ang - sg * amp * c); ctx.scale(1, 1 - 0.1 * Math.max(0, -sg * s)); }
+    if (walking && o.front) ctx.scale(1, 1 - 0.13 * Math.max(0, -sg * s));   // coming toward us: the painted legs, picked up one at a time
+    else if (walking) { ctx.rotate(ang - sg * amp * c); ctx.scale(1, 1 - 0.1 * Math.max(0, -sg * s)); }
     ctx.translate(-hx * m.w, -hy * m.h); part(m[L]); ctx.restore();
   };
-  ctx.translate(-mid, -m.h + (walking ? Math.abs(s) * m.h * -0.012 + (1 - Math.cos(amp * c)) * m.h * 0.4 : 0));
+  ctx.translate(-mid, -m.h + (walking ? Math.abs(s) * m.h * -0.012 + (o.front ? 0 : (1 - Math.cos(amp * c)) * m.h * 0.4) : 0));
   const back = m.front === 'A' ? 'B' : 'A'; leg(back); leg(m.front);
   if (walking) { ctx.translate(mid, m.h * 0.55); ctx.rotate((o.sway === undefined ? 0.018 : o.sway) * c); ctx.translate(-mid, -m.h * 0.55); }
   part(m.body); ctx.restore();
@@ -258,14 +259,10 @@ function StrollTwister() {
         if (n === 'anvil') { im = SW_IMG.anvil; h = 150; } else if (n === 'rb') im = rb; else if (n === 'stache') { im = INTRO_IMG.stache_gag; sw = 3; h = 250; } else if (n === 'jerry') { im = INTRO_IMG.jerry_walk; sw = 4; h = 320; }
         if (!im || !im.complete || !im.naturalWidth) continue; const fw = im.naturalWidth / (sw || 1), fh = im.naturalHeight, w = h * fw / fh;
         ctx.save(); ctx.translate(x, y); ctx.rotate(n === 'jerry' ? Math.sin(t * 3) * 0.5 : a * 1.2); ctx.scale(s, s); ctx.drawImage(im, sx, 0, fw, fh, -w / 2, -h / 2, w, h); ctx.restore();
-        if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x + (x > W / 2 ? -190 : 190), 160, W - 160), clamp(y - 90 * s, 110, 560), 300);
+        if (n === 'jerry' && q > 0.25) bubble(SL.twister.jerry, clamp(x, 160, W - 160), clamp(y - 165 * s, 110, 560), 300);
       }
-      // Wes tumbles, and every turn he's a little more 1985
-      const spin = t * 2.1, side = Math.cos(spin * 1.5), h = 350 + Math.sin(t * 1.3) * 26, y = H / 2 + 190 + Math.sin(t * 2.1) * 24, young = t > 6.9 || (t > 5.2 && side < 0) || (t > 6.1 && Math.sin(t * 22) > 0);
-      ctx.save(); ctx.translate(W / 2, y - h / 2); ctx.rotate(Math.sin(t * 1.7) * 0.5 + (t > 6.9 ? (t - 6.9) * -0.1 : 0)); ctx.scale(Math.max(0.3, Math.abs(side)) * (side < 0 ? -1 : 1), 1); ctx.translate(-W / 2, -(y - h / 2));
-      const im = INTRO_IMG.wes_walk; if (young) swChar('jw', W / 2, y, h); else if (im && im.complete && im.naturalWidth) { const fw = im.naturalWidth / 4, w = h * fw / im.naturalHeight; ctx.drawImage(im, 0, 0, fw, im.naturalHeight, W / 2 - w / 2, y - h, w, h); } ctx.restore();
-      if (young) for (let i = 0; i < 5; i++) swSpark(W / 2 + Math.cos(t * 3 + i * 1.26) * 170, y - h / 2 + Math.sin(t * 4 + i * 1.26) * 190, 9 + Math.sin(t * 9 + i) * 5);
-      if (bub) bubble(bub.text, W / 2 + 90, y - h + 30, 420);
+      // we see it through Wes's eyes, so his words go along the bottom
+      if (bub) { ctx.globalAlpha = Math.min(1, bub.t * 3); ctx.font = `italic bold ${Math.round(44 * Math.min(UI, 1.15))}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(30,12,8,0.9)'; ctx.strokeText(bub.text, W / 2, H - 70); ctx.fillStyle = '#ffe7a8'; ctx.fillText(bub.text, W / 2, H - 70); ctx.globalAlpha = 1; }
       if (t < 0.7) { ctx.fillStyle = `rgba(20,10,20,${1 - t / 0.7})`; ctx.fillRect(0, 0, W, H); } if (k > 0.9) { ctx.fillStyle = `rgba(255,255,255,${(k - 0.9) * 10})`; ctx.fillRect(0, 0, W, H); }
       swSkip();
     },
@@ -297,25 +294,31 @@ function swNameCard(card, k, col) {   // stripes shoot across, then the name in 
 }
 // [starts at, freezes at, what's on screen, name card]. The horns in the music hit on every freeze.
 const SW_SHOTS = [
-  [0, 99, 'street'], [3.1, 4, 'hair0', 'jw'], [6, 8, 'tammy', 'tammy'], [9.5, 10, 'chip', 'chip'], [11.4, 12, 'hair1', 'jw2'], [13.3, 14, 'boomer', 'boomer'],
-  [15.7, 99, 'ladies'], [17.2, 18, 'hair2', 'jw3'], [19.8, 22, 'john', 'john'], [23.7, 26, 'finale', 'title'],
+  [0, 99, 'street'], [3.1, 4, 'portrait0', 'jw'], [6.6, 12, 'trio'], [13.3, 14, 'portrait1', 'jw2'],
+  [15.7, 18, 'girls', 'girls'], [19.8, 22, 'john', 'john'], [23.7, 26, 'finale', 'title'],
 ];
+const SW_TRIO = [['blo', 8, ['#ff9ac0', '#7a3aa8', '#ffe08a']], ['bru', 10, ['#ffc46a', '#c0433a', '#fff0c0']], ['chip', 12, ['#8fe0d8', '#2f5fa8', '#fff0c0']]];   // [who, when the horns bring them in, colors]
 function StrollTV(at = 0) {
-  swLoad(); let t = 0, T = at - 1.1, started = false, last = -1, frozen = {}; const bits = SwBits(), END = 31.5;
+  wbLoad(); let t = 0, T = at - 1.1, started = false, last = -1, frozen = {}; const bits = SwBits(), END = 31.5;
   const sun = (c1, c2, c3) => { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c1); g.addColorStop(1, c2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.beginPath(); ctx.arc(W / 2, 330, 230, 0, 7); ctx.clip(); ctx.fillStyle = c3; ctx.fillRect(0, 0, W, H); ctx.fillStyle = c2; for (let i = 0; i < 7; i++) ctx.fillRect(0, 340 + i * 34, W, 6 + i * 3); ctx.restore(); };
   function shot(kind, lt, fz) {   // lt = seconds into the shot, held still after the freeze
-    if (kind === 'street') { const c = 700 + lt * 130; swStreet({ x: c, y: 150, z: 0.86 }, undefined); ['boomer', 'john', 'jw', 'tammy', 'chip'].forEach((n, i) => { const x = 330 + i * 150, y = 640 + (i % 2) * 24; swShadow(x, y, 60); swChar(n, x, y, swTall(n) * 1.2, { walk: lt * 6 + i * 1.7 }); });
+    if (kind === 'street') { const c = 700 + lt * 130; swStreet({ x: c, y: 150, z: 0.86 }, undefined); ['john', 'blo', 'jw', 'bru', 'chip'].forEach((n, i) => { const x = 330 + i * 150, y = 640 + (i % 2) * 24; swShadow(x, y, 60); swChar(n, x, y, swTall(n) * 1.2, { walk: lt * 6 + i * 1.7, front: true }); });
       ctx.fillStyle = 'rgba(255,220,150,0.18)'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = clamp(lt * 2 - 0.6, 0, 1); swScript(SL.tv.live, W / 2, 100, 44, '#fff', '#b0457a', 0.18); ctx.globalAlpha = 1; }
-    else if (kind.startsWith('hair')) { const h = +kind[4], z = 1.17 + lt * 0.05 + (fz ? 0.05 : 0); swPortrait(h, z, h === 1 ? 60 : h === 2 ? -30 : 0, h ? 40 : 54, (h === 1 ? 0.05 : h === 2 ? -0.05 : 0) + Math.sin(lt * 2) * 0.012);
+    else if (kind.startsWith('portrait')) { const b = kind === 'portrait1', z = 1.17 + lt * 0.05 + (fz ? 0.05 : 0); swPortrait(0, z, b ? 60 : 0, 54, (b ? 0.05 : 0) + Math.sin(lt * 2) * 0.012);
       if (!fz) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; for (let i = 0; i < 9; i++) { const y = 60 + i * 74, x = ((lt * 1500 + i * 390) % 1900) - 300; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 180, y - 8); ctx.stroke(); } } }
-    else if (kind === 'ladies') { swStreet({ x: 1240, y: 210, z: 1 }); const L = WB.on ? [['tammy', 300], ['bru', 640], ['blo', 980]] : [['g1', 160], ['a3', 330], ['book', 520], ['g7', 730], ['a1', 910], ['smith', 1100]]; const jx = -100 + lt * 980;
-      L.forEach(([n, x], i) => { const near = clamp(1 - Math.abs(jx - x) / 260, 0, 1), faint = jx > x + 60 ? swEase((jx - x - 60) / 200) : 0; swChar(n, x, 640, swTall(n) * 1.25, { lean: -faint * (i % 2 ? 0.5 : 0.3), sq: near * 0.2, flip: jx > x }); if (jx > x - 60 && Math.random() < 0.35) bits.add({ x: x + rand(-40, 40), y: 640 - swTall(n) * 1.2, vy: -160, vx: rand(-50, 50), max: 0.9, r: rand(9, 17), kind: 'heart', col: '#ff5a8a' }); });
-      swChar('jw', jx, 705, 330, { walk: lt * 8 }); }
-    else if (kind === 'finale') { const k = clamp(lt / 2.3, 0, 1); if (!fz) { swPortrait(2, 1.62 - k * 0.42, 190 * (1 - swEase(k)), 60 + 80 * (1 - swEase(k)), 0.12 * (1 - swEase(k))); for (let i = 0; i < 9; i++) { const y = 40 + i * 80, x = ((lt * 1700 + i * 390) % 1900) - 300; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 200, y - 8); ctx.stroke(); } } else swPortrait(3, 1.24, 0, 96); }
-    else { const C = { tammy: ['#ff9ac0', '#7a3aa8', '#ffe08a'], chip: ['#8fe0d8', '#2f5fa8', '#fff0c0'], boomer: ['#ffb36a', '#b8327a', '#ffe95a'], john: ['#ffd98a', '#c0433a', '#fff3d0'] }[kind]; sun(...C);
-      const x = kind === 'john' ? swMix(-200, W / 2, swEase(lt / 1.9)) : kind === 'boomer' ? swMix(W + 200, W / 2, swEase(lt / 0.65)) : W / 2, h = 690, b = fz ? 0 : Math.abs(Math.sin(lt * 6)) * 16;
-      swChar(kind, x, 860 - b, h * 1.12, { walk: kind === 'john' || kind === 'boomer' ? lt * 8 : lt * 5, flip: false, lean: Math.sin(lt * 5) * 0.03 });
-      if (kind === 'tammy') for (let i = 0; i < 4; i++) swSpark(W / 2 + Math.cos(lt * 2 + i * 1.6) * 210, 170 + Math.sin(lt * 3 + i * 2) * 110, 14); if (kind === 'boomer') for (let i = 0; i < 4; i++) { swSmall(i % 2 ? 'notes' : 'note', 330 - i * 40 - ((lt * 80 + i * 50) % 160), 260 - ((lt * 120 + i * 60) % 220), 76); } }
+    else if (kind === 'trio') {   // three pictures side by side, one more on every horn
+      SW_TRIO.forEach(([n, at, c], i) => {
+        const w = W / 3, a = swEase((T - at + 0.3) / 0.3), x0 = i * w, lt3 = Math.min(T, at) - at + 0.3, on = T >= at; ctx.save(); ctx.translate(0, (1 - a) * (i % 2 ? -H : H)); ctx.beginPath(); ctx.moveTo(x0 - (i ? 26 : 0), H); ctx.lineTo(x0 + (i ? 26 : 0), 0); ctx.lineTo(x0 + w + (i < 2 ? 26 : 0), 0); ctx.lineTo(x0 + w - (i < 2 ? 26 : 0), H); ctx.closePath(); ctx.clip();
+        const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); ctx.fillStyle = g; ctx.fillRect(x0 - 30, 0, w + 60, H); ctx.fillStyle = c[2]; ctx.beginPath(); ctx.arc(x0 + w / 2, 300, 170, 0, 7); ctx.fill();
+        const p = on ? 1 + 0.06 * Math.exp(-(T - at) * 8) : 1; swChar(n, x0 + w / 2, 1000 - Math.abs(Math.sin(lt3 * 6)) * 14, 880 * p); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; if (i) { ctx.beginPath(); ctx.moveTo(x0 - 26, H); ctx.lineTo(x0 + 26, 0); ctx.stroke(); }
+        if (on) { const s = swPop((T - at) * 3); ctx.save(); ctx.translate(x0 + w / 2, 600); ctx.rotate(-0.05); ctx.scale(s, s); swScript(SL.tv.trio[i], 0, 0, 100, '#fff', '#3a1248', 0.17); ctx.restore(); } ctx.restore(); });
+    }
+    else if (kind === 'girls') {   // he strolls past, they all look
+      swStreet({ x: 1240, y: 210, z: 1 }); const jx = -140 + lt * 340; [['bru', 250], ['tammy', 470], ['blo', 830], ['tammy', 1060]].slice(0, 3).forEach(([n, x], i) => { x += i * 60; const near = clamp(1 - Math.abs(jx - x) / 260, 0, 1); swShadow(x, 640, 62); swChar(n, x, 640, swTall(n) * 1.4, { lean: Math.sin(lt * 4 + i) * 0.03, sq: near * 0.2, flip: jx < x }); if (!fz && near > 0.3 && Math.random() < 0.2) bits.add({ x: x + rand(-40, 40), y: 640 - swTall(n) * 1.3, vy: -120, vx: rand(-40, 40), max: 1, r: rand(9, 15), kind: 'heart', col: '#ff5a8a' }); });
+      swShadow(jx, 705, 70); swChar('jw', jx, 705, 370, { walk: lt * 8, front: true }); }
+    else if (kind === 'finale') { const k = clamp(lt / 2.3, 0, 1); if (!fz) { swPortrait(0, 1.62 - k * 0.42, 190 * (1 - swEase(k)), 60 + 80 * (1 - swEase(k)), 0.12 * (1 - swEase(k))); for (let i = 0; i < 9; i++) { const y = 40 + i * 80, x = ((lt * 1700 + i * 390) % 1900) - 300; ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 200, y - 8); ctx.stroke(); } } else swPortrait(3, 1.24, 0, 96); }
+    else { sun('#ffd98a', '#c0433a', '#fff3d0');   // John walks in
+      swChar('john', swMix(-200, W / 2, swEase(lt / 1.9)), 860 - (fz ? 0 : Math.abs(Math.sin(lt * 6)) * 16), 773, { walk: lt * 8, front: true, lean: Math.sin(lt * 5) * 0.03 }); }
   }
   return {
     update(dt) {
@@ -323,6 +326,7 @@ function StrollTV(at = 0) {
       if (T < 0 && T + dt >= 0) { T = 0; } else T += dt;
       if (T >= 0 && !started) { started = true; swMusic('tv', { loop: false, vol: 0.8, at: T }); }   // music and picture start together
       if (t < 0.1 && !frozen.st) { frozen.st = 1; swFx('static', 0.8); }
+      SW_TRIO.forEach(([, at], i) => { if (T >= at && !frozen['t' + i]) { frozen['t' + i] = 1; buzz(30); } });
       SW_SHOTS.forEach((s, i) => { if (T >= s[1] && !frozen[i]) { frozen[i] = 1; buzz(30); if (s[2] === 'finale') { bits.burst(W / 2, 260, 50, SW_CONF, 620, 500); swFx('heal', 0.6, 1.3, 0.5); } } });
       if (T > END) this.leave();
     },
@@ -343,7 +347,8 @@ function StrollTV(at = 0) {
           if (k > 0.45) { ctx.save(); ctx.translate(W / 2, 606); ctx.rotate(-0.045); const q = swPop((k - 0.45) * 2); ctx.scale(q, q); swScript(SL.tv.title[1], 8, 8, 132, '#4fc3c8', null); swScript(SL.tv.title[1], 0, 0, 132, '#ff5a9a', '#fff', 0.12); swScript(SL.tv.title[1], 0, 0, 132, '#ff5a9a', null); ctx.restore(); }
           if (k > 0.7 && k < 1.6) { const r = Math.sin((k - 0.7) / 0.9 * Math.PI) * 34; swSpark(W / 2 + 3, 353, r); }   // the tooth
           if (k > 2.2) { ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.4; bigText(WB.on ? 'Tap to start' : 'Tap to go for a walk', W / 2, 40, 28, '#fff'); ctx.globalAlpha = 1; }
-        } else if (card) swNameCard(SL.tv[card], k / 1.4);
+        } else if (card === 'girls') { const p = swPop(k * 2.2); ctx.save(); ctx.translate(W / 2, 150); ctx.rotate(-0.04); ctx.scale(p, p); swScript(SL.tv.girls[0], 0, -30, 78, '#ffe9a8', '#3a1248', 0.17); swScript(SL.tv.girls[1], 0, 72, 96, '#fff', '#d8418a', 0.17); ctx.restore(); }
+        else if (card) swNameCard(SL.tv[card], k / 1.4);
         if (k < 0.16) { ctx.fillStyle = `rgba(255,255,255,${1 - k / 0.16})`; ctx.fillRect(0, 0, W, H); }
       }
       swCrt(t); swSkip();
