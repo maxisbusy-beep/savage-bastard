@@ -28,7 +28,7 @@ Object.assign(TOWN_VOICES, { bru: { snd: 'aah', pitch: 1.35, speed: 8, wobble: 0
 let wbLoading = false;
 function wbLoad() {
   swLoad(); if (wbLoading) return; wbLoading = true;
-  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
+  for (const n of ['shop', 'lookup', 'bud', 'inst', 'welcome', 'friends', 'friends_old', 'road_sky', 'road_sea', 'road_sand', 'road_road', 'road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'shakes', 'duo', 'face_john', 'face_john_t', 'face_jw', 'face_bru', 'face_blo', 'face_blo_t']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=1'; SW_IMG[n] = im; }
   const L = ['fx_clap']; for (let i = 0; i < 10; i++) L.push('band_' + i); for (let i = 0; i < 6; i++) L.push('fx_note' + i);
   for (const n of L) fetch('stroll/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n] = b; }).catch(() => {});
 }
@@ -202,7 +202,7 @@ function BandWalk(startX = 160) {
       const person = (p, n) => list.push([p.y, () => { const k = swDepth(p.y), hh = swTall(n) * k, s = p.flip ? -1 : 1, hop = end > 1 || WB.got.size > 5 ? beat * (end > 1 ? 16 : 5) : 0; swShadow(p.x, p.y, 54 * k); const q9 = H_[n] || []; if (q9.includes('sousaphone')) wbInst('sousaphone', p.x - s * 6 * k, p.y - hop - hh * 0.86, 1.45 * k, s * -0.06);   // the big horn sits behind his shoulders
         swChar(n, p.x, p.y - hop, hh, { walk: p.moving ? p.ph : null, flip: p.flip, lean: p.moving ? 0 : Math.sin(t * 5.86 + p.x) * (end ? 0.05 : 0.012) }); q9.forEach((q, i) => { if (q !== 'sousaphone') wbInst(q, p.x + s * (i ? -40 : 34) * k, p.y - hop - hh * 0.5, 0.66 * k, s * -0.2 + Math.sin(t * 5.86 + i) * 0.06); }); }]);
       pals.forEach(p => person(p, p.n)); person(me, 'jw'); list.sort((a, b) => a[0] - b[0]); for (const l of list) l[1]();
-      if (shakeH) { const s = shakeH, x = (me.x + s.h.x) / 2, y = 560; if (s.t < 1.1) { const u = Math.sin(clamp((s.t - 0.3) * 18, 0, 14)) * 16, k = swPop(s.t * 4); ctx.save(); ctx.translate(x, y + u); ctx.scale(k * 1.5, k * 1.5); wbShake(); ctx.restore(); } else { const q = clamp((s.t - 1.1) / 0.5, 0, 1), k = swPop(q); ppGlow(x, y + 20, 200, 'rgba(255,240,150,1)', 0.9); wbInst(s.h.inst, x, y + 20, 1.45 * k, Math.sin(t * 6) * 0.1); } }
+      if (shakeH) { const s = shakeH, x = (me.x + s.h.x) / 2, y = 560; if (s.t < 1.1) { const u = Math.sin(clamp((s.t - 0.3) * 18, 0, 14)) * 16, k = swPop(s.t * 4); ctx.save(); ctx.translate(x, y + u); ctx.scale(k * 1.12, k * 1.12); wbShake(homes.indexOf(s.h)); ctx.restore(); } else { const q = clamp((s.t - 1.1) / 0.5, 0, 1), k = swPop(q); ppGlow(x, y + 20, 200, 'rgba(255,240,150,1)', 0.9); wbInst(s.h.inst, x, y + 20, 1.45 * k, Math.sin(t * 6) * 0.1); } }
       if (hold && !shakeH) { const w = s2w(hold.x, hold.y); ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(w.x, clamp(w.y, 706, SW_ROAD.bot), 32 + Math.sin(t * 9) * 4, 12, 0, 0, 7); ctx.stroke(); } bits.draw(); ctx.restore();
       for (const b of bub) { const p = b.at || (b.who === 'jw' ? me : pals.find(q => q.n === b.who)); if (!p) continue; const y = b.at ? p.y : p.y - swTall(b.who) * swDepth(p.y); bubble(b.text, clamp((p.x - c.x) * Z, 150, W - 150), clamp((y - c.y) * Z, 210, 560), 380); }
       for (const p of pops) { ctx.globalAlpha = Math.min(1, p.t * 2.5); bigText(p.s, clamp((p.x - c.x) * Z, 240, W - 240), clamp((p.y - c.y) * Z - (1 - p.t) * 40, 170, 600), 48, '#ffe27a'); ctx.globalAlpha = 1; }
@@ -218,8 +218,8 @@ function BandWalk(startX = 160) {
   };
   return self;
 }
-function wbShake() {   // two hands, one shake
-  ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round'; for (const [s, sl, sk] of [[-1, '#2d2a30', '#f2c6a2'], [1, '#e9dcc0', '#dca982']]) { ctx.save(); ctx.scale(s, 1); ctx.fillStyle = sl; rrect(32, -17, 46, 34, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = sk; rrect(-14, -14, 52, 29, 13); ctx.fill(); ctx.stroke(); ctx.restore(); } ctx.fillStyle = '#f2c6a2'; for (let i = 0; i < 4; i++) { rrect(-10 + i * 1.5, -13 + i * 6.6, 22, 7.5, 3.5); ctx.fill(); ctx.lineWidth = 2.6; ctx.stroke(); } ctx.fillStyle = '#dca982'; ctx.save(); ctx.rotate(-0.5); rrect(-6, -22, 24, 11, 5); ctx.fill(); ctx.stroke(); ctx.restore();
+function wbShake(i) {   // John Wesley's hand and the neighbor's. i = which family, in street order
+  if (swReady('shakes')) ctx.drawImage(SW_IMG.shakes, (i % 3) * 420, Math.floor(i / 3) * 210, 420, 210, -210, -105, 420, 210);
 }
 
 // ---------- 4. the comic book ----------
@@ -287,7 +287,7 @@ function BandDrive() {
       const sx = 930 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700 && swReady('fl_sign')) ctx.drawImage(SW_IMG.fl_sign, sx - 180, 24, 360, 570);
       strip('road_road', 482, 238, 1);
       if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 246, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
+      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'shakes', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
       if (t < 5) { ctx.globalAlpha = Math.min(1, 5 - t); bigText(WL.honk, W / 2, 60, 32, '#fff'); ctx.globalAlpha = 1; } wbFade('#ffd6b2', 1 - t * 1.5); wbFade('#fff', (t - LEN + 0.6) / 0.6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { swMusicStop(0.5); go(BandDoor()); return; } honk = 0.5; swFx('horn', 0.8); }, debug: () => ({ t }),
