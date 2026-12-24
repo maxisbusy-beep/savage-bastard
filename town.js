@@ -32,9 +32,16 @@ const TOWN_GAMES = {
 // ---------- layout (spots in the Main Street painting, 4032 x 1022) ----------
 // x = where the person stands; in = how tall they are in real life (inches, hat not counted); b = their building [left, right]
 // Max (2026-12-22): Jimmy and Dusty are 6'4", Wes is 5'10". Everyone should fit under the porches.
-const TOWN_ZOOM = 1.3;                 // how close the camera is to the buildings (1 = whole painting fits top to bottom)
-const TOWN_INCH = 288 / 76;            // painting pixels per inch: a 6'4" man reaches just under the porch roofs
-const TOWN_PEOPLE = [
+// WHICH STREET (Max, v86 notes): 'shops' = the opening's shop pictures in Max's order
+// (Mark, Wes and Germán, Janet, Angel and Dusty, Stef's, Nancy, Jimmy; Carlsbad's lot first, the Mustache by Jimmy),
+// built by art/street2/build.py into intro/street2.webp. 'painting' = the old Main Street painting. To switch back, put 'painting'.
+const TOWN_STREET = 'shops';
+const TOWN_SHOPS = TOWN_STREET === 'shops';
+const TOWN_IMG = TOWN_SHOPS ? (() => { const im = new Image(); im.src = 'intro/street2.webp?v=1'; return im; })() : null;
+const TOWN_TW = TOWN_SHOPS ? 9110 : 4032, TOWN_TH = TOWN_SHOPS ? 940 : 1022;
+const TOWN_ZOOM = TOWN_SHOPS ? 1.0 : 1.3;   // how close the camera is to the buildings (1 = whole picture fits top to bottom)
+const TOWN_INCH = (TOWN_SHOPS ? 360 : 288) / 76;   // picture pixels per inch: a 6'4" man reaches just under the porch roofs
+const TOWN_PEOPLE_PAINTING = [
   { key: 'jimmy',  name: 'Marshal Jimmy',  x: 290,  in: 76, b: [80, 460] },
   { key: 'nancy',  name: 'Nancy',          x: 770,  in: 66, b: [470, 940] },
   { key: 'angel',  name: 'Angel',          x: 1110, in: 67, b: [945, 1330] },
@@ -47,6 +54,44 @@ const TOWN_PEOPLE = [
   { key: 'savage', name: 'The Savage Bastard', x: 3300, in: 0, b: [3170, 3660], plateX: 3345, noPlate: true },
   { key: 'stache', name: 'The Mustache',   x: 3780, in: 60, b: [3660, 4032] },
 ];
+const TOWN_PEOPLE_SHOPS = [
+  { key: 'house',  name: 'The Homestead',  x: 190,  in: 82, b: [0, 600], plateX: 230 },
+  { key: 'savage', name: 'The Savage Bastard', x: 1000, in: 0, b: [600, 1360], noPlate: true },
+  { key: 'jerry',  name: 'Jerry Mark',     x: 2080, in: 70, b: [1360, 2800] },
+  { key: 'wes',    name: 'Wes',            x: 3150, in: 70, b: [2800, 3360] },
+  { key: 'german', name: 'Germán',         x: 3560, in: 68, b: [3360, 3890] },
+  { key: 'janet',  name: 'Miss Janet',     x: 4390, in: 65, b: [3890, 4880] },
+  { key: 'angel',  name: 'Angel',          x: 5420, in: 67, b: [4880, 5620] },
+  { key: 'dusty',  name: 'Colonel Dusty',  x: 5800, in: 76, b: [5620, 6330] },
+  { key: 'nancy',  name: 'Nancy',          x: 7964, in: 66, b: [7690, 8300] },
+  { key: 'jimmy',  name: 'Marshal Jimmy',  x: 8620, in: 76, b: [8300, 8800] },
+  { key: 'stache', name: 'The Mustache',   x: 8950, in: 60, b: [8800, 9110] },   // next to Jimmy: he's Jimmy's mustache
+];
+const TOWN_PEOPLE = TOWN_SHOPS ? TOWN_PEOPLE_SHOPS : TOWN_PEOPLE_PAINTING;
+// Things placed in old-painting spots (medal prizes, Wes's sparks) move to the same building on the new street.
+// [old painting left, right] -> [new street left, right]; y: the porches are 1.25x bigger and the street sits 40 lower.
+const TOWN_OLDK = TOWN_SHOPS ? 1.25 : 1;
+const TOWN_REMAP = [
+  [0, 470, 8405, 9033, 0], [470, 945, 7645, 8306, 0], [945, 1330, 4898, 5595, 0], [1330, 1460, 1407, 2809, 0],
+  [1460, 1945, 3895, 4885, 0], [1945, 2400, 2853, 3841, 0], [2400, 2900, 5669, 6313, 0], [2900, 4032, 0, 1415, 1],
+];
+function townOld(x, y) {
+  if (!TOWN_SHOPS) return { x, y };
+  const r = TOWN_REMAP.find(r => x < r[1]) || TOWN_REMAP[TOWN_REMAP.length - 1];
+  return { x: r[2] + (x - r[0]) / (r[1] - r[0]) * (r[3] - r[2]), y: y * 1.25 - (r[4] ? 217.5 : 267.5) };
+}
+// medal prizes that sit up on a roof or sign get their own spot on the new street: old 'x,y' -> new [x, y]
+const TOWN_SPOTS = {
+  '165,362': [8900, 560],    // trophy fish: on the jail wall, right of the door
+  '330,300': [8445, 250],     // gold star: left end of the JAIL sign
+  '2660,372': [5991, 186],   // hog in the stable hayloft
+  '2100,352': [3015, 382],   // clay sparrow on the blacksmith porch roof
+  '2180,352': [3160, 380],   // roadrunner
+  '2300,262': [3450, 190],   // turkey up on the false front
+  '1880,455': [4575, 310],   // Best in the West ribbon on the JANET'S sign
+  '1555,862': [2450, 866],   // Lava soap crate by the hardware store
+  '2440,858': [3780, 866],   // horseless carriage by the blacksmith
+};
 for (const p of TOWN_PEOPLE) p.h = p.in * TOWN_INCH;
 // Main Street moves that differ from the opening's. Janet waves her cleaver like in the opening (no bell: Max, v86 notes).
 const TOWN_ANIM = {
@@ -56,7 +101,7 @@ const TOWN_ANIM = {
 };
 function townAnim(k) { const o = TOWN_ANIM[k], a = INTRO_ANIM[k]; return o && a && a.gag && a.gag[0] === o.replaces ? o : a; }
 const TOWN_PET_SCALE = 0.6;            // pets shrank with the people
-const TOWN_FEET = 910;                 // where everyone's boots touch the street, in the painting
+const TOWN_FEET = TOWN_SHOPS ? 870 : 910;   // where everyone's boots touch the street, in the picture
 const TOWN = { camX: null, music: null };   // remembers where you were on the street
 
 // Quiet background music: the middle of the theme song (from 8s to 40s), looped.
@@ -116,8 +161,8 @@ function townMusicStop() {
 }
 
 function Town() {
-  const z = H / IN_TH * TOWN_ZOOM, halfW = W / 2 / z, camY = IN_TH - H / 2 / z;   // street kept at the bottom of the screen
-  const minX = halfW, maxX = IN_TW - halfW;
+  const z = H / TOWN_TH * TOWN_ZOOM, halfW = W / 2 / z, camY = TOWN_TH - H / 2 / z;   // street kept at the bottom of the screen
+  const minX = halfW, maxX = TOWN_TW - halfW;
   const clampX = x => Math.max(minX, Math.min(maxX, x));
   let camX = TOWN.camX === null ? minX : clampX(TOWN.camX);
   let vel = 0, drag = null, t = 0, fadeIn = 1, leaving = null, hintA = TOWN.camX === null ? 1 : 0, dragged = false;
@@ -128,12 +173,21 @@ function Town() {
   for (const p of TOWN_PEOPLE) st[p.key] = { gag: -1, say: null, sayT: 0, next: rand(3, 12), shake: 0 };
   const bOpening = { x: W - 380, y: 18, w: 200, h: 58 }, bTitle = { x: W - 168, y: 18, w: 150, h: 58 }, bMedals = { x: 18, y: 18, w: 190, h: 58 }, bSettings = { x: W - 590, y: 18, w: 196, h: 58 };
   // new changes in town since last visit: glide there and make them sparkle
+  if (TOWN_SHOPS && !TOWN.moved) {   // pets and cats move to their owners' shops on the new street
+    TOWN.moved = true;
+    const home = { poodle: [5300, 110], bigdog: [6060, 120], janetdog: [4230, 90], W: [2990, 25], M: [3380, 30], G: [3700, 15], O: [3260, 30] };
+    for (const p of PETS.concat(CATS)) { const h = home[p.key]; if (h) { p.home = h[0]; p.roam = h[1]; } }
+  }
   const pets = TownPets(), cats = TownCats();
   const fresh = townChangesNew(); let freshT = fresh.length ? 6 : 0, freshI = 0;
-  if (fresh.length) { camX = clampX(fresh[0].x); townChangesSeen(fresh); }
+  const freshX = c => townOld(c.x, 0).x;
+  if (fresh.length) { camX = clampX(freshX(fresh[0])); townChangesSeen(fresh); }
 
   const w2s = (x, y) => ({ x: (x - camX) * z + W / 2, y: (y - camY) * z + H / 2 });
   const s2w = sx => (sx - W / 2) / z + camX;
+  const wOld = (x, y) => { const q = townOld(x, y); return w2s(q.x, q.y); };   // old-painting spot -> screen
+  const wPet = (x, y) => w2s(x, TOWN_SHOPS ? y * 1.25 - 267.5 : y);          // pets keep old heights, new x
+  const spot = (x, y) => { const q = TOWN_SHOPS && TOWN_SPOTS[x + ',' + y]; return q ? w2s(q[0], q[1]) : null; };
 
   function gagFrame(p, s) {
     const a = townAnim(p.key); if (!a) return 0;
@@ -195,7 +249,7 @@ function Town() {
     s.taps = (s.taps || 0) + 1;
     if (!lineKey) townBabble(p.key, line);
     s.say = line; s.sayT = 3.2; s.gag = 0; s.shake = 0.5;
-    if (p.key === 'wes') for (let i = 0; i < 20; i++) parts.push({ wx: 2268, wy: 735, vx: rand(-300, 300), vy: -rand(150, 500), g: 900, life: 0, max: rand(0.4, 0.9), r: rand(2, 5), kind: 'spark' });
+    if (p.key === 'wes') for (let i = 0; i < 20; i++) parts.push({ ...(q => ({ wx: q.x, wy: q.y }))(townOld(2268, 735)), vx: rand(-300, 300), vy: -rand(150, 500), g: 900, life: 0, max: rand(0.4, 0.9), r: rand(2, 5), kind: 'spark' });
   }
   function enter(p) {
     if (leaving) return;
@@ -223,7 +277,7 @@ function Town() {
         freshT -= dt; if (dragged) freshT = Math.min(freshT, 0.6);
         const per = 6 / fresh.length, i = clamp(Math.floor((6 - freshT) / per), 0, fresh.length - 1);
         if (i !== freshI) { freshI = i; vel = 0; }
-        if (!drag) camX = inLerp(camX, clampX(fresh[freshI].x), Math.min(1, dt * 3));
+        if (!drag) camX = inLerp(camX, clampX(freshX(fresh[freshI])), Math.min(1, dt * 3));
       }
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key];
@@ -237,21 +291,22 @@ function Town() {
       if (!tumble && nextTumble <= 0) tumble = { x: -120, y: H - 140, rot: 0, vx: rand(260, 360), hop: 0 };
       if (tumble) { tumble.x += tumble.vx * dt; tumble.rot += tumble.vx * dt / 60; tumble.hop += dt * 5; if (tumble.x > W + 150) { tumble = null; nextTumble = rand(9, 16); } }
       // drifting dust
-      if (Math.random() < dt * 3) parts.push({ wx: s2w(rand(0, W)), wy: rand(860, 1010), vx: rand(20, 60), vy: -rand(5, 20), g: 0, life: 0, max: rand(2, 3.5), r: rand(30, 70), kind: 'dust' });
+      if (Math.random() < dt * 3) parts.push({ wx: s2w(rand(0, W)), wy: TOWN_FEET + rand(-50, 100), vx: rand(20, 60), vy: -rand(5, 20), g: 0, life: 0, max: rand(2, 3.5), r: rand(30, 70), kind: 'dust' });
       for (const q of parts) { q.life += dt; q.wx += q.vx * dt; q.wy += q.vy * dt; q.vy += q.g * dt; }
       for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life > parts[i].max) parts.splice(i, 1);
     },
     draw() {
       ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
-      inTown({ x: camX, y: camY, z }, 0);
-      drawTownChanges(w2s, z, t, freshT > 0 ? fresh : null);
+      if (TOWN_SHOPS) { if (TOWN_IMG.complete && TOWN_IMG.naturalWidth) { const vw = W / z, vh = H / z; ctx.drawImage(TOWN_IMG, camX - vw / 2, camY - vh / 2, vw, vh, 0, 0, W, H); } }
+      else inTown({ x: camX, y: camY, z }, 0);
+      drawTownChanges(wOld, z * TOWN_OLDK, t, freshT > 0 ? fresh : null, spot);
       const hits = [];
       // people (left to right), with shadows
       for (const p of TOWN_PEOPLE) {
         const s = st[p.key], f = w2s(p.x, TOWN_FEET), hS = p.h * z;
         if (f.x < -300 || f.x > W + 300) continue;
         if (p.key === 'savage') continue;   // no wanted poster on the empty lot (Max, v86 notes); tapping the lot still gets a line
-        if (p.key === 'house') { fxHouse(f.x, f.y - 45 * z, t, 0.85 * z); hits.push({ p, box: { x: f.x - 130 * z, y: f.y - 320 * z, w: 260 * z, h: 290 * z } }); continue; }   // the homestead on the first lot (Carlsbad)
+        if (p.key === 'house') { fxHouse(f.x, f.y - 45 * z * TOWN_OLDK, t, 0.85 * z * TOWN_OLDK); { const k = z * TOWN_OLDK; hits.push({ p, box: { x: f.x - 130 * k, y: f.y - 320 * k, w: 260 * k, h: 290 * k } }); } continue; }   // the homestead on the first lot (Carlsbad)
         const a = townAnim(p.key), spec = a && (a.gag);
         const bob = Math.sin(t * 2.4 + p.x) * 0.008, sq = s.shake > 0.3 ? 1 - Math.sin((0.5 - s.shake) / 0.2 * Math.PI) * 0.04 : 1;
         ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + 4, hS * 0.22, 11, 0, 0, 7); ctx.fill();
@@ -261,7 +316,7 @@ function Town() {
         // a few comic touches while they do their thing
         // (no cartoon words or bursts on Main Street: Max, v86 notes)
       }
-      pets.draw(w2s, z * TOWN_PET_SCALE); cats.draw(w2s, z * TOWN_PET_SCALE);
+      pets.draw(wPet, z * TOWN_PET_SCALE * TOWN_OLDK); cats.draw(wPet, z * TOWN_PET_SCALE * TOWN_OLDK);
       // sparks and dust
       for (const q of parts) {
         const sp = w2s(q.wx, q.wy), k = q.life / q.max;
@@ -310,7 +365,7 @@ function Town() {
       let black = fadeIn;
       if (leaving) { black = Math.max(0, (leaving.k - 0.45) / 0.55); }
       if (black > 0) { ctx.fillStyle = `rgba(26,15,8,${Math.min(1, black)})`; ctx.fillRect(0, 0, W, H); }
-      if (!fx) inText('Loading Main Street...', W / 2, H / 2, 40);
+      if (!fx || (TOWN_SHOPS && !(TOWN_IMG.complete && TOWN_IMG.naturalWidth))) inText('Loading Main Street...', W / 2, H / 2, 40);
     },
     down(x, y) { if (leaving) return; drag = { x, last: x, lt: performance.now(), moved: 0 }; vel = 0; },
     move(x) {

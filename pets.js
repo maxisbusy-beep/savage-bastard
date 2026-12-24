@@ -75,7 +75,7 @@ function TownPets() {
         const hgt = img && img.naturalHeight ? img.naturalHeight * k : 100, wid = img && img.naturalWidth ? img.naturalWidth / petN(s.p, 'idle') * k : 100;
         petShadow(f.x, f.y, wid * 0.38);
         petFrame(s.p, s.anim, s.f, f.x, f.y, k, s.dir < 0);
-        if (s.sayT > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, s.sayT * 3); inBurst(f.x + s.dir * wid * 0.3, f.y - hgt - 20, s.say, Math.min(1, (1.4 - s.sayT) / 0.6), '#fff3d0'); ctx.restore(); }
+        // (no bark words on Main Street: Max, v86 notes; the bark sound still plays)
         this.hits.push({ s, box: { x: f.x - wid / 2, y: f.y - hgt, w: wid, h: hgt + 10 } });
       }
     },
