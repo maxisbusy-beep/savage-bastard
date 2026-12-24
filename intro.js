@@ -18,8 +18,8 @@ const INTRO_ANIM = {
   nancy:  { walk: ['nancy_walk', 4, 0.503, 0.994], gag: ['nancy_show', 16, 0.5, 0.951],
             // hands on hips, a look, a wagging finger, a laugh, then thumbs up and a wink (Max's 16 frames)
             seq: [[0, 0], [0.1, 1], [0.4, 2], [0.75, 3], [0.85, 4], [0.97, 5], [1.2, 6], [1.35, 7], [1.5, 8], [1.7, 9], [1.85, 10], [2.2, 11], [2.35, 12], [2.47, 13], [3.05, 14], [3.25, 15]] },
-  angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_move', 48, 0.304, 0.985, 8], end: 8.35,   // a stern look, points somebody out of town, then all smiles again (48 frames from a video)
-            seq: inTimes(0, 0.21, 0.42, 0.67, 0.83, 1.04, 1.25, 1.46, 1.62, 1.75, 1.88, 2.04, 2.17, 2.29, 2.42, 2.54, 2.67, 2.79, 2.92, 3.04, 3.21, 3.38, 3.58, 3.79, 4.04, 4.25, 4.5, 4.71, 4.96, 5.17, 5.42, 5.62, 5.75, 5.88, 6.04, 6.17, 6.29, 6.42, 6.58, 6.71, 6.88, 7.08, 7.25, 7.42, 7.62, 7.88, 8.04, 8.25) },
+  angel:  { walk: ['angel_walk', 4, 0.497, 0.999], gag: ['angel_stern_move', 48, 0.441, 0.992, 8], end: 8.77,   // a stern look, a wagging finger, a thumb over her shoulder, then a laugh and a wink (48 frames from a video, blue eyes)
+            seq: inTimes(0, 0.33, 0.54, 0.71, 0.88, 1.04, 1.17, 1.29, 1.46, 1.58, 1.71, 1.88, 2, 2.12, 2.33, 2.5, 2.71, 2.88, 3.08, 3.33, 3.54, 3.75, 3.96, 4.17, 4.33, 4.5, 4.71, 4.92, 5.17, 5.42, 5.71, 6, 6.17, 6.33, 6.5, 6.67, 6.83, 6.96, 7.08, 7.17, 7.33, 7.46, 7.62, 7.75, 7.96, 8.17, 8.42, 8.67) },
   jerry:  { walk: ['jerry_walk', 4, 0.5, 0.991], gag: ['jerry_dukes_move', 48, 0.463, 0.987, 8], end: 7.31,   // dukes up, bobs, flinches from nothing, brushes off his shirt (48 frames from a video, his own face)
             seq: inTimes(0, 0.17, 0.33, 0.46, 0.67, 0.83, 1, 1.17, 1.29, 1.42, 1.54, 1.71, 1.83, 1.96, 2.12, 2.25, 2.38, 2.58, 2.79, 2.92, 3.04, 3.17, 3.25, 3.46, 3.62, 3.83, 3.96, 4.08, 4.25, 4.38, 4.5, 4.58, 4.71, 4.88, 5.04, 5.17, 5.29, 5.46, 5.62, 5.79, 5.92, 6.04, 6.25, 6.42, 6.58, 6.79, 7, 7.21) },
   wes:    { walk: ['wes_walk', 4, 0.499, 0.995], gag: ['wes_move', 48, 0.633, 0.848, 8], end: 8.22,   // two heavy hammer blows, back on the shoulder, hand in the pocket (48 frames from a video)
@@ -93,7 +93,10 @@ const FP_ANIM = {
   // Jerry saws, is surprised to see you, puts up his dukes and flinches from nothing (the 48-frame Main Street move, middle of the bobbing left out). Max's original 4-frame sheets: keep this face (Max, 2026-12-23: don't change faces with upgrades)
   jerry: { work: ['jerry_work', 4, 0.536, 0.990], greet: ['jerry_greet', 4, 0.562, 0.991], rate: 2.5, look: 1.2, cover: [0, 0.56, 0.6],
            move: INTRO_ANIM.jerry, moveCut: [1, 2.58] },   // moveCut = seconds of the move that are skipped
-  wes:   { work: ['wes_work', 4, 0.447, 0.896], greet: ['wes_greet', 4, 0.504, 0.911], prop: ['anvil', 0.27] },
+  // Wes hammers a glowing iron (one blow every 1.33 s, 32 frames that loop), then looks up with a small smile and waves (40 frames).
+  // wes_work = his older drawings, still used in A Stroll in the Park
+  wes:   { work: ['wes_forge', 32, 0.524, 0.910, 8], greet: ['wes_hello', 40, 0.454, 0.980, 8], rate: 24, snap: true, look: 1.33, prop: ['anvil', 0.27], older: ['wes_work', 4, 0.447, 0.896],
+           move: { gag: ['wes_hello', 40, 0.454, 0.980, 8], seq: inTimes(0, 0.17, 0.29, 0.42, 0.54, 0.62, 0.75, 0.92, 1.12, 1.33, 1.46, 1.58, 1.75, 1.88, 2, 2.12, 2.25, 2.38, 2.5, 2.67, 2.79, 2.92, 3.04, 3.21, 3.38, 3.5, 3.67, 3.79, 3.96, 4.12, 4.25, 4.42, 4.62, 4.79, 4.92, 5.04, 5.21, 5.33, 5.46, 5.62) }, moveWait: 0 },
   // Germán sculpts a clay bird and paints it (16 frames, once through), then shows it off and waves it at you, a beat after Wes
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
             gseq: [[0, 0], [0.25, 4], [0.5, 5], [0.7, 6], [0.9, 7], [1.15, 8], [1.4, 9], [1.65, 10], [1.9, 11], [2.15, 10], [2.4, 9], [2.65, 7], [2.9, 5], [3.1, 0]] },
@@ -735,7 +738,7 @@ function Intro(next, seek = 0, opts = {}) {
       const gEnd = A.gseq ? look + A.gseq[A.gseq.length - 1][0] : waveEnd + 0.35;
       const greeting = !(flex && A.flex && lt > flex[0] && lt < flex[1]) && lt >= look && (A.move || lt <= gEnd);
       if (greeting && A.move) {   // a surprised look, then one of the long moves, which ends holding its last picture
-        const q = lt - look - 0.4, m = q < A.moveCut[0] ? q : q + A.moveCut[1] - A.moveCut[0];
+        const q = lt - look - (A.moveWait ?? 0.4), cut = A.moveCut, m = cut && q >= cut[0] ? q + cut[1] - cut[0] : q;
         if (q < 0) inFrame(A.greet, 0, x, feet, h, o); else inFrame(A.move.gag, inSeq(A.move, m), x, feet, h, o);
       }
       else if (greeting && A.gseq) {   // a hand-timed greeting: [seconds after noticing, frame], each pose melting into the next
@@ -757,7 +760,7 @@ function Intro(next, seek = 0, opts = {}) {
       inFrame(an.walk, 0, x, feet, h, { sy: breathe, rot: Math.sin(t * 1.6) * 0.01 });
     }
     if (A && A.prop) {   // the anvil stays put while he stops to wave
-      const look = A.look || 1.0, back = (A.waveEnd || 3.2) + 0.35;
+      const look = A.look || 1.0, back = A.move ? 1e9 : (A.waveEnd || 3.2) + 0.35;
       if (lt >= look && lt <= back) { const im = INTRO_IMG[A.prop[0]]; const pw = h * A.prop[1]; ctx.drawImage(im, x - pw / 2, feet - pw * im.naturalHeight / im.naturalWidth, pw, pw * im.naturalHeight / im.naturalWidth); }
     }
     return { x, top: feet - h, h };
