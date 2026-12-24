@@ -25,7 +25,7 @@ const TOWN_GAMES = {
   jerry: { name: 'Hey, Loser!', medal: 'jerry', start: () => { Weapons.used = null; go(JerryOpening()); }, done: () => save.jerryDone },
   german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
   janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
-  wes: { name: 'A Stroll in the Park', medal: 'stroll', start: () => go(StrollMenu()), done: () => save.strollDone },
+  wes: { name: 'A Stroll in the Park', medal: 'stroll', start: () => go(BandMenu()), done: () => save.strollDone },
   house: { name: 'Carlsbad', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
 };
 

@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v82 Angel behind the trough';
+const VERSION = 'v83 pause and notes';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -320,7 +320,7 @@ let scene = null;
 let ptr = null;
 function toGame(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
 // Phones only allow sound after a finished tap (finger lifted), so unlock audio on those too.
-function unlockAudio() { try { if (!ac) sfx('none'); if (ac && ac.state !== 'running') ac.resume(); } catch (e) {} }
+function unlockAudio() { if (Notes.paused) return; try { if (!ac) sfx('none'); if (ac && ac.state !== 'running') ac.resume(); } catch (e) {} }
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlockAudio, true);
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); if (ac && ac.state === 'suspended') ac.resume(); else if (!ac) sfx('none');
@@ -1033,7 +1033,7 @@ go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;   // never negative (the first frame can start before 'last')
-  scene.update(dt); scene.draw();
+  if (!Notes.paused) { scene.update(dt); scene.draw(); Notes.tick(dt); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

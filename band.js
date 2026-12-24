@@ -289,7 +289,7 @@ function BandDrive() {
       const sx = 930 + ((LEN - 3.6) * 900 + 1170 - d); if (sx < 1700 && swReady('fl_sign')) ctx.drawImage(SW_IMG.fl_sign, sx - 180, 24, 360, 570);
       strip('road_road', 482, 238, 1);
       if (k < 1 && swReady('street1', 'street2')) { ctx.save(); ctx.globalAlpha = 1 - k; swStreet({ x: 6000 + d, y: 246, z: 1 }); ctx.fillStyle = 'rgba(60,20,100,0.35)'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
-      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 'fl_palm1', 'fl_palm2', 'fl_sign', 'fl_door', 'fl_frame', 'shakes', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
+      bits.draw(); const y = 566 + (v > 0.02 ? Math.sin(t * 34) * 2 : 0); swShadow(620, 640, 225, 0.35); ppTool('car', 620, y, 430); if (k >= 1) strip('road_grass', 579, 117, 1); if (honk > 0) { ctx.save(); ctx.translate(900, 500); ctx.rotate(-0.1); swScript('HONK!', 0, 0, 60, '#ffe27a', '#d8418a', 0.2); ctx.restore(); }
       if (t < 5) { ctx.globalAlpha = Math.min(1, 5 - t); bigText(WL.honk, W / 2, 60, 32, '#fff'); ctx.globalAlpha = 1; } wbFade('#ffd6b2', 1 - t * 1.5); wbFade('#fff', (t - LEN + 0.6) / 0.6); swSkip();
     },
     tap(x, y) { if (swSkipHit(x, y)) { swMusicStop(0.5); go(BandDoor()); return; } honk = 0.5; swFx('horn', 0.8); }, debug: () => ({ t }),
