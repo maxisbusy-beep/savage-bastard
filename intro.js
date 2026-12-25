@@ -40,7 +40,7 @@ const TOWN_MOVES = {
 };
 // The last shot of the opening, everyone walking toward you: one step that repeats, 24 frames from a video, legs left out
 // because they're below the screen. loop = seconds per step, up = how far above the feet the picture ends (share of the height).
-// Whoever isn't in here yet uses their 4-frame walk.
+// The 4-frame walks are only used if one of these can't load.
 const INTRO_STRIDES = {
   jerry:  { sheet: ['jerry_stride', 24, 0.548, 1.317, 6], loop: 1.33, up: 0.261 },
   wes:    { sheet: ['wes_stride', 24, 0.542, 1.335, 6], loop: 1.42, up: 0.261 },
@@ -49,6 +49,7 @@ const INTRO_STRIDES = {
   dusty:  { sheet: ['dusty_stride', 24, 0.489, 1.341, 6], loop: 1.36, up: 0.260 },
   jimmy:  { sheet: ['jimmy_stride', 24, 0.506, 1.341, 6], loop: 1.42, up: 0.260 },
   angel:  { sheet: ['angel_stride', 24, 0.491, 1.339, 6], loop: 1.30, up: 0.260 },
+  nancy:  { sheet: ['nancy_stride', 24, 0.509, 1.330, 6], loop: 1.22, up: 0.260 },
   stache: { sheet: ['stache_stride', 24, 0.52, 0.924, 6], loop: 1.08, up: 0 },   // whole body, it walks in front
 };
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
@@ -114,7 +115,9 @@ const FP_ANIM = {
   german: { work: ['german_work', 16, 0.495, 0.965], greet: ['german_greet', 16, 0.499, 0.953], rate: 7.5, once: true, look: 2.0, cover: [15, 0.53],
             gseq: [[0, 0], [0.25, 4], [0.5, 5], [0.7, 6], [0.9, 7], [1.15, 8], [1.4, 9], [1.65, 10], [1.9, 11], [2.15, 10], [2.4, 9], [2.65, 7], [2.9, 5], [3.1, 0]] },
   // Janet chops roast beef with a cleaver (16 frames, once through), then waves the cleaver at you; her table stays in front
-  janet: { work: ['janet_work', 16, 0.521, 0.812], greet: ['janet_greet', 4, 0.607, 0.99], rate: 7.5, once: true, snap: true, look: 2.1, waveEnd: 3.6, cover: [14, 0.48] },
+  janet: { work: ['janet_work', 16, 0.521, 0.812], greet: ['janet_cleaver', 40, 0.586, 0.988, 8], rate: 7.5, once: true, snap: true, look: 2.1, cover: [14, 0.48],
+           move: { gag: ['janet_cleaver', 40, 0.586, 0.988, 8], seq: inTimes(0, 0.12, 0.21, 0.29, 0.42, 0.5, 0.58, 0.71, 0.83, 0.92, 1, 1.08, 1.17, 1.25, 1.33, 1.42, 1.5, 1.58, 1.67, 1.75, 1.83, 1.92, 1.96, 2.04, 2.08, 2.21, 2.29, 2.38, 2.46, 2.54, 2.58, 2.67, 2.75, 2.88, 2.96, 3.04, 3.12, 3.21, 3.29, 3.33) },
+           moveWait: 0, moveCut: [0.62, 1.2] },   // Max's drawings (janet_greet) as the start of a video; the still part before the wave is skipped
   // the flex-off: one 40-frame sheet each, played side by side (Dusty tips his hat and flexes, Angel waves,
   // Dusty looks over, Angel out-flexes him, Dusty swoons).
   dusty: { work: ['dusty_show', 40, 0.495, 0.993], rate: 6.5, once: true, look: 99 },
