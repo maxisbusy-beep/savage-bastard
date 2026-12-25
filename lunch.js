@@ -247,6 +247,9 @@ LD_JWALK.img.src = 'lunch/janet-walk.webp?v=1';
 // 0 smiling, 1 notepad, 2 ringing the bell, 3 "Git!" pointing, 4 arms wide (motherly), 5 kneeling with a bandage.
 const LD_JPOSE = { img: new Image(), cw: 318, ch: 478 };
 LD_JPOSE.img.src = 'lunch/janet-poses.webp?v=1';
+// Janet walking with empty hands: one step that repeats, 24 frames from a video (the 4-frame janet_walk stays as a fallback)
+const LD_JSTROLL = ['janet_stroll', 24, 0.493, 0.977, 8];
+INTRO_IMG.janet_stroll = new Image(); INTRO_IMG.janet_stroll.src = 'intro/janet_stroll.webp?v=1';
 function ldJanetPose(f, x, feetY, flip) {
   const P = LD_JPOSE, h = LD.janetH * 1.1, w = h * P.cw / P.ch;
   ctx.save(); ctx.translate(x, feetY); if (flip) ctx.scale(-1, 1);
@@ -638,7 +641,8 @@ function LunchRush() {
       } else if (tumble && Math.abs(tumble.x - tumble.tx) < 60) {
         // she's off helping the tumbleweed
       } else if (ja) {
-        if (janet.gag >= 0 && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janet.gag * 5) % 3), janet.x, janet.y, LD.janetH * 1.02);
+        if (janet.gag >= 0 && !moving && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janet.gag * 5) % 3), janet.x, janet.y, LD.janetH * 1.02);
+        else if (INTRO_IMG.janet_stroll.naturalWidth) inFrame(LD_JSTROLL, moving ? Math.floor(t * 36) : 6, janet.x, janet.y, LD.janetH);
         else if (INTRO_IMG[ja.walk[0]].complete) inFrame(ja.walk, moving ? Math.floor(t * 9) % 4 : 0, janet.x, janet.y - (moving ? Math.abs(Math.sin(t * 9)) * 5 : 0), LD.janetH);
       }
       if (!carrying) janet.carry.forEach((pl, k) => { const px = janet.x + (k ? -46 : 46), py = janet.y - LD.janetH * 0.55; ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py + 6, 30, 9, 0, 0, 7); ctx.fill(); ctx.stroke(); lrFood(pl.order[0], px, py - 6, 0.38); ldTicket(px + 22, py - 18, pl.table + 1, 0.5); });
