@@ -45,6 +45,9 @@ const INTRO_STRIDES = {
   jerry:  { sheet: ['jerry_stride', 24, 0.548, 1.317, 6], loop: 1.33, up: 0.261 },
   wes:    { sheet: ['wes_stride', 24, 0.542, 1.335, 6], loop: 1.42, up: 0.261 },
   german: { sheet: ['german_stride', 24, 0.506, 1.346, 6], loop: 1.17, up: 0.261 },
+  janet:  { sheet: ['janet_stride', 24, 0.493, 1.342, 6], loop: 1.25, up: 0.261 },
+  dusty:  { sheet: ['dusty_stride', 24, 0.489, 1.341, 6], loop: 1.36, up: 0.260 },
+  jimmy:  { sheet: ['jimmy_stride', 24, 0.506, 1.341, 6], loop: 1.42, up: 0.260 },
 };
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
