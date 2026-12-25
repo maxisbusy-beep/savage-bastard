@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v96 Angel and Wes';
+const VERSION = 'v97 no finger wag';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
