@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v99 more smooth walks';
+const VERSION = 'v100 Mustache walks smoothly';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

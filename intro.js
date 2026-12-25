@@ -48,6 +48,8 @@ const INTRO_STRIDES = {
   janet:  { sheet: ['janet_stride', 24, 0.493, 1.342, 6], loop: 1.25, up: 0.261 },
   dusty:  { sheet: ['dusty_stride', 24, 0.489, 1.341, 6], loop: 1.36, up: 0.260 },
   jimmy:  { sheet: ['jimmy_stride', 24, 0.506, 1.341, 6], loop: 1.42, up: 0.260 },
+  angel:  { sheet: ['angel_stride', 24, 0.491, 1.339, 6], loop: 1.30, up: 0.260 },
+  stache: { sheet: ['stache_stride', 24, 0.52, 0.924, 6], loop: 1.08, up: 0 },   // whole body, it walks in front
 };
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
@@ -694,7 +696,9 @@ function Intro(next, seek = 0, opts = {}) {
     // the Mustache leads the way
     const mph = wt * 2 + 0.25, img = INTRO_IMG.stache;
     ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(672, 722, 130, 14, 0, 0, 7); ctx.fill();
-    if (INTRO_ANIM.stache && INTRO_ANIM.stache.walk) inFrame(INTRO_ANIM.stache.walk, Math.floor(wt * 6), 672, 740, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.03 });
+    const mgo = INTRO_STRIDES.stache, mim = mgo && INTRO_IMG[mgo.sheet[0]];
+    if (mim && mim.naturalWidth) inFrame(mgo.sheet, Math.floor(wt / mgo.loop * mgo.sheet[1]), 672, 740, 240 * grow);
+    else if (INTRO_ANIM.stache && INTRO_ANIM.stache.walk) inFrame(INTRO_ANIM.stache.walk, Math.floor(wt * 6), 672, 740, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.03 });
     else sprite(img, 672, 740 - Math.abs(Math.sin(Math.PI * mph)) * 10, 240 * grow, { rot: Math.sin(Math.PI * mph) * 0.05 });
     // title slams in
     if (lt > 8) {
