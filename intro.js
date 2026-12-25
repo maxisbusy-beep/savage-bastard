@@ -38,10 +38,18 @@ const TOWN_MOVES = {
   stache: { walk: ['stache_walk', 4, 0.53, 0.98], gag: ['stache_move', 48, 0.507, 0.771, 8], end: 9.77,   // glares left and right, hops out of his hat, bristles (Max's drawing), twirls his tips, taps a boot
     seq: inTimes(0, 0.25, 0.54, 0.92, 1.17, 1.5, 1.83, 2.21, 2.38, 2.5, 2.62, 2.79, 3, 3.08, 3.12, 3.21, 3.33, 3.46, 3.67, 3.75, 3.83, 3.92, 4, 4.08, 4.21, 4.33, 4.5, 4.83, 5.12, 5.29, 5.5, 5.71, 5.92, 6.17, 6.33, 6.67, 7, 7.17, 7.42, 7.75, 8.08, 8.25, 8.54, 8.79, 9.08, 9.25, 9.42, 9.67) },
 };
+// The last shot of the opening, everyone walking toward you: one step that repeats, 24 frames from a video, legs left out
+// because they're below the screen. loop = seconds per step, up = how far above the feet the picture ends (share of the height).
+// Whoever isn't in here yet uses their 4-frame walk.
+const INTRO_STRIDES = {
+  jerry:  { sheet: ['jerry_stride', 24, 0.548, 1.317, 6], loop: 1.33, up: 0.261 },
+  wes:    { sheet: ['wes_stride', 24, 0.542, 1.335, 6], loop: 1.42, up: 0.261 },
+  german: { sheet: ['german_stride', 24, 0.506, 1.346, 6], loop: 1.17, up: 0.261 },
+};
 const inSeq = (a, lt) => { let f = a.seq[0][1]; for (const [tt, ff] of a.seq) if (lt >= tt) f = ff; return f; };
 const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
-  ...[...Object.values(INTRO_ANIM), ...Object.values(TOWN_MOVES)].flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0]))]) {
+  ...[...Object.values(INTRO_ANIM), ...Object.values(TOWN_MOVES)].flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0])), ...Object.values(INTRO_STRIDES).map(a => a.sheet[0])]) {
   if (INTRO_IMG[n]) continue;
   const im = new Image(); if (/_move$/.test(n) && n !== 'jerry_dukes_move') im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
 }
@@ -674,7 +682,9 @@ function Intro(next, seek = 0, opts = {}) {
       const feet = FEET + (c.d || 0), figH = HU * c.rel, h = figH * (c.full || 1);
       const bob = -Math.abs(Math.sin(Math.PI * 2 * ph)) * 11, rot = Math.sin(Math.PI * 2 * ph * 0.5) * 0.018;
       const an = INTRO_ANIM[c.key];
-      if (an && an.walk) inFrame(an.walk, Math.floor(ph * 4), c.x, feet + bob * 0.4, figH, { rot: rot * 0.3 });
+      const go = INTRO_STRIDES[c.key], im = go && INTRO_IMG[go.sheet[0]];
+      if (im && im.naturalWidth) inFrame(go.sheet, Math.floor((wt / go.loop + c.ph) * go.sheet[1]), c.x, feet - figH * go.up, figH);
+      else if (an && an.walk) inFrame(an.walk, Math.floor(ph * 4), c.x, feet + bob * 0.4, figH, { rot: rot * 0.3 });
       else sprite(img, c.x, feet - figH + bob, h, { ay: 0, rot });
     }
     ctx.restore();
