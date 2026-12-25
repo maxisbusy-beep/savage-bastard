@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v98 smoother walks';
+const VERSION = 'v99 more smooth walks';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
