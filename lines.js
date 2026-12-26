@@ -89,6 +89,10 @@ const HB_LINES = {
   hogStart: ["Nobody builds forts better than me.", "This fort is tremendous. Everybody says so.", "Fake birds!",
              "We're gonna build a wall. A wooden one.", "I have the best mud. The best.", "Nobody's ever seen a fort like this."],
   hogHit:   ["Sad!", "Wrong!", "Unfair!", "Rigged!", "Huge mistake!", "Not nice!"],
+  // the real Trump clips Max picked (voice/trump/t01.mp3 ... t16.mp3), in order: the words shown in the bubble while each one plays
+  hogTrump: ["Bing bing bong, bing bing!", "I'm gonna come!", "Obamna!", "This is a country where we speak English!", "The wall just got ten feet taller!",
+             "Quiet!", "Don't be rude!", "You are fake news!", "Mommy!", "He died like a dog!", "Bye bye!", "Bing bing bong bong, bing bing bing!",
+             "They indicted me!", "I love cows!", "I love Tesla!", "I'm gonna come!"],
   hogTap:   ["Quiet, piggy!", "Quiet, piggy!", "Tremendous!", "Believe me.", "Nobody knows forts like me. Nobody.", "This is the best fort. Many people are saying it.",
              "Fake news!", "Very unfair!", "We're gonna win so much!", "Huge!", "I know birds. I have the best birds.",
              "Total disaster!", "Sad!", "You're fired!", "Wrong!", "Make Allen Gulch great again!"],

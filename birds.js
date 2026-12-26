@@ -221,6 +221,22 @@ const HB_CLIPS = {
   german: { '¿Qué?': 'german_01' },
 };
 const HB_CLIPBUF = {};
+// the real Trump clips: voice/trump/t01..t16.mp3, words in HB_LINES.hogTrump (lines.js)
+const HB_TRUMP = { buf: [], loading: false };
+function hbTrumpLoad() {
+  if (HB_TRUMP.loading || !ac || !HB_LINES.hogTrump) return; HB_TRUMP.loading = true;
+  HB_LINES.hogTrump.forEach((_, i) => fetch('voice/trump/t' + String(i + 1).padStart(2, '0') + '.mp3?v=1').then(r => r.arrayBuffer())
+    .then(a => new Promise((ok, no) => ac.decodeAudioData(a, ok, no))).then(b => { HB_TRUMP.buf[i] = b; }).catch(() => {}));
+}
+let hbTrumpLast = -1, hbTrumpSrc = null;
+function hbTrumpSay() {   // plays one clip (never the same one twice in a row) and returns its words, or null if none is ready
+  if (!ac || ac.state !== 'running') return null;
+  const ready = HB_TRUMP.buf.map((b, i) => b ? i : -1).filter(i => i >= 0 && i !== hbTrumpLast); if (!ready.length) return null;
+  const i = pick(ready); hbTrumpLast = i;
+  if (hbTrumpSrc) try { hbTrumpSrc.stop(); } catch (e) {}
+  const s = ac.createBufferSource(); s.buffer = HB_TRUMP.buf[i]; s.connect(bus('voice')); s.start(); hbTrumpSrc = s;
+  return { txt: HB_LINES.hogTrump[i], secs: HB_TRUMP.buf[i].duration };
+}
 function hbClipsLoad() {
   if (!ac) return;
   for (const who in HB_CLIPS) for (const t in HB_CLIPS[who]) {
@@ -243,7 +259,7 @@ function hbPickLine(who, list) {   // recorded lines come up more often, so you 
 }
 const HB_MUSIC = { file: 'music/cumbia.mp3?v=5', volume: 0.3, buf: null, loading: false, src: null, gain: null };
 function hbMusicStart() {
-  hbClipsLoad();
+  hbClipsLoad(); hbTrumpLoad();
   if (HB_MUSIC.src || !ac || ac.state !== 'running') { if (!HB_MUSIC.buf && !HB_MUSIC.loading && ac) hbMusicLoad(); return; }
   if (!HB_MUSIC.buf) { hbMusicLoad(); return; }
   try {
@@ -576,6 +592,8 @@ function HappyBirds(levelIdx) {
       if (inside(bMenu, x, y)) { go(HappyBirdsMenu()); return; }
       if (state === 'clearing') { skipCats = true; return; }
       for (const h of hogs) if (!h.hb.dead && Math.hypot(x - h.position.x, y - h.position.y) < h.hb.r + 22) {
+        const tr = Math.random() < 0.75 ? hbTrumpSay() : null;   // mostly the real clips Max picked
+        if (tr) { hogSay = { txt: tr.txt, t: Math.max(1.8, tr.secs + 0.6), hog: h }; return; }
         let line = hbPickLine('hog', HB_LINES.hogTap); if (hogSay && hogSay.txt === line) line = hbPickLine('hog', HB_LINES.hogTap);
         hogSay = { txt: line, t: 2.4, hog: h }; hbSpeak(h.hb.boss ? 'hogboss' : 'hog', line); return;
       }
