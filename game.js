@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v106 Trump pigs';
+const VERSION = 'v107 Hispanics pig';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
