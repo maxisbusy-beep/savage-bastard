@@ -401,7 +401,7 @@ const RACE_LINES = {
   banner: 'Happy Birthday Dusty',
   party: {
     all: 'Happy birthday, Dusty!', wes: ["Got you a little somethin'.", 'We call her the Colonel Sanders.', "Stef's family in Germany sent an internal combustion engine.", 'I put it in a carriage.', 'Well, go on. Test her out!'],
-    dusty: ['Is that... Bernie?', 'I LOVE Bernie.', 'Does it have a horn?'], jimmy: 'All the brothers built it together.', tryIt: 'Try it.', nancy: '...Happy birthday, sweetheart.',
+    dusty: ['Is that... Bernie?', 'I LOVE Bernie.', 'Does it have a horn?'], jimmy: 'All the brothers built it together.', where: 'Where is it?', door: "It wouldn't fit through the door.", tryIt: 'Try it.', nancy: '...Happy birthday, sweetheart.',
   },
   lineup: ['The Savages', 'All six of them think they can beat a car'],
   honk: 'Tap to try the horn', how: ['Slide your finger to steer', 'Grab coal, then tap STEAM to go faster', 'Tap HORN to scare the cows'],
