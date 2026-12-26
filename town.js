@@ -26,6 +26,7 @@ const TOWN_GAMES = {
   german: { name: 'Happy Birds', medal: 'birds', start: () => go(HappyBirdsMenu()), done: () => save.birdsDone },
   janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
   wes: { name: 'A Stroll in the Park', medal: 'stroll', start: () => go(BandMenu()), done: () => save.strollDone },
+  ...(RC_LIVE ? { dusty: { name: 'The Colonel Sanders', medal: 'race', start: () => go(RaceMenu()), done: () => save.raceDone } } : {}),
   house: { name: 'Carlsbad', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
 };
 

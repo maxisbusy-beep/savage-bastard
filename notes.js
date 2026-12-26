@@ -12,6 +12,7 @@ const NOTE_PLACES = {
   JerryOpening: 'Jerry Mark: opening', Weapons: 'Jerry Mark: choose your weapon', WeaponTry: 'Jerry Mark: trying a weapon', OutOfWeapons: 'Jerry Mark: out of weapons', SoapToss: 'Jerry Mark: soap toss',
   HappyBirdsMenu: 'Happy Birds: menu', HappyBirds: 'Happy Birds', LunchMenu: 'Lunch Rush: menu', LunchRush: 'Lunch Rush', FixerMenu: 'Carlsbad: menu', FixerUpper: 'Carlsbad', FixerLater: 'Carlsbad: last screen',
   BandMenu: "Wes's game: menu", BandMesa: "Wes's game: the mesa and the Starbucks", StrollTwister: "Wes's game: twister", StrollTV: "Wes's game: TV show", BandTitle: "Wes's game: marching band title", BandWalk: "Wes's game: walk to marching band", BandComic: "Wes's game: comic book", PosseChase: "Wes's game: the run",
+  RaceMenu: "Dusty's race: menu", RaceParty: "Dusty's race: the party", RaceRun: "Dusty's race: driving", RaceStop: "Dusty's race: the ranger", RaceJump: "Dusty's race: the jump", RaceEnd: "Dusty's race: the finish",
   BandDrive: "Wes's game: car to Florida", BandDoor: "Wes's game: front door in Florida", BandPhoto: "Wes's game: group picture", StrollWake: "Wes's game: waking up", BandEnd: "Wes's game: last screen",
   StrollMenu: "Wes's old version: menu", StrollForge: "Wes's old version: the shop", StrollWalk: "Wes's old version: the stroll", PosseTitle: "Wes's old version: run title", PosseHow: "Wes's old version: how to play", StrollFlorida: "Wes's old version: Florida", StrollEnd: "Wes's old version: last screen",
 };
@@ -19,6 +20,7 @@ const NOTE_PLACES = {
 const NOTE_SPOTS = {
   Title: [1264, 16], Intro: [1090, 16], FlyDown: [1090, 16], Town: [330, 16], Lake: [1264, 16], LakeRun: [1030, 16], Talk: [1264, 16], JerryOpening: [1075, 16], Weapons: [1264, 16], WeaponTry: [1264, 16], OutOfWeapons: [1264, 16], SoapToss: [845, 16],
   HappyBirdsMenu: [1264, 630], HappyBirds: [1096, 16], LunchMenu: [1264, 16], LunchRush: [1114, 10], FixerMenu: [1264, 16], FixerUpper: [1112, 16], FixerLater: [1264, 16],
+  RaceMenu: [1264, 16], RaceRun: [1264, 16], RaceEnd: [1118, 16],
   BandMenu: [1264, 16], BandEnd: [1264, 16], StrollMenu: [1264, 16], StrollEnd: [1264, 16],
 };
 // called by game.js once every scene function exists: from then on each scene knows its own name
