@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v103 Janet rings the bell';
+const VERSION = 'v104 iPhone sound';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -320,7 +320,7 @@ let scene = null;
 let ptr = null;
 function toGame(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
 // Phones only allow sound after a finished tap (finger lifted), so unlock audio on those too.
-function unlockAudio() { if (Notes.paused) return; try { if (!ac) sfx('none'); if (ac && ac.state !== 'running') ac.resume(); } catch (e) {} }
+function unlockAudio() { if (Notes.paused) return; try { if (!ac) sfx('none'); if (ac && ac.state !== 'running') ac.resume(); appleUnlock(); } catch (e) {} }
 for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(ev, unlockAudio, true);
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); if (ac && ac.state === 'suspended') ac.resume(); else if (!ac) sfx('none');

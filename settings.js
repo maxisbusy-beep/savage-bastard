@@ -21,6 +21,37 @@ function busSet(kind, v) {
   if (ac && BUS.ctx === ac && BUS[kind]) try { BUS[kind].gain.setTargetAtTime(SETTINGS[kind], ac.currentTime, 0.03); } catch (e) {}
 }
 
+// ---------- iPhone and iPad sound ----------
+// Apple devices silence web games while the ring/silent switch is on silent, unless the page says it is a media player.
+// iOS 17+ has a setting for that. Older ones need a silent <audio> clip playing alongside the game.
+const APPLE_TOUCH = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const APPLE_SOUND = { session: false, clip: null, checking: false };
+try { if (APPLE_TOUCH && navigator.audioSession) { navigator.audioSession.type = 'playback'; APPLE_SOUND.session = navigator.audioSession.type === 'playback'; } } catch (e) {}
+function silentClip() {   // half a second of silence as a WAV file
+  const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), str = (at, s) => { for (let i = 0; i < s.length; i++) b[at + i] = s.charCodeAt(i); };
+  str(0, 'RIFF'); d.setUint32(4, 36 + n, true); str(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); str(36, 'data'); d.setUint32(40, n, true);
+  const a = document.createElement('audio'); a.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); a.loop = true; a.setAttribute('playsinline', ''); return a;
+}
+function appleUnlock() {   // called on every finished tap
+  if (!APPLE_TOUCH) return;
+  if (!APPLE_SOUND.session) {
+    if (!APPLE_SOUND.clip) APPLE_SOUND.clip = silentClip();
+    if (APPLE_SOUND.clip.paused) { const p = APPLE_SOUND.clip.play(); if (p) p.catch(() => {}); }
+  }
+  // after a call or switching apps, sound can claim to be running while its clock is stuck: restart it
+  if (APPLE_SOUND.checking || !ac || ac.state !== 'running') return;
+  const was = ac.currentTime; APPLE_SOUND.checking = true;
+  setTimeout(() => {
+    APPLE_SOUND.checking = false;
+    if (ac.state === 'running' && ac.currentTime === was && !document.hidden) ac.suspend().then(() => { if (!Notes.paused) return ac.resume(); }).catch(() => {});
+  }, 400);
+}
+if (APPLE_TOUCH) document.addEventListener('visibilitychange', () => {   // a media player would keep playing after you leave the game
+  if (document.hidden) { if (APPLE_SOUND.clip) APPLE_SOUND.clip.pause(); if (ac) ac.suspend().catch(() => {}); }
+  else if (ac && !Notes.paused) { if (APPLE_SOUND.clip) APPLE_SOUND.clip.play().catch(() => {}); ac.resume().catch(() => {}); }   // if the phone refuses, the next tap brings it back
+});
+
 // ---------- vibration (Android phones and tablets; iPhones ignore it) ----------
 function buzz(pattern) {
   if (!SETTINGS.haptics) return;
