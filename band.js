@@ -127,7 +127,7 @@ function BandMesa() {
 
 // ---------- 2. after the TV show: now it's a band game ----------
 function BandTitle() {
-  wbLoad(); WB.on = true; WB.got = new Set(); WB.notes = 0; WB.score = 0; WB.healed = 0; let t = 0; const b = { x: W / 2 - 250, y: 622, w: 500, h: 82 }, on = new Set([0, 1, 8]), SHOW = 3.6;
+  wbLoad(); WB.on = true; WB.got = new Set(); WB.notes = 0; WB.score = 0; WB.healed = 0; let t = 0; const b = { x: W / 2 - 320, y: 622, w: 640, h: 82 }, on = new Set([0, 1, 8]), SHOW = 3.6;
   return {
     update(dt) { t += dt; swDecode(); townMusicStop(); if (!WB_MIX.src) wbBandStart(on); },
     draw() {
@@ -136,7 +136,7 @@ function BandTitle() {
       if (swReady('march_a', 'march_b')) ctx.drawImage(Math.floor(bt) % 2 ? SW_IMG.march_b : SW_IMG.march_a, 0, 4 - Math.sin((bt % 1) * Math.PI) * 11, W, H);   // everybody in step: left, right, left, right
       const g = ctx.createLinearGradient(0, 0, 0, 230); g.addColorStop(0, 'rgba(58,18,72,0.7)'); g.addColorStop(1, 'rgba(58,18,72,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 230);
       const s = swPop(t * 1.8) * (1 + beat * 0.03); ctx.save(); ctx.translate(W / 2 + 24, 96); ctx.rotate(-0.03); ctx.scale(s, s); swScript(WL.title[0], -270, -62, 44, '#ffe9a8', '#2a0e44', 0.2); swScript(WL.title[1], 9, 22, 98, '#4fc3c8', null); swScript(WL.title[1], 0, 15, 98, '#ff5a9a', '#fff', 0.12); swScript(WL.title[1], 0, 15, 98, '#ff5a9a', null); ctx.restore();
-      const a = swEase((t - SHOW) / 0.5); if (a > 0) { ctx.save(); ctx.translate(0, (1 - a) * 220); const fs = Math.round(25 * Math.min(UI, 1.2)); ctx.fillStyle = 'rgba(42,14,68,0.72)'; ctx.fillRect(0, 530, W, 200); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => ctx.fillText(l, W / 2, 556 + i * (fs + 9))); button(b, WL.start); ctx.restore(); } wbFade('#fff', 1 - t * 3);
+      const a = swEase((t - SHOW) / 0.5); if (a > 0) { ctx.save(); ctx.translate(0, (1 - a) * 220); const fs = Math.round(25 * Math.min(UI, 1.2)); ctx.fillStyle = 'rgba(42,14,68,0.72)'; ctx.fillRect(0, 530, W, 200); ctx.font = `bold ${fs}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; WL.how.forEach((l, i) => { fitFont('bold', fs, l, W - 80); ctx.fillText(l, W / 2, 556 + i * (fs + 9)); }); button(b, WL.start); ctx.restore(); } wbFade('#fff', 1 - t * 3);
     },
     tap(x, y) { if (t < 0.4) return; if (t < SHOW) { t = SHOW; return; } if (inside(b, x, y)) { swFx('pop'); wbBandStop(0.3); go(BandWalk()); } },
   };
