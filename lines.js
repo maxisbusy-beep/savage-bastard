@@ -92,7 +92,7 @@ const HB_LINES = {
   // the real Trump clips Max picked (voice/trump/t01.mp3 ... t16.mp3), in order: the words shown in the bubble while each one plays
   hogTrump: ["Bing bing bong, bing bing!", "I'm gonna come!", "Obamna!", "This is a country where we speak English!", "The wall just got ten feet taller!",
              "Quiet!", "Don't be rude!", "You are fake news!", "Mommy!", "He died like a dog!", "Bye bye!", "Bing bing bong bong, bing bing bing!",
-             "They indicted me!", "I love cows!", "I love Tesla!", "I'm gonna come!"],
+             "They indicted me!", "I love cows!", "I love Tesla!", "I'm gonna come!", "Who's number one with Hispanics?"],
   hogTap:   ["Quiet, piggy!", "Quiet, piggy!", "Tremendous!", "Believe me.", "Nobody knows forts like me. Nobody.", "This is the best fort. Many people are saying it.",
              "Fake news!", "Very unfair!", "We're gonna win so much!", "Huge!", "I know birds. I have the best birds.",
              "Total disaster!", "Sad!", "You're fired!", "Wrong!", "Make Allen Gulch great again!"],
