@@ -338,7 +338,8 @@ function FlyDown(next, skip) {
   function drawStreet(z, oy, roll) {
     const img = FP_IMG.street, iw = img.naturalWidth, ih = img.naturalHeight;
     const sw = iw / z, sh = ih / z, sx = FP_VP[0] * iw * (1 - 1 / z), sy = clamp(FP_VP[1] * ih * (1 - 1 / z), 0, ih - sh);
-    ctx.save(); ctx.translate(W / 2, H / 2 + oy); ctx.rotate(roll); ctx.scale(1.03, 1.03);
+    const cover = 1.03 + Math.abs(oy) * 2 / H + Math.abs(roll) * 1.4;   // big enough that no edge shows while we tip and drop (Max v94: a yellow strip showed at the bottom)
+    ctx.save(); ctx.translate(W / 2, H / 2 + oy); ctx.rotate(roll); ctx.scale(cover, cover);
     ctx.drawImage(img, sx, sy, sw, sh, -W / 2, -H / 2, W, H); ctx.restore();
   }
   // Max's painting of him from behind (intro/fly/bastard.webp); his movement sheets come later

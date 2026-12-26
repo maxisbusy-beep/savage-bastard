@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v109 Trump only';
+const VERSION = 'v112 Trump only';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

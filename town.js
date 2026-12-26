@@ -33,11 +33,11 @@ const TOWN_GAMES = {
 // x = where the person stands; in = how tall they are in real life (inches, hat not counted); b = their building [left, right]
 // Max (2026-12-22): Jimmy and Dusty are 6'4", Wes is 5'10". Everyone should fit under the porches.
 // WHICH STREET (Max, v86 notes): 'shops' = the opening's shop pictures in Max's order
-// (Mark, Wes and Germán, Janet, Angel and Dusty, Stef's, Nancy, Jimmy; Carlsbad's lot first, the Mustache by Jimmy),
+// (Mark, Wes and Germán, Janet, Angel and Dusty, Nancy, Jimmy, then Stef's shop at the end; Carlsbad's lot first, the Mustache by Jimmy),
 // built by art/street2/build.py into intro/street2.webp. 'painting' = the old Main Street painting. To switch back, put 'painting'.
 const TOWN_STREET = 'shops';
 const TOWN_SHOPS = TOWN_STREET === 'shops';
-const TOWN_IMG = TOWN_SHOPS ? (() => { const im = new Image(); im.src = 'intro/street2.webp?v=1'; return im; })() : null;
+const TOWN_IMG = TOWN_SHOPS ? (() => { const im = new Image(); im.src = 'intro/street2.webp?v=2'; return im; })() : null;
 const TOWN_TW = TOWN_SHOPS ? 9110 : 4032, TOWN_TH = TOWN_SHOPS ? 940 : 1022;
 // The street picture is wider than many tablets' graphics chips can hold in one piece, so it's drawn from upright strips.
 const TOWN_STRIP = 1500;
@@ -98,16 +98,16 @@ const TOWN_PEOPLE_SHOPS = [
   { key: 'janet',  name: 'Miss Janet',     x: 4390, in: 65, b: [3890, 4880] },
   { key: 'angel',  name: 'Angel',          x: 5420, in: 67, b: [4880, 5620] },
   { key: 'dusty',  name: 'Colonel Dusty',  x: 5800, in: 76, b: [5620, 6330] },
-  { key: 'nancy',  name: 'Nancy',          x: 7964, in: 66, b: [7690, 8300] },
-  { key: 'jimmy',  name: 'Marshal Jimmy',  x: 8620, in: 76, b: [8300, 8800] },
-  { key: 'stache', name: 'The Mustache',   x: 8950, in: 60, b: [8800, 9110] },   // next to Jimmy: he's Jimmy's mustache
+  { key: 'nancy',  name: 'Nancy',          x: 6649, in: 66, b: [6330, 6985] },
+  { key: 'jimmy',  name: 'Marshal Jimmy',  x: 7305, in: 76, b: [6985, 7480] },
+  { key: 'stache', name: 'The Mustache',   x: 7620, in: 60, b: [7480, 7730] },   // next to Jimmy: he's Jimmy's mustache
 ];
 const TOWN_PEOPLE = TOWN_SHOPS ? TOWN_PEOPLE_SHOPS : TOWN_PEOPLE_PAINTING;
 // Things placed in old-painting spots (medal prizes, Wes's sparks) move to the same building on the new street.
 // [old painting left, right] -> [new street left, right]; y: the porches are 1.25x bigger and the street sits 40 lower.
 const TOWN_OLDK = TOWN_SHOPS ? 1.25 : 1;
 const TOWN_REMAP = [
-  [0, 470, 8405, 9033, 0], [470, 945, 7645, 8306, 0], [945, 1330, 4898, 5595, 0], [1330, 1460, 1407, 2809, 0],
+  [0, 470, 7090, 7718, 0], [470, 945, 6330, 6991, 0], [945, 1330, 4898, 5595, 0], [1330, 1460, 1407, 2809, 0],
   [1460, 1945, 3895, 4885, 0], [1945, 2400, 2853, 3841, 0], [2400, 2900, 5669, 6313, 0], [2900, 4032, 0, 1415, 1],
 ];
 function townOld(x, y) {
@@ -117,8 +117,8 @@ function townOld(x, y) {
 }
 // medal prizes that sit up on a roof or sign get their own spot on the new street: old 'x,y' -> new [x, y]
 const TOWN_SPOTS = {
-  '165,362': [8900, 560],    // trophy fish: on the jail wall, right of the door
-  '330,300': [8445, 250],     // gold star: left end of the JAIL sign
+  '165,362': [7585, 560],    // trophy fish: on the jail wall, right of the door
+  '330,300': [7130, 250],     // gold star: left end of the JAIL sign
   '2660,372': [5991, 186],   // hog in the stable hayloft
   '2100,352': [3015, 382],   // clay sparrow on the blacksmith porch roof
   '2180,352': [3160, 380],   // roadrunner

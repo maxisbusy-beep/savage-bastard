@@ -19,20 +19,27 @@ const CROWD_IMG = {};
 for (const k in CROWD_ART) { const im = new Image(); im.src = `intro/crowd/${k}.webp?v=1`; CROWD_IMG[k] = im; }
 
 // ---------- on the street (looking down Main Street) ----------
-// Spots are fractions of the street picture. y = where the feet touch, h = how tall, x0 -> x1 = where they cross.
-// (the undertaker and paperboy stay between the hitching rails, Max v86: he looked like he'd walk through the fence)
-// period = seconds between crossings, cross = seconds a crossing takes, phase shifts when they start, dir 1 = to the right.
+// Max (v94): only one or two people walk; the rest stand about, and when they notice the Savage Bastard
+// they look scared and run off down the street. Nobody pops in or out mid-street.
+// Spots are fractions of the street picture. y = where the feet touch, h = how tall.
+// Walkers cross from one edge of the screen to the other: x0 -> x1, period = seconds between crossings,
+// cross = seconds a crossing takes, phase shifts when they start, dir 1 = to the right.
 const CROWD_STREET = [
-  { key: 'lady',       y: 0.618, h: 0.080, x0: 0.40, x1: 0.60, period: 26, cross: 20, phase: 4,  dir: 1 },
-  { key: 'prospector', y: 0.625, h: 0.085, x0: 0.38, x1: 0.62, period: 30, cross: 24, phase: 14, dir: -1 },
-  { key: 'devil',      y: 0.610, h: 0.150, x0: 0.33, x1: 0.68, period: 38, cross: 16, phase: 22, dir: 1, alpha: 0.85 },
-  { key: 'paperboy',   y: 0.700, h: 0.150, x0: 0.27, x1: 0.72, period: 15, cross: 9.5, phase: 3,  dir: -1 },
-  { key: 'undertaker', y: 0.690, h: 0.190, x0: 0.27, x1: 0.72, period: 23, cross: 15, phase: 11, dir: 1 },
-  { key: 'tonic',      y: 0.715, h: 0.190, x0: 0.20, x1: 0.82, period: 19, cross: 15, phase: 0,  dir: 1 },
-  { key: 'farmer',     y: 0.735, h: 0.190, x0: 0.18, x1: 0.84, period: 25, cross: 21, phase: 16, dir: -1 },
+  { key: 'devil',      y: 0.610, h: 0.150, x0: 0.33, x1: 0.68, period: 38, cross: 16, phase: 22, dir: 1, alpha: 0.85 },   // a dust devil spins up and dies down
   { key: 'rider',      y: 0.790, h: 0.290, x0: -0.25, x1: 1.25, period: 17, cross: 1.6, phase: 15.5, dir: 1 },
+  { key: 'paperboy',   y: 0.870, h: 0.300, x0: -0.15, x1: 1.15, period: 19, cross: 8, phase: 9, dir: -1 },
   { key: 'tumble',     y: 0.950, h: 0.140, x0: -0.15, x1: 1.15, period: 9,  cross: 3.6, phase: 2,  dir: 1, hop: 1 },
 ];
+// Folks standing about: f = the frame they stand in (feet together), flip = facing left,
+// scare = when (intro seconds) they spot him, to = where they run to (far end of the street, by the jail).
+const CROWD_STAND = [
+  { key: 'lady',       x: 0.45, y: 0.618, h: 0.080, f: 10, flip: false, scare: 1.3, to: [0.41, 0.586] },
+  { key: 'prospector', x: 0.57, y: 0.626, h: 0.085, f: 7,  flip: true,  scare: 1.6, to: [0.62, 0.588] },
+  { key: 'undertaker', x: 0.36, y: 0.690, h: 0.190, f: 19, flip: false, scare: 1.8, to: [0.40, 0.590] },
+  { key: 'tonic',      x: 0.64, y: 0.715, h: 0.190, f: 9,  flip: true,  scare: 1.4, to: [0.60, 0.590] },
+  { key: 'farmer',     x: 0.44, y: 0.735, h: 0.190, f: 7,  flip: false, scare: 2.0, to: [0.43, 0.592] },
+];
+const CROWD_HORIZON = 0.57, CROWD_RUN = 1.7;   // things shrink to nothing at the horizon; seconds a run takes
 // draw one frame with its feet on (x, feetY), hS tall, in whatever transform is set
 function crowdFrame(key, f, x, feetY, hS, flip, alpha) {
   const img = CROWD_IMG[key], a = CROWD_ART[key]; if (!img || !img.complete || !img.naturalWidth) return;
@@ -49,15 +56,33 @@ function fpStreetCrowd(t, P, s) {
   // the vulture circles high over town
   const vx = 0.5 + 0.22 * Math.sin(t * 0.16), vy = 0.16 + 0.03 * Math.sin(t * 0.45), vp = P(vx, vy);
   crowdFrame('vulture', t * CROWD_ART.vulture.fps, vp.x, vp.y, 0.055 * s, Math.cos(t * 0.16) < 0);
-  // far to near, so closer folks cover the ones behind them
+  // the folks standing about: they spot him, jump, and run off down the street, getting smaller
+  for (const c of CROWD_STAND) {
+    const q = t - c.scare;
+    if (q > 0.35 + CROWD_RUN) continue;   // gone round the corner
+    let fx = c.x, fy = c.y, f = c.f, flip = c.flip, lift = 0, a = 1;
+    if (q > 0 && q <= 0.35) lift = Math.sin(q / 0.35 * Math.PI) * 0.18;   // startled jump
+    if (q > 0.35) {
+      const k = (q - 0.35) / CROWD_RUN, e = k * k * (1.6 - 0.6 * k);
+      fx = c.x + (c.to[0] - c.x) * e; fy = c.y + (c.to[1] - c.y) * e;
+      flip = c.to[0] < c.x; f = c.f + q * CROWD_ART[c.key].fps * 2.6; a = Math.min(1, (1 - k) / 0.3);
+      lift = Math.abs(Math.sin(q * 11)) * 0.06;
+    } else if (q > 0.2) flip = c.to[0] < c.x;
+    const sh = Math.max(0.05, (fy - CROWD_HORIZON) / (c.y - CROWD_HORIZON)), p = P(fx, fy), h = c.h * s * sh;
+    ctx.save(); ctx.globalAlpha *= a;
+    crowdShadow(p.x, p.y, h * (c.key === 'farmer' || c.key === 'prospector' ? 0.4 : 0.18));
+    crowdFrame(c.key, f, p.x, p.y - lift * h, h, flip);
+    ctx.restore();
+  }
+  // the walkers, far to near, so closer ones cover the ones behind them
   for (const c of CROWD_STREET) {
     const q = ((t + c.phase) % c.period + c.period) % c.period; if (q > c.cross) continue;
     const k = q / c.cross, fx = c.dir > 0 ? c.x0 + (c.x1 - c.x0) * k : c.x1 - (c.x1 - c.x0) * k;
     const p = P(fx, c.y), h = c.h * s;
     const hop = c.hop ? Math.abs(Math.sin(q * 4.5)) * h * 0.35 : 0;
-    const fade = c.x0 > 0 ? Math.min(1, k / 0.06, (1 - k) / 0.06) : 1;   // folks who start or stop mid-street fade in and out
+    const fade = c.x0 > 0 ? Math.min(1, k / 0.15, (1 - k) / 0.15) : 1;   // only the dust devil starts mid-street: it spins up and dies down
     ctx.save(); ctx.globalAlpha *= fade;
-    if (c.key !== 'devil') crowdShadow(p.x, p.y, h * (c.key === 'rider' || c.key === 'farmer' || c.key === 'prospector' ? 0.4 : c.hop ? 0.35 : 0.18) * (1 - hop / h * 0.6));
+    if (c.key !== 'devil') crowdShadow(p.x, p.y, h * (c.key === 'rider' ? 0.4 : c.hop ? 0.35 : 0.18) * (1 - hop / h * 0.6));
     crowdFrame(c.key, q * CROWD_ART[c.key].fps, p.x, p.y - hop, h, c.dir < 0, c.alpha);
     ctx.restore();
     if (c.key === 'rider') for (let i = 0; i < 5; i++) {   // dust behind the horse

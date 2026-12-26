@@ -1,5 +1,5 @@
 # Builds intro/street2.webp: Main Street made from the opening's shop pictures (Max, v86 notes).
-# Order: Carlsbad lot (from the old painting), Hardware, Blacksmith, Janet's, Saloon+Stable, Stef's, General Store, Jail.
+# Order: Carlsbad lot (from the old painting), Hardware, Blacksmith, Janet's, Saloon+Stable, General Store, Jail, Stef's.
 # Each piece is scaled so its porch is the same height (a 6'4" man fits under it), and its boardwalk front lands on F.
 # Prints the segment table that town.js uses (TOWN_STREET2).
 import json, sys
@@ -14,9 +14,9 @@ P = [
   ('blacksmith', 'blacksmith',   170, 1430, 370, 770),
   ('janet',      'janet',        240, 1350, 396, 780),
   ('saloon',     'saloon-stable', 50, 1550, 410, 770),
-  ('stef',       'stef',          50, 1550, 360, 760),
   ('store',      'jail-store',   830, 1530, 375, 720),
   ('jail',       'jail-store',    60,  820, 375, 720),
+  ('stef',       'stef',          50, 1550, 360, 760),   # Max v94: Stef's shop at the end
 ]
 pieces = []
 # the Carlsbad lot: the right end of the old painting (old y 830 = its boardwalk line), 1.25x
