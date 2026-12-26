@@ -20,6 +20,8 @@ const MEDAL_GAMES = [
     goals: ['Move out of the house', 'Move out by age 20', 'Move out at 18'] },
   { key: 'stroll', who: 'wes', title: 'A Stroll in the Park',
     goals: ['Make it to Florida', 'Turn back all 22 neighbors', 'All 22, with one hand laid on him at most'] },
+  ...(RC_LIVE ? [{ key: 'race', who: 'dusty', title: 'The Colonel Sanders',
+    goals: ['Finish the race', 'Finish in 1st place', 'Finish 1st with 40 presents'] }] : []),
 ];
 const LAKE_TINS = 11;
 
@@ -32,7 +34,7 @@ function medalOf(key) {
     return st >= 15 ? 3 : st >= 10 ? 2 : 1;
   }
   // games finished before medals existed count as bronze
-  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : key === 'remedy' ? save.remedyDone : key === 'stroll' ? save.strollDone : false;
+  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : key === 'remedy' ? save.remedyDone : key === 'stroll' ? save.strollDone : key === 'race' ? save.raceDone : false;
   return Math.max((save.medals && save.medals[key]) || 0, done ? 1 : 0);
 }
 function medalTotal() { return MEDAL_GAMES.reduce((a, g) => a + medalOf(g.key), 0); }
@@ -43,6 +45,7 @@ function bestText(key) {
   if (key === 'remedy') { const n = save.remedy ? rxStarsTotal() : 0; return n ? `Best: ${n} of 30 stars` : 'Not played yet'; }
   if (key === 'fixer') { const b = save.fixer; return b && b.best ? `Best: moved out at age ${b.best}` : 'Not played yet'; }
   if (key === 'stroll') { const b = save.stroll; return b ? `Best: ${b.healed} of 22 turned back, hands laid on: ${b.touched}` : 'Not played yet'; }
+  if (key === 'race') { const b = save.race; return b ? `Best: ${RC_TH[b.place]} place, ${b.gifts} presents` : 'Not played yet'; }
   const sv = save.birds; if (!sv) return 'Not played yet';
   const st = sv.stars.reduce((a, b) => a + (b || 0), 0), sc = sv.best.reduce((a, b) => a + (b || 0), 0);
   return `Best: ${st} of 15 stars, ${sc.toLocaleString()} points`;

@@ -393,3 +393,26 @@ const BAND_LINES = {
   honk: 'Tap to honk',
   home: "You're home now",
 };
+
+// ---------- Dusty's birthday race (race.js) ----------
+const RC_LIVE = false;   // true = Dusty's race opens from Main Street and shows on the medal board (turn on once the Savages are painted)
+const RACE_LINES = {
+  title: 'The Colonel Sanders', sub: "Dusty's birthday race",
+  banner: 'Happy Birthday Dusty',
+  party: {
+    all: 'Happy birthday, Dusty!', wes: ["Got you a little somethin'.", 'We call her the Colonel Sanders.', "Stef's family in Germany sent an internal combustion engine.", 'I put it in a carriage.', 'Well, go on. Test her out!'],
+    dusty: ['Is that... Bernie?', 'I LOVE Bernie.', 'Does it have a horn?'], jimmy: 'All the brothers built it together.', tryIt: 'Try it.', nancy: '...Happy birthday, sweetheart.',
+  },
+  honk: 'Tap to try the horn', how: ['Slide your finger to steer', 'Grab coal, then tap STEAM to go faster', 'Tap HORN to scare the cows'],
+  dusty: ['Yee-haw!', "She's got some giddy-up!", 'Best birthday ever!'], hit: ['Sorry, ma\'am!', 'Wes is gonna kill me.', "That'll buff out."],
+  savages: ['Nice wagon, cousin!', "What's that thing eat?", 'Happy birthday!', 'My horse is embarrassed.', 'You call that a horse?', 'Is that Bernie Sanders?!', 'Save us some cake!'],
+  ranger: ['Pull that contraption over!', 'Step out of the carriage, Colonel.', 'Walk the line for me.', "What's in the jar?", 'Straight as an arrow. Happy birthday, sir.', "Hmm. I'm writin' that down as dancin'. Happy birthday."],
+  stop: { how: 'Slide to keep Dusty on the line', dusty: ['But it\'s my birthday.', 'Lemonade.'] },
+  jump: ["Now, nobody told Dusty the bridge was out.", "And nobody told the bridge about Dusty."], bridge: "We'll take the long way.",
+  end: { wes: 'So? How do you like her?', dusty: ["Wes, she's the best thing I ever...", '...I love it.'], jerry: 'I SAID use more than one screw!', jimmy: 'It was a group effort.' },
+};
+MEDAL_LINES.push(
+  ['race', 1, 'wes', "She only had to run once. That's all I promised."],
+  ['race', 2, 'angel', 'First place. He slept in the driving goggles.'],
+  ['race', 3, 'dusty', 'Bernie would be proud.'],
+);
