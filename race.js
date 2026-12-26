@@ -1,0 +1,370 @@
+// =====================================================================
+//  THE SAVAGE BASTARD  -  DUSTY'S BIRTHDAY RACE
+//  The party > Wes's present > the race (seen from behind the car) >
+//  the ranger > the big jump > the finish, where it all falls apart.
+//  Try it with ?scene=race. The words are RACE_LINES in lines.js.
+//  Uses the drawing and sound helpers in stroll.js.
+// =====================================================================
+const RL = RACE_LINES;
+
+// ---------- settings (easy to tweak). Distances are in meters, speeds in meters a second ----------
+const RC = {
+  cruise: 31, steam: 50, steamTime: 2.4, rough: 17, road: 6,       // road = from the middle to the edge
+  town: 900, desert: 2700, jump: 4050, end: 4650, ranger: 1500,    // where the town ends, the desert ends, the jump, the finish, the ranger
+  riders: [27.6, 28.2, 28.7, 29.2, 29.6, 30],                      // how fast each of the Savages rides
+  gold: 40,                                                        // presents for the gold medal
+};
+Object.assign(TOWN_VOICES, { ranger: { snd: 'aah', pitch: 0.62, speed: 6, wobble: 0.03, gruff: 1 }, sav0: { snd: 'aah', pitch: 0.8, speed: 7, wobble: 0.1 }, sav1: { snd: 'aah', pitch: 1.3, speed: 8, wobble: 0.12 }, sav2: { snd: 'aah', pitch: 0.6, speed: 6, wobble: 0.06 },
+  sav3: { snd: 'ooh', pitch: 1.5, speed: 9, wobble: 0.1 }, sav4: { snd: 'aah', pitch: 0.95, speed: 9, wobble: 0.16 }, sav5: { snd: 'ooh', pitch: 1.15, speed: 7, wobble: 0.08 } });
+
+// ---------- pictures and sounds (loaded when the game is opened) ----------
+const RC_IMG = {}; let rcLoading = false;
+const RC_FX = ['metal', 'chuff', 'hoof', 'siren', 'steam', 'crunch', 'moo', 'boing', 'collapse', 'cheer', 'beep', 'go', 'grab'];
+function rcLoad() {
+  if (rcLoading) return; rcLoading = true;
+  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'desert', 'canyon', 'gap', 'road']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=1'; RC_IMG[n] = im; }
+  for (const n of RC_FX.map(f => 'fx_' + f).concat('funk')) fetch('race/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n === 'funk' ? n : 'fx_rc_' + n.slice(3)] = b; }).catch(() => {});
+  rcSong.load();
+}
+const rcHas = n => RC_IMG[n] && RC_IMG[n].complete && RC_IMG[n].naturalWidth > 0;
+const rcReady = () => ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'desert', 'canyon', 'gap', 'road'].every(rcHas);
+const rcFx = (n, vol, rate, delay) => swFx('rc_' + n, vol, rate, delay);
+// draw one painted piece with its bottom middle at (x, y)
+function rcPic(n, x, y, h, o = {}) {
+  const m = RC_ART[n]; if (!m || !rcHas(m[0])) return; const w = h * m[3] / m[4];
+  ctx.save(); ctx.translate(x, y); if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha; if (o.rot) ctx.rotate(o.rot); ctx.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
+  ctx.drawImage(RC_IMG[m[0]], m[1], m[2], m[3], m[4], -w / 2, -h * (o.ay === undefined ? 1 : o.ay), w, h); ctx.restore();
+}
+// a sound that runs on and on (engine, hooves, siren)
+function rcLoop(name) {
+  let a = null; return {
+    set(vol, rate = 1) {
+      const b = SW_BUF['fx_rc_' + name]; if (!ac || ac.state !== 'running' || !b) return;
+      if (!a) { if (vol <= 0) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(bus('sfx')); s.start(); a = { s, g }; }
+      a.g.gain.setTargetAtTime(vol, ac.currentTime, 0.08); a.s.playbackRate.setTargetAtTime(rate, ac.currentTime, 0.08);
+    },
+    stop() { if (!a) return; try { a.g.gain.setTargetAtTime(0, ac.currentTime, 0.08); a.s.stop(ac.currentTime + 0.5); } catch (e) {} a = null; },
+  };
+}
+// ---------- the music: our own birthday tune, or a song file from this tablet (it never leaves the tablet) ----------
+const rcSong = {
+  el: null, name: '', node: null, g: null,
+  db(cb) { try { const r = indexedDB.open('savage-race', 1); r.onupgradeneeded = () => r.result.createObjectStore('song'); r.onsuccess = () => cb(r.result); } catch (e) {} },
+  use(f) { this.clear(); this.name = f.name || 'My song'; this.url = URL.createObjectURL(f); this.el = new Audio(this.url); this.el.loop = true; },
+  clear() { if (this.el) { this.el.pause(); URL.revokeObjectURL(this.url); } this.el = this.node = this.g = null; this.name = ''; },
+  load() { this.db(d => { const q = d.transaction('song').objectStore('song').get('file'); q.onsuccess = () => { if (q.result && !this.el) this.use(q.result); }; }); },
+  pick() {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*';
+    i.onchange = () => { const f = i.files[0]; if (!f) return; rcMusicStop(); this.use(f); this.db(d => d.transaction('song', 'readwrite').objectStore('song').put(f, 'file')); }; i.click();
+  },
+  forget() { rcMusicStop(); this.clear(); this.db(d => d.transaction('song', 'readwrite').objectStore('song').delete('file')); },
+};
+let rcMusOn = false;
+function rcMusic(vol = 0.5) {
+  townMusicStop(); if (!ac || ac.state !== 'running') return; const s = rcSong;
+  if (!s.el) { swMusic('funk', { vol, fade: 0.5 }); return; }
+  if (!s.node) { try { s.node = ac.createMediaElementSource(s.el); s.g = ac.createGain(); s.node.connect(s.g); s.g.connect(bus('music')); } catch (e) { s.clear(); return; } }
+  s.g.gain.setTargetAtTime(vol * 1.3, ac.currentTime, 0.2); if (!rcMusOn) { rcMusOn = true; swMusicStop(0.2); s.el.play().catch(() => { s.clear(); rcMusOn = false; }); }
+}
+function rcMusicStop() { swMusicStop(0.3); if (rcSong.el) rcSong.el.pause(); rcMusOn = false; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && rcSong.el) { rcSong.el.pause(); rcMusOn = false; } });
+function rcDuck(k) { swDuck(k); if (rcSong.g) rcSong.g.gain.setTargetAtTime(0.6 * k, ac.currentTime, 0.1); }
+
+// ---------- the start ----------
+function RaceMenu() {
+  rcLoad(); let t = 0; const a = { x: 400, y: 412, w: 480, h: 96 }, b = { x: 400, y: 522, w: 480, h: 76 }, c = { x: 400, y: 612, w: 480, h: 76 }, back = { x: 24, y: 634, w: 220, h: 62 };
+  return {
+    update(dt) { t += dt; swDecode(); rcMusic(0.45); },
+    draw() {
+      rcScene('desert'); rcPic('cliff', 1130, 520, 330, { flip: true }); rcPic('cactus1', 90, 560, 250); ctx.fillStyle = 'rgba(40,20,10,0.15)'; ctx.fillRect(0, 0, W, H);
+      rcPic('front', 640, 408 + Math.sin(t * 22) * 1.2, 250); inText(RL.title, W / 2, 70, 74, '#ffe27a', IN_RYE, 12); inText(RL.sub, W / 2, 134, 32, '#fff', IN_RYE, 7);
+      button(a, 'Start the party'); button(b, 'Straight to the race'); button(c, rcSong.el ? 'Playing your song' : 'Play my own song', rcSong.el ? 'Tap to go back to our tune' : 'Pick a song file on this tablet'); button(back, 'Back to town');
+    },
+    tap(x, y) {
+      if (inside(a, x, y)) { sfx('swish'); go(RaceParty()); } else if (inside(b, x, y)) { sfx('swish'); go(RaceRun()); } else if (inside(c, x, y)) { if (rcSong.el) rcSong.forget(); else rcSong.pick(); } else if (inside(back, x, y)) { rcMusicStop(); go(Menu()); }
+    },
+  };
+}
+
+// ---------- the painted land far away. slide = how far the road has turned, canyon 0 to 1 ----------
+const RC_HOR = 300;
+function rcBack(slide, canyon, up = 0) {
+  const k = 0.92, w = 1800 * k, h = 772 * k, x = clamp(-(w - W) / 2 - slide, W - w, 0);
+  if (rcHas('desert') && canyon < 1) ctx.drawImage(RC_IMG.desert, x, RC_HOR - h / 2 + up, w, h);
+  if (rcHas('canyon') && canyon > 0) { ctx.globalAlpha = canyon; ctx.drawImage(RC_IMG.canyon, x, RC_HOR - h / 2 + up, w, h); ctx.globalAlpha = 1; }
+}
+// the same land, big enough to stand still in front of
+function rcScene(n) { if (rcHas(n)) ctx.drawImage(RC_IMG[n], -260, -40, 1800, 772); }
+// ---------- the family, standing around ----------
+const RC_TALL = { jimmy: 76, dusty: 76, wes: 71, german: 68, nancy: 66, angel: 67, janet: 65, jerry: 70, stache: 44 };
+function rcMan(who, x, y, k, o = {}) {   // k = pixels per inch
+  const h = RC_TALL[who] * k; ctx.fillStyle = 'rgba(40,20,5,0.25)'; ctx.beginPath(); ctx.ellipse(x, y, h * 0.2, h * 0.03, 0, 0, 7); ctx.fill();
+  inFrame(INTRO_ANIM[who].walk, o.f || 0, x, y - (o.up || 0), h, { sx: (o.flip ? -1 : 1) * (o.sx || 1), sy: o.sy || 1, rot: o.rot || 0 });
+}
+
+// the birthday words, painted on the banner of the gate (same x, y and height as the gate)
+function rcSign(x, y, h) { ctx.save(); ctx.font = `${Math.round(h * 0.078)}px ${IN_RYE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(RL.banner).width, k = Math.min(1, h * 0.76 / w); ctx.translate(x, y - h * SIGN_Y); ctx.scale(k, k); ctx.fillStyle = '#8a2a18'; ctx.fillText(RL.banner, 0, 0); ctx.restore(); }
+const SIGN_Y = 0.79;
+
+// ---------- 1. the party ----------
+function RaceParty() {
+  rcLoad(); let t = 0, F = 0, bub = null, shake = 0, honked = -1, wait = false, drive = -1; const bits = SwBits(), P = RL.party;
+  // the shots: [starts at, name]
+  const CUT = [[0, 'wide'], [3.6, 'wes'], [6.4, 'pull'], [9.4, 'roof'], [14.2, 'wide2'], [17.4, 'wes2'], [25, 'jimmy'], [28, 'dusty'], [30.8, 'brothers'], [36.6, 'horn'], [43.4, 'after'], [48.6, 'off']], at = n => CUT.find(c => c[1] === n)[0];
+  const say = (who, text, len) => { bub = { who, text, t: len || 1.4 + text.length * 0.05 }; swSay(who, text); };
+  const cue = [[0.7, () => { bub = { who: 'all', text: P.all, t: 2.4 }; rcFx('cheer', 0.7); for (const w of ['jimmy', 'nancy', 'janet']) swSay(w, P.all); bits.burst(640, 200, 60, SW_CONF, 420, 300); }], [3.9, () => say('wes', P.wes[0])],
+    [6.9, () => { rcFx('steam', 0.8); rcFx('cheer', 0.6, 1, 0.4); bits.burst(700, 430, 40, SW_CONF, 420, 300); }], [9.8, () => say('dusty', P.dusty[0])], [12, () => say('dusty', P.dusty[1], 2)], [14.5, () => say('wes', P.wes[1])], [17.6, () => say('wes', P.wes[2], 4)], [22, () => say('wes', P.wes[3], 2.6)],
+    [25.2, () => say('jimmy', P.jimmy)], [28.2, () => say('dusty', P.dusty[2])], [30.8, () => { bub = null; rcDuck(0.12); }], [34.6, () => { bub = { who: 'three', text: P.tryIt, t: 1.8 }; for (const w of ['jimmy', 'wes', 'jerry']) swSay(w, P.tryIt); }], [36.8, () => { wait = true; }],
+    [44.2, () => say('nancy', P.nancy, 2.2)], [46.4, () => say('wes', P.wes[4], 2.4)], [49, () => { drive = 0; rcFx('steam', 1); rcDuck(1); }]]; let ci = 0;
+  const honk = () => { if (honked >= 0) return; honked = 0; wait = false; rcMusicStop(); rcFx('metal', 1); buzz([300, 40, 300, 40, 300, 40, 300]); };
+  const leave = () => { rcMusicStop(); go(RaceRun()); };
+  const CREW = [['nancy', 96, 640], ['jimmy', 196, 650], ['angel', 300, 640], ['janet', 1180, 632], ['german', 1090, 650], ['jerry', 1000, 664]];
+  function street(z, cx, cy) {
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-clamp(cx, W / 2 / z, W - W / 2 / z), -clamp(cy, H / 2 / z, H - H / 2 / z));
+    const bg = FP_IMG['saloon-stable']; if (bg && bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0, W, H);
+    const blast = honked >= 0 && honked < 4 ? Math.min(1, honked * 6) * Math.min(1, (4 - honked) * 2) : 0, talk = w => bub && (bub.who === w || bub.who === 'all') ? Math.abs(Math.sin(t * 9)) * 5 : 0, wob = i => Math.sin(t * 2 + i) * 0.006;
+    rcPic('gate', 640, 566, 330); rcSign(640, 566, 330); rcPic('balloons', 392, 480, 230, { rot: Math.sin(t) * 0.05 + blast * 0.5 }); rcPic('balloons', 906, 470, 200, { flip: true, rot: Math.sin(t * 1.1) * 0.05 + blast * 0.6 }); rcPic('table', 250, 600, 120); rcPic('gifts', 1210, 590, 110); rcPic('cake', 455, 622, 150, { rot: blast * Math.sin(t * 50) * 0.02 });
+    CREW.forEach(([w, x, y], i) => rcMan(w, x, y, 3.1, { up: talk(w), rot: wob(i) + blast * (x < 640 ? -0.2 : 0.2) + (blast ? Math.sin(t * 60 + i) * 0.03 : 0), sx: 1 + blast * 0.1 }));
+    const pet = PETS.find(p => p.key === 'bigdog'); petFrame(pet, blast ? 'bark' : 'idle', t * 8, 330, 704, 0.62, false, {});
+    const pull = swEase((F - 6.6) / 1), dr = drive < 0 ? 0 : drive * drive * 260, sh = blast ? Math.sin(t * 90) * 5 : 0;
+    ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(690 - dr, 690, 190, 18, 0, 0, 7); ctx.fill();
+    if (F > 6.6) rcPic('front', 690 - dr + sh, 700 + (F > 14 ? Math.sin(t * 24) * 1 : 0), 300, { sy: 1 + blast * Math.sin(t * 70) * 0.03 });
+    if (pull < 1) rcPic('sheet', 690 + pull * 260, 706 - pull * 760, 330, { rot: pull * 0.9, sx: 1 - pull * 0.35 });
+    const gone = swEase((F - 47.6) / 1); if (gone < 1) rcMan('dusty', swMix(520, 640, gone), 694 - gone * 60, 3.3, { up: talk('dusty'), rot: -blast * 0.12, f: gone > 0 ? Math.floor(t * 8) : 0 });
+    rcMan('wes', 905, 700, 3.3, { up: talk('wes'), rot: blast * 0.2 }); rcMan('stache', 62, 706, 3, { up: Math.abs(Math.sin(t * 4)) * 4 });
+    if (F > 44 && F < 48) { const q = (F - 44) / 4; rcPic('weed', q * 1500 - 100, 712 - Math.abs(Math.sin(q * 14)) * 30, 70, { rot: q * 14, ay: 0.5 }); }
+    bits.draw(); ctx.restore();
+  }
+  const SPOT = { all: [640, 330], wes: [905, 440], dusty: [520, 420], jimmy: [196, 400], nancy: [96, 420] };
+  return {
+    update(dt) {
+      if (!rcReady() && t < 12) { t += dt; swDecode(); return; }
+      t += dt; swDecode(); if (honked < 0 && !wait) rcMusic(0.45); if (honked >= 0) { honked += dt; if (honked < 3.6) shake = 0.7; if (honked > 7) rcMusic(0.4); } shake = Math.max(0, shake - dt * 3); bits.update(dt); if (bub && (bub.t -= dt) <= 0) bub = null; if (drive >= 0) drive += dt;
+      if (wait) { F = 36.8; this.w = (this.w || 0) + dt; if (this.w > 9) honk(); return; }
+      F += dt; while (ci < cue.length && F >= cue[ci][0]) cue[ci++][1](); if (F > 51.4) leave();
+    },
+    draw() {
+      ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H); if (!rcReady()) { bigText('Lighting the candles...', W / 2, H / 2, 40); swSkip(); return; }
+      let shot = 'wide'; for (const c of CUT) if (F >= c[0]) shot = c[1]; const k = F - at(shot); let b = bub && SPOT[bub.who], z = 1, cx = 640, cy = 360;
+      ctx.save(); if (shake > 0) ctx.translate(rand(-14, 14) * shake, rand(-14, 14) * shake);
+      if (shot === 'roof') {   // up close on the roof
+        ctx.fillStyle = '#c4522a'; ctx.fillRect(0, 0, W, H); rcPic('roof', W / 2, 800 + k * 6, 860 + k * 14); if (bub) b = [300, 250];
+      } else if (shot === 'brothers') {   // the brothers look at each other
+        ctx.save(); ctx.translate(W / 2, 360); ctx.scale(3.1, 3.1); ctx.translate(-930, -470); const bg = FP_IMG['saloon-stable']; if (bg && bg.naturalWidth) ctx.drawImage(bg, 0, 0, W, H); ctx.restore(); ctx.fillStyle = 'rgba(30,14,6,0.25)'; ctx.fillRect(0, 0, W, H);
+        const look = k < 0.7 ? 0 : k < 1.6 ? 1 : k < 2.5 ? -1 : k < 3.3 ? 1 : 0, q = Math.min(1, ((k - 0.7) % 0.9) * 6);
+        [['jimmy', 270, 1290, 1], ['wes', 640, 1310, -1], ['jerry', 1010, 1290, -1]].forEach(([w, x, y, d], i) => { const L = look * d * (i === 1 ? -1 : 1); inFrame(INTRO_ANIM[w].walk, 0, x + L * 22 * q, y, RC_TALL[w] * 14, { sx: L < 0 ? -1 : 1, rot: L * 0.05 * q }); }); wbBars(1);
+      } else {
+        const Q = { wes: [1.9, 800, 480], wes2: [2.3, 860, 520], jimmy: [2.2, 230, 510], dusty: [2.0, 590, 510], horn: [1.25, 650, 480], pull: [1.15, 680, 470], after: [1, 640, 360] }[shot]; if (Q) { z = Q[0] + (shot === 'after' ? 0 : k * 0.02); cx = Q[1]; cy = Q[2]; } street(z, cx, cy);
+        if (b) { const X = clamp(cx, W / 2 / z, W - W / 2 / z), Y = clamp(cy, H / 2 / z, H - H / 2 / z); b = [W / 2 + (b[0] - X) * z, Math.max(150, H / 2 + (b[1] - Y) * z)]; }
+      }
+      ctx.restore(); if (honked >= 0 && honked < 3.8) { ctx.globalAlpha = 0.16 + 0.14 * Math.sin(honked * 48); ctx.fillStyle = '#d8140a'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      if (bub) { if (bub.who === 'three') [270, 640, 1010].forEach(x => bubble(bub.text, x, 210, 260)); else bubble(bub.text, b[0], b[1], 430); }
+      if (wait) { const r = 74 + Math.sin(t * 6) * 6; rcRound(W / 2, 590, r, 'boiler', ''); bigText(RL.honk, W / 2, 694, 32, '#fff'); }
+      wbFade('#1a0f08', 1 - t * 1.6); wbFade('#1a0f08', (F - 50.8) * 2); swSkip();
+    },
+    tap(x, y) { if (swSkipHit(x, y)) { leave(); return; } if (wait) honk(); }, debug: () => ({ F, honked, wait }), seek(s) { F = s; while (ci < cue.length && cue[ci][0] < s) ci++; },
+  };
+}
+// a round brass button with a picture in it
+function rcRound(x, y, r, pic, label, on = 1) {
+  ctx.save(); ctx.globalAlpha = on ? 1 : 0.5; const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, '#fff0b8'); g.addColorStop(0.55, '#d9a441'); g.addColorStop(1, '#7a4a14'); ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+  rcPic(pic, x, y + (label ? -r * 0.08 : 0), r * 1.05, { ay: 0.5 }); if (label) { ctx.font = `bold ${Math.round(r * 0.36)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(label, x, y + r * 0.62); ctx.fillStyle = '#fff'; ctx.fillText(label, x, y + r * 0.62); } ctx.restore();
+}
+
+// ---------- 2. the race ----------
+// where the middle of the road is, z meters down the trail (it's straight at the start, at the jump and at the finish)
+const rcEnv = z => swEase((z - 60) / 260) * swEase((RC.jump - 80 - z) / 260) + swEase((z - RC.jump - 60) / 150) * swEase((RC.end - 60 - z) / 150);
+const rcMid = z => rcEnv(z) * (56 * Math.sin(z / 112) + 18 * Math.sin(z / 61 + 1));
+function rcTrack() {   // everything along the trail, the same every time
+  const L = []; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, put = (n, z, x, h, o) => L.push(Object.assign({ n, z, x, h }, o));
+  for (let z = 14, i = 0; z < RC.town - 120; z += 17, i++) { const thin = z > RC.town - 420 && r() < 0.5; if (!thin) put(['house1', 'house2', 'house3'][Math.floor(r() * 3)], z, -14.5 - r() * 2, 9); if (!thin || r() < 0.4) put(['house3', 'house1', 'house2'][Math.floor(r() * 3)], z + 7, 14.5 + r() * 2, 9, { flip: true }); }
+  for (let z = RC.town - 200; z < RC.desert; z += 9) { const d = r() < 0.5 ? -1 : 1, k = r(); put(k < 0.4 ? 'cactus1' : k < 0.65 ? 'cactus2' : k < 0.85 ? 'rock' : k < 0.93 ? 'skull' : 'spire', z, d * (8.5 + r() * 22), k < 0.4 ? 3.6 + r() * 2 : k < 0.65 ? 2.3 : k < 0.85 ? 1.6 + r() * 2 : k < 0.93 ? 1.3 : 15, k >= 0.93 ? { x: d * 34 } : {}); }
+  for (let z = RC.desert - 60; z < RC.end + 60; z += 24) for (const d of [-1, 1]) { put(r() < 0.72 ? 'cliff' : 'spire', z + r() * 10, d * (23 + r() * 7), 15 + r() * 7, { flip: d > 0 }); if (r() < 0.5) put(r() < 0.5 ? 'rock' : 'cactus2', z + 12, d * (8.5 + r() * 5), 2); }
+  // in the way. Never two in the same place, and always room to get by
+  for (let z = 170; z < RC.end - 90; z += 34 - Math.min(9, z / 420)) { if (Math.abs(z - RC.jump) < 110 || Math.abs(z - RC.ranger) < 60) continue; const k = r(), x = (r() * 2 - 1) * 4.4;
+    if (z < RC.town) put(k < 0.6 ? 'barrel' : 'cow2', z, x, k < 0.6 ? 1.6 : 2.3, { hit: k < 0.6 ? 0.8 : 1 }); else put(k < 0.28 ? 'cow1' : k < 0.5 ? 'cow2' : k < 0.68 ? 'cactus1' : k < 0.86 ? 'rock' : 'weed', z, x, k < 0.5 ? 2.3 : k < 0.68 ? 3 : 1.7, { hit: k < 0.28 ? 1.5 : 0.95 });
+    if (r() < 0.62) { const gx = x > 0 ? x - 4.2 - r() * 1.6 : x + 4.2 + r() * 1.6; put(r() < 0.72 ? 'gift' : 'coal', z + 3, clamp(gx, -5, 5), 1.35, { grab: true }); } }
+  put('gate', RC.end, 0, 9); return L.sort((a, b) => a.z - b.z);
+}
+const rcNewRun = () => ({ z: 0, x: 0, v: 0, t: 0, gifts: 0, coal: 1, track: rcTrack(), seen: 0, crashes: 0, stopped: false, jumped: false, riders: RC.riders.map((v, i) => ({ i, v, z: [13, 26, 44, 66, 92, 122][i], x: [-3.4, 3.2, -1.2, 3.8, -4, 0.8][i], to: null, wait: 2 + i, slow: 0, said: false, ph: i })) });
+const rcPlace = S => 1 + S.riders.filter(r => r.z > S.z).length, RC_TH = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th'];
+
+let rcGround = null;   // the road picture made endless: [desert road, desert sand, canyon road, canyon sand]
+function rcMakeGround() {
+  if (rcGround || !rcHas('road')) return rcGround; const im = RC_IMG.road, n = 1024, out = [];
+  for (const red of [0, 1]) for (const sand of [0, 1]) {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = n; c.height = n * 2; const N = im.naturalWidth;
+    for (const half of [0, 1]) { g.save(); if (half) { g.translate(0, n * 2); g.scale(1, -1); } if (!sand) g.drawImage(im, 0, 0, n, n); else for (let i = 0; i < 4; i++) { g.save(); g.translate(i * n / 4, 0); if (i % 2) { g.translate(n / 4, 0); g.scale(-1, 1); } g.drawImage(im, 0, 0, N * 0.3, N, 0, 0, n / 4 + 1, n); g.restore(); } g.restore(); }
+    if (red) { g.globalCompositeOperation = 'multiply'; g.fillStyle = '#e8a080'; g.fillRect(0, 0, n, n * 2); g.globalCompositeOperation = 'source-over'; } out.push(c);
+  }
+  return rcGround = out;
+}
+function RaceRun(S, o = {}) {
+  rcLoad(); S = S || rcNewRun(); let t = 0, count = o.resume ? 0 : 3.6, lastC = 9, tx = S.x, drag = null, lean = 0, steam = 0, horn = 0, shake = 0, crash = 0, bub = null, hud = null, siren = 0, rg = null, over = -1, bump = 0; const eng = rcLoop('chuff'), hoof = rcLoop('hoof'), sir = rcLoop('siren'), dust = [], bits = SwBits();
+  const F = 620, CH = 4, D = 7, bB = { x: 1172, y: 604, r: 82 }, bH = { x: 108, y: 604, r: 82 }, quiet = () => { eng.stop(); hoof.stop(); sir.stop(); };
+  const proj = (z, x) => { const d = z - S.z + D, s = F / d; return [W / 2 + (x - S.x * 0.86 + rcMid(z) - rcMid(S.z) - (rcMid(S.z + 1) - rcMid(S.z)) * (z - S.z)) * s, RC_HOR + CH * s, s]; };
+  const say = (who, text, r) => { bub = { who, text, r, t: 1.3 + text.length * 0.045 }; swSay(who, text); }, dusty = text => { hud = { text, t: 1.4 + text.length * 0.04 }; swSay('dusty', text); };
+  const puff = (x, y, r, col, vx = 0, vy = -30, max = 0.7) => { if (dust.length < 70) dust.push({ x, y, r, col, vx, vy, t: 0, max }); };
+  const doSteam = () => { if (count > 0 || steam > 0 || S.coal < 1 || crash > 0) return; S.coal--; steam = RC.steamTime; rcFx('steam', 1); buzz(60); if (Math.random() < 0.6) dusty(pick(RL.dusty)); };
+  const doHorn = () => {
+    if (count > 0 || horn > 0) return; horn = 9; const m = rcFx('metal', 0.8); if (m) m.g.gain.setTargetAtTime(0, ac.currentTime + 1.7, 0.25); rcDuck(0.15); setTimeout(() => rcDuck(1), 2100); shake = 0.5; buzz([120, 30, 120, 30, 120]);
+    for (const q of S.track) if (/cow/.test(q.n) && q.z > S.z && q.z < S.z + 140) { q.run = q.x < S.x ? -1 : 1; } rcFx('moo', 0.7, 1.2, 0.3); for (const r of S.riders) if (Math.abs(r.z - S.z) < 45) { r.slow = 1.6; r.to = Math.sign(r.x - S.x || 1) * 4.6; }
+  };
+  const evs = {
+    down(x, y) { if (Math.hypot(x - bB.x, y - bB.y) < bB.r + 14) { doSteam(); return; } if (Math.hypot(x - bH.x, y - bH.y) < bH.r + 14) { doHorn(); return; } drag = { x, at: tx }; },
+    move(x) { if (drag) tx = clamp(drag.at + (x - drag.x) / 62, -8, 8); }, up() { drag = null; },
+  };
+  const key = e => { if (scene !== me) { window.removeEventListener('keydown', key); return; } if (e.key === 'ArrowLeft') tx = clamp(tx - 1.4, -8, 8); if (e.key === 'ArrowRight') tx = clamp(tx + 1.4, -8, 8); if (e.key === 'ArrowUp') doSteam(); if (e.key === ' ') doHorn(); }; window.addEventListener('keydown', key);
+  const me = Object.assign(evs, {
+    update(dt) {
+      if (!rcReady() && t < 12) { t += dt; swDecode(); return; } t += dt; swDecode(); if (horn < 7 || !SW_MUS.src) rcMusic(0.5);
+      if (count > 0) { const c = Math.ceil(count); if (c < lastC && c <= 3) { lastC = c; rcFx('beep', 0.7); } count -= dt; if (count <= 0) { rcFx('go', 0.9); rcFx('steam', 0.8); bits.burst(W / 2, 200, 30, SW_CONF, 400, 400); } }
+      const run = count <= 0; if (run) S.t += dt; crash = Math.max(0, crash - dt); steam = Math.max(0, steam - dt); horn = Math.max(0, horn - dt); shake = Math.max(0, shake - dt * 1.6); bump = Math.max(0, bump - dt); if (bub && (bub.t -= dt) <= 0) bub = null; if (hud && (hud.t -= dt) <= 0) hud = null;
+      const rough = Math.abs(S.x) > RC.road, want = !run ? 0 : over >= 0 ? 12 : siren > 5 ? 8 : steam > 0 ? RC.steam : rough ? RC.rough : RC.cruise; S.v += clamp(want - S.v, -34 * dt, (steam > 0 ? 40 : 13) * dt);
+      const ox = S.x; S.x += clamp((tx - S.x) * 7, -13, 13) * dt * (run ? 1 : 0.3); lean = swMix(lean, clamp((S.x - ox) / dt / 13, -1, 1), Math.min(1, dt * 10)); const z0 = S.z; S.z += S.v * dt;
+      eng.set(0.1 + S.v * 0.006, 0.55 + S.v / 32); let near = 99;
+      // the Savages
+      for (const r of S.riders) {
+        if (!run) continue; const d = r.z - S.z; near = Math.min(near, Math.abs(d)); r.slow = Math.max(0, r.slow - dt); r.wait -= dt; r.ph += dt * 9; if (d < -14 && S.z < RC.end - 650) r.push = true; if (d > 14 + r.i * 3 || S.z > RC.end - 450) r.push = false; if (r.wait <= 0) { r.wait = rand(1.8, 4); r.to = rand(-4.4, 4.4); }
+        const v = siren > 0 ? Math.min(S.v, 26) : r.slow > 0 ? 15 : d > 165 ? 25 : r.push ? (r.i > 2 ? 37.5 : 35) : r.v; r.z += v * dt; if (r.to !== null) r.x += clamp(r.to - r.x, -2.4 * dt, 2.4 * dt);
+        if (d > -1 && d < 2.6 && Math.abs(r.x - S.x) < 1.9 && bump <= 0) { bump = 0.8; S.v = Math.min(S.v, 19); r.to = clamp(r.x + Math.sign(r.x - S.x || 1) * 3, -5, 5); r.slow = 0; r.z += 2; shake = 0.3; rcFx('crunch', 0.35, 1.4); }
+        if (!r.said && d > 2 && d < 15 && !bub) { r.said = true; say('sav' + r.i, RL.savages[r.i % RL.savages.length], r); }
+      }
+      hoof.set(near < 40 && run ? 0.5 * (1 - near / 40) : 0, 1.1);
+      // things in the way, and things to grab
+      for (const q of S.track) {
+        if (q.z < z0 - 2) continue; if (q.z > S.z + 160) break; if (q.run) q.x += q.run * 9 * dt; if (q.n === 'weed' && q.hit) q.x += 1.5 * dt; const dx = Math.abs(q.x - S.x);
+        if (q.gone || q.z > S.z + 1.2 || q.z < z0 - 0.6) continue;
+        if (q.grab && dx < 1.9) { q.gone = true; rcFx('grab', 0.8, rand(0.96, 1.06)); buzz(15); if (q.n === 'gift') S.gifts++; else S.coal = Math.min(3, S.coal + 1); bits.burst(W / 2 + (q.x - S.x) * 60, 560, 10, q.n === 'gift' ? SW_CONF : ['#444', '#ffb03a'], 220, 300); }
+        if (q.hit && dx < q.hit + 1.1 && crash <= 0) {
+          q.gone = q.n === 'weed' || q.n === 'barrel'; q.fly = q.gone ? 0 : null; if (q.n === 'weed') { rcFx('boing', 0.4, 1.4); S.v *= 0.85; continue; }
+          crash = 1.3; S.crashes++; S.v = 7; steam = 0; shake = 1; buzz([90, 40, 90]); rcFx('crunch', 1); if (/cow/.test(q.n)) { rcFx('moo', 0.9); q.run = q.x < S.x ? -1 : 1; } for (let i = 0; i < 8; i++) puff(W / 2 + rand(-120, 120), 620 + rand(-40, 20), rand(30, 70), '216,170,110', rand(-90, 90), -60, 0.9); if (Math.random() < 0.7) dusty(pick(RL.hit));
+        }
+      }
+      if (S.z < 25 && !S.go && run) { S.go = 1; dusty(RL.dusty[0]); }
+      if (S.v > 9 && Math.random() < dt * 22) { const side = Math.random() < 0.5 ? -1 : 1; puff(W / 2 + side * 88, 650, rand(16, 32), '216,176,120', side * rand(30, 90), -26); } if (Math.random() < dt * (steam > 0 ? 30 : 7)) puff(W / 2 + 27 - lean * 16, 380, rand(12, steam > 0 ? 34 : 20), steam > 0 ? '250,250,250' : '90,80,76', rand(-20, 20) - lean * 60, -90, 0.9);
+      for (const p of dust) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 34 * dt; } for (let i = dust.length - 1; i >= 0; i--) if (dust[i].t > dust[i].max) dust.splice(i, 1); bits.update(dt);
+      // the ranger comes up from behind
+      if (!S.stopped && S.z > RC.ranger) { if (!siren) say('ranger', RL.ranger[0]); siren += dt; rg = { d: swMix(-4.5, 9, swEase((siren - 0.8) / 3)), x: S.x > 0 ? -3.6 : 3.6, keep: rg ? rg.keep : undefined }; if (rg.keep === undefined) rg.keep = rg.x; rg.x = rg.keep; if (siren > 4.4) tx = clamp(tx, -2.5, 2.5); if (siren > 6.6) { S.stopped = true; quiet(); rcDuck(0.4); go(RaceStop(S)); return; } }
+      sir.set(siren > 0 ? 0.32 : 0);
+      if (!S.jumped && S.z > RC.jump) { S.jumped = true; quiet(); go(RaceJump(S)); return; }
+      if (S.z >= RC.end && over < 0) { over = 0; S.place = rcPlace(S); rcFx('cheer', 1); bits.burst(W / 2, 240, 80, SW_CONF, 520, 300); } if (over >= 0 && (over += dt) > 2.2) { quiet(); go(RaceEnd(S)); }
+    },
+    draw() {
+      if (!rcReady()) { ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H); bigText('Shoveling coal...', W / 2, H / 2, 40); return; }
+      const G = rcMakeGround(), can = swEase((S.z - RC.desert + 220) / 260), turn = rcMid(S.z + 1) - rcMid(S.z); ctx.save(); if (shake > 0) ctx.translate(rand(-12, 12) * shake, rand(-9, 9) * shake); rcBack(turn * 230, can);
+      // the ground, one thin strip at a time, from the horizon down to us
+      const T = 1024 / 42, mz = rcMid(S.z);
+      for (let y = RC_HOR + 4; y < H + 12; y += 2) {
+        const s = (y - RC_HOR) / CH, d = F / s, z = S.z + d - D, d2 = F / (s + 2 / CH), sh = clamp((d - d2) * T, 1, 60), red = clamp((z - RC.desert + 60) / 90, 0, 1), v = ((-z * T) % 2048 + 2048) % 2048, X = W / 2 + (-S.x * 0.86 + rcMid(z) - mz - turn * (z - S.z)) * s, w = 42 * s, sy = Math.min(v, 2047 - sh);
+        for (const p of [0, 2]) {
+          const al = p ? red : red < 1 ? 1 : 0; if (al <= 0) continue; ctx.globalAlpha = al;
+          for (const [side, k] of [[1 + p, -1], [1 + p, 1], [1 + p, -2], [1 + p, 2], [p, 0]]) { const x0 = X - w / 2 + k * w; if (x0 < W && x0 + w > 0) ctx.drawImage(G[side], 0, sy, 1024, sh, x0, y, w + 1, 2.6); }
+        }
+        ctx.globalAlpha = 1;
+      }
+      const hz = ctx.createLinearGradient(0, RC_HOR, 0, RC_HOR + 74), hc = `${Math.round(swMix(236, 214, can))},${Math.round(swMix(196, 134, can))},${Math.round(swMix(128, 96, can))}`; hz.addColorStop(0, `rgba(${hc},1)`); hz.addColorStop(1, `rgba(${hc},0)`); ctx.fillStyle = hz; ctx.fillRect(0, RC_HOR, W, 74);
+      // everything standing on it, far to near
+      const L = []; for (const q of S.track) { const d = q.z - S.z + D; if (d > 185) break; if (d > 1.6 && !(q.gone && q.fly === undefined)) L.push([d, q]); } for (const r of S.riders) { const d = r.z - S.z + D; if (d > 1.8 && d < 185) L.push([d, r, 1]); } if (rg) { const d = rg.d + D; if (d > 1.6) L.push([d, rg, 2]); } L.push([D, null, 3]); L.sort((a, b) => b[0] - a[0]);
+      for (const [d, q, kind] of L) {
+        if (kind === 3) { car(); continue; } const [x, y, s] = proj(d - D + S.z, q.x); const a = clamp((185 - d) / 30, 0, 1) * (kind ? 1 : clamp((d - 1.6) / 1.4, 0, 1));
+        if (kind) { const n = kind === 2 ? 'rback' : 'sav' + q.i, ph = kind === 2 ? t * 9 : q.ph, h = (kind === 2 ? 4.3 : 3.9 * (RC_ART[n] ? RC_SAV[q.i] : 1)) * s, up = Math.abs(Math.sin(ph)) * 0.24 * s; swShadow(x, y, s * 0.9, 0.3 * a); rcPic(RC_ART[n] ? n : 'rback', x, y - up, h, { alpha: a, rot: Math.sin(ph * 2) * 0.03, sy: 1 + Math.sin(ph * 2) * 0.025 }); q.sx = x; q.sy = y - h; if (S.v > 5 && Math.random() < 0.05 && d < 30) puff(x, y, s * 0.35, '216,176,120', 0, -20, 0.5); continue; }
+        if (x < -600 || x > W + 600) continue; if (q.hit || q.grab) swShadow(x, y, q.h * s * 0.42, 0.25 * a); if (q.fly !== undefined && q.fly !== null) { q.fly += 1 / 60; if (q.fly < 1.2) rcPic(q.n, x + q.fly * 500 * (q.x < S.x ? -1 : 1), y - q.fly * 700 + q.fly * q.fly * 500, q.h * s, { rot: q.fly * 9, ay: 0.5 }); continue; }
+        rcPic(q.n, x, y + (q.n === 'gate' ? 0 : s * 0.05) - (q.grab ? (0.35 + Math.sin(t * 5 + q.z) * 0.15) * s : q.run ? Math.abs(Math.sin(t * 14)) * 0.3 * s : 0), q.h * s, { alpha: a, flip: q.flip || q.run > 0, rot: q.n === 'weed' ? t * 5 : 0, ay: q.n === 'weed' ? 0.9 : 1 }); if (q.n === 'gate') rcSign(x, y, q.h * s);
+      }
+      for (const p of dust) { ctx.globalAlpha = 0.5 * (1 - p.t / p.max); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(${p.col},1)`); g.addColorStop(1, `rgba(${p.col},0)`); ctx.fillStyle = g; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); } ctx.globalAlpha = 1; bits.draw();
+      if (steam > 0) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; for (let i = 0; i < 16; i++) { const a = i * 0.39 + Math.floor(t * 20) * 0.7, r0 = 420 + (i * 97 % 160), r1 = r0 + 170; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, 380 + Math.sin(a) * r0 * 0.7); ctx.lineTo(W / 2 + Math.cos(a) * r1, 380 + Math.sin(a) * r1 * 0.7); ctx.stroke(); } }
+      ctx.restore();
+      if (siren > 0) { const f = Math.floor(t * 5) % 2; for (const [x, c] of [[0, f ? '255,30,30' : '40,90,255'], [W, f ? '40,90,255' : '255,30,30']]) { const g = ctx.createRadialGradient(x, H * 0.6, 0, x, H * 0.6, 520); g.addColorStop(0, `rgba(${c},0.55)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(x ? W - 520 : 0, 0, 520, H); } }
+      if (bub) { const p = bub.r && bub.r.sx && bub.r.z > S.z - 3 ? [clamp(bub.r.sx, 200, W - 200), Math.max(200, bub.r.sy)] : bub.who === 'ranger' ? [rg && rg.sx ? clamp(rg.sx, 220, W - 220) : W / 2, rg && rg.sy ? Math.max(210, rg.sy) : 260] : null; if (p) bubble(bub.text, p[0], p[1], 340); }
+      ui();
+    },
+  });
+  function car() {
+    const y = RC_HOR + CH * F / D, bob = S.v > 1 ? Math.sin(t * 38) * 1.6 + Math.sin(t * 13) * 2 * (Math.abs(S.x) > RC.road ? 3 : 1) : Math.sin(t * 40), x = W / 2 + S.x * 0.14 * F / D; swShadow(x, y - 2, 122, 0.4);
+    rcPic('back', x, y + 6 + bob, 276, { rot: lean * 0.075 + (crash > 0 ? Math.sin(t * 40) * 0.07 * crash : 0), sy: 1 + Math.sin(t * 38) * 0.006 });
+    if (steam > 0) for (const q of [-1, 1]) { const g = ctx.createRadialGradient(x + q * 50, y - 50, 2, x + q * 50, y - 40, 44 + Math.random() * 16); g.addColorStop(0, 'rgba(255,250,200,0.95)'); g.addColorStop(0.4, 'rgba(255,150,40,0.7)'); g.addColorStop(1, 'rgba(255,90,20,0)'); ctx.fillStyle = g; ctx.fillRect(x + q * 50 - 60, y - 100, 120, 120); }
+  }
+  function ui() {
+    const p = S.place || rcPlace(S); inText(RC_TH[p], 96, 60, 66, p === 1 ? '#ffe27a' : '#fff', IN_RYE, 11); bigText(`of ${S.riders.length + 1}`, 96, 112, 24, '#fff'); rcPic('gift', 222, 84, 58); bigText(String(S.gifts), 284, 58, 40, '#fff');
+    const bx = 420, bw = 440; ctx.fillStyle = 'rgba(26,15,8,0.6)'; rrect(bx - 8, 30, bw + 16, 18, 9); ctx.fill(); for (const r of S.riders) { ctx.fillStyle = '#e8763a'; ctx.beginPath(); ctx.arc(bx + bw * clamp(r.z / RC.end, 0, 1), 39, 6, 0, 7); ctx.fill(); } rcPic('side', bx + bw * clamp(S.z / RC.end, 0, 1), 54, 34); rcPic('gate', bx + bw + 14, 56, 40);
+    rcRound(bB.x, bB.y, bB.r * (steam > 0 ? 1.08 : 1), 'stack', 'STEAM', S.coal > 0 || steam > 0); for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < S.coal ? 1 : 0.25; rcPic('coal', bB.x - 52 + i * 52, bB.y - bB.r - 8, 36); } ctx.globalAlpha = 1; rcRound(bH.x, bH.y, bH.r * (horn > 7 ? 1.1 : 1), 'boiler', 'HORN', horn <= 0); if (horn > 0) { ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(bH.x, bH.y, bH.r, -1.57, -1.57 + 6.283 * (1 - horn / 9)); ctx.stroke(); }
+    if (hud) { ctx.save(); ctx.beginPath(); ctx.arc(270, 604, 50, 0, 7); ctx.fillStyle = '#e8c890'; ctx.fill(); ctx.clip(); inFrame(INTRO_ANIM.dusty.walk, 0, 270, 604 + 560, 620); ctx.restore(); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(270, 604, 50, 0, 7); ctx.stroke(); bubble(hud.text, 290, 548, 300); }
+    if (count > 0) { ctx.fillStyle = 'rgba(26,15,8,0.35)'; ctx.fillRect(0, 150, W, 190); inText(String(Math.min(3, Math.ceil(count))), W / 2, 235, 130 + (count % 1) * 60, '#ffe27a', IN_RYE, 16); bigText(RL.how[0], W / 2, 372, 36, '#fff'); const q = Math.sin(t * 2.4); ctx.fillStyle = '#fff'; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2 + q * 170, 682, 20, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(W / 2 - 210, 682); ctx.lineTo(W / 2 - 240, 682); ctx.moveTo(W / 2 + 210, 682); ctx.lineTo(W / 2 + 240, 682); ctx.stroke(); tx = 0; }
+    else if (S.t > 5 && S.t < 9.5) bigText(RL.how[1], W / 2, 170, 32, '#fff'); else if (S.t > 11 && S.t < 15) bigText(RL.how[2], W / 2, 170, 32, '#fff'); if (over >= 0) inText(RC_TH[p] + ' place!', W / 2, 220, 100, '#ffe27a', IN_RYE, 14);
+    if (steam > 0 && S.coal === 0 && S.t < 2) return;
+  }
+  me.debug = () => ({ z: S.z, v: S.v, x: S.x, place: rcPlace(S), gifts: S.gifts, coal: S.coal, crashes: S.crashes, siren }); me.S = S; me.steer = x => { tx = x; }; me.steam = doSteam; me.horn = doHorn; return me;
+}
+const RC_SAV = [1, 0.92, 1.08, 0.86, 1.02, 0.95];   // how tall each Savage is next to the others
+
+// ---------- 3. the ranger ----------
+function RaceStop(S) {
+  rcLoad(); let t = 0, bub = null, x = 0, v = 0, to = null, sum = 0, n = 0; const say = (who, text, len) => { bub = { who, text, t: len || 1.4 + text.length * 0.05 }; swSay(who, text); }, R = RL.ranger, D = RL.stop.dusty, W0 = 7.2, W1 = 15.4;
+  const cue = [[0.4, () => say('ranger', R[1])], [3, () => say('dusty', D[0])], [5, () => say('ranger', R[2], 2)], [W1 + 0.4, () => say('ranger', R[3])], [W1 + 2.6, () => say('dusty', D[1], 1.8)], [W1 + 4.8, () => { const ok = sum / Math.max(1, n) < 55; say('ranger', ok ? R[4] : R[5], 3.4); if (ok) rcFx('grab', 0.8); }]]; let ci = 0;
+  const leave = () => { rcDuck(1); go(RaceRun(S, { resume: true })); }, sir = rcLoop('siren'); let off = false;
+  return {
+    update(dt) {
+      t += dt; swDecode(); rcMusic(0.2); if (t < 1) sir.set(0.15 * (1 - t)); else if (!off) { off = true; sir.stop(); } if (bub && (bub.t -= dt) <= 0) bub = null; while (ci < cue.length && t >= cue[ci][0]) cue[ci++][1]();
+      if (t > W0 && t < W1) { v += (Math.sin(t * 1.7) * 190 + Math.sin(t * 3.1 + 1) * 130) * dt; v *= 1 - 1.1 * dt; x += v * dt; if (to !== null) { x += clamp(to - x, -330 * dt, 330 * dt); v *= 1 - 3 * dt; } x = clamp(x, -230, 230); sum += Math.abs(x); n++; } if (t > W1 + 8.6) leave();
+    },
+    draw() {
+      if (!rcReady()) return; rcScene('desert'); const f = Math.floor(t * 4) % 2, k = swEase((t - W0) / (W1 - W0)), y = swMix(500, 700, k), h = swMix(1.7, 3.6, k); rcPic('cactus1', 90, 470, 260); rcPic('front', 330, 500, 210); const near = t < 2.7; if (near) rcPic('rfront', 960, 706, 480);
+      for (const [q, c, on] of [[near ? 975 : 1180, '255,40,30', f], [near ? 1040 : 1270, '50,110,255', !f]]) if (on) { const g = ctx.createRadialGradient(q, near ? 270 : 210, 0, q, near ? 270 : 210, 240); g.addColorStop(0, `rgba(${c},0.6)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(q - 240, 0, 480, 460); }
+      ctx.fillStyle = 'rgba(255,248,230,0.85)'; ctx.beginPath(); ctx.moveTo(634, 480); ctx.lineTo(646, 480); ctx.lineTo(664, H); ctx.lineTo(616, H); ctx.fill();
+      const lean = t > W0 && t < W1 ? clamp(v / 500, -0.35, 0.35) : 0; rcMan('dusty', 640 + x * (0.4 + 0.6 * k), y, h, { f: t > W0 && t < W1 ? Math.floor(t * 6) : 0, rot: lean + (t > W0 && t < W1 ? Math.sin(t * 6) * 0.04 : 0) }); if (!near) rcPic('rfoot', 930, 690, 400 * swPop((t - 2.7) / 0.3), { sy: 1 + Math.sin(t * 3) * 0.004 });
+      if (bub) bubble(bub.text, bub.who === 'ranger' ? 930 : 640 + x, bub.who === 'ranger' ? (near ? 236 : 290) : y - 82 * h, 360); if (t > W0 - 1.6 && t < W1) bigText(RL.stop.how, W / 2, 118, 34, '#fff'); wbFade('#1a0f08', 1 - t * 2); wbFade('#1a0f08', (t - W1 - 8.1) * 2); swSkip();
+    },
+    down(px) { to = px - 640; }, move(px) { if (to !== null) to = px - 640; }, up() { to = null; }, tap(px, py) { if (swSkipHit(px, py)) { sir.stop(); leave(); } }, debug: () => ({ t, x }),
+  };
+}
+
+// ---------- 4. the big jump. It stops in mid air, the way it always does ----------
+function RaceJump(S) {
+  rcLoad(); let t = 0, froze = false, land = false; const bits = SwBits(), A = 1, FZ = 1.75, HOLD = 5.2, B = 2.6, bot = []; let shake = 0;
+  const pos = q => q < A ? [swMix(-160, 470, q / A), 304 - swEase((q - A + 0.28) / 0.28) * 26, -0.2 * swEase((q - A + 0.28) / 0.28)] : q < B ? (() => { const k = (q - A) / (B - A); return [swMix(470, 905, k), 278 - Math.sin(k * Math.PI) * 112 + k * 26, -0.32 + k * 0.62]; })() : [905 + (q - B) * 560, 304 - Math.abs(Math.sin((q - B) * 11)) * 26 * Math.max(0, 1 - (q - B) * 1.4), 0.3 * Math.max(0, 1 - (q - B) * 5)];
+  const clock = () => t < FZ ? t : t < FZ + HOLD ? FZ : t - HOLD, leave = () => { S.z = RC.jump + 12; S.v = 24; S.x = 0; S.riders.forEach(r => { r.z = Math.min(r.z, S.z + 70); r.z += r.z > S.z - 14 ? 6 : 0; }); go(RaceRun(S, { resume: true })); };
+  return {
+    update(dt) {
+      const c0 = clock(); t += dt; swDecode(); if (t < 0.9) rcMusic(0.5); const c = clock(); if (c0 < A && c >= A) { rcMusicStop(); const m = rcFx('metal', 0.9); if (m) m.g.gain.setTargetAtTime(0, ac.currentTime + 0.62, 0.03); buzz(200); } if (t > FZ && !froze) { froze = true; sfx('swish'); swSay('jimmy', RL.jump[0]); } if (t > FZ + 2.7 && froze === true) { froze = 2; swSay('jimmy', RL.jump[1]); }
+      if (c >= B && !land) { land = true; shake = 1; rcFx('crunch', 1); rcFx('boing', 0.7, 0.8, 0.15); rcFx('cheer', 0.7, 1, 0.3); buzz([120, 40, 120]); for (const [n, vx] of [['lamp', 120], ['spring', -60], ['door', 40]]) bot.push({ n, x: 905, y: 270, vx, vy: rand(-420, -260), r: 0 }); } shake = Math.max(0, shake - dt * 2); if (t < FZ || t > FZ + HOLD) for (const p of bot) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 7 * dt; } if (c > B + 1.1) leave();
+    },
+    draw() {
+      if (!rcReady()) return; ctx.save(); const c = clock(), [x, y, r] = pos(c), fz = t > FZ && t < FZ + HOLD, z = fz ? 1.5 : 1; if (shake) ctx.translate(rand(-14, 14) * shake, rand(-14, 14) * shake); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(fz ? -x : -W / 2, fz ? -clamp(y + 40, 240, 480) : -H / 2); ctx.drawImage(RC_IMG.gap, 0, 0, W, H);
+      rcPic('rfoot', 330, 300, 78); rcPic('side', x, y + (c < A ? Math.sin(t * 60) * 2 : 0), 118, { rot: r }); for (const p of bot) rcPic(p.n, p.x, p.y, 40, { rot: p.r, ay: 0.5 }); ctx.restore();
+      if (fz) { ctx.fillStyle = 'rgba(120,60,10,0.12)'; ctx.fillRect(0, 0, W, H); wbBars(1); const L = t < FZ + 2.7 ? RL.jump[0] : RL.jump[1]; ctx.fillStyle = '#f4e4bc'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(150, 566, 980, 92, 16); ctx.fill(); ctx.stroke(); fitFont('italic bold', Math.round(32 * UI), L, 930); ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L, W / 2, 613); }
+      if (c > B + 0.2) bubble(RL.bridge, 200, 230, 300); wbFade('#1a0f08', (c - B - 0.8) * 4); swSkip();
+    },
+    tap(px, py) { if (swSkipHit(px, py)) { rcMusicStop(); leave(); } else if (t > FZ + 0.8 && t < FZ + HOLD) t = FZ + HOLD; }, debug: () => ({ t }),
+  };
+}
+
+// ---------- 5. the finish. Wes asks how he likes the car ----------
+function raceResult(S) {
+  const m = S.place > 1 ? 1 : S.gifts >= RC.gold ? 3 : 2, b = save.race; if (!RC_LIVE) return m; if (!b || S.place < b.place || (S.place === b.place && S.gifts > b.gifts)) save.race = { place: S.place, gifts: S.gifts }; save.raceDone = true; medalAward('race', m); return m;
+}
+function RaceEnd(S) {
+  rcLoad(); S = S || { place: 1, gifts: 9 }; const medal = raceResult(S), E = RL.end; let t = 0, bub = null, shake = 0, card = 0, down = -1; const bits = SwBits(), puffs = [], say = (who, text, len) => { bub = { who, text, t: len || 1.4 + text.length * 0.05 }; swSay(who, text); };
+  const CX = 560, G = 662, T0 = 8.2;   // the pieces: [what, height, starts at (dx, dy), lands at (x, y), turns, when]
+  const P = [['door', 92, 60, -110, 760, G + 26, 1.5, -1.9], ['lamp', 70, -120, -120, 300, G + 24, -2.2, -1.1], ['stack', 120, -75, -230, 210, G - 10, -1.6, 0], ['wheel', 128, 150, -70, 905, G + 14, 7.4, 0.05], ['wheel', 128, -10, -60, 400, G + 34, -4.7, 0.1], ['spring', 90, 60, -60, 690, G + 40, 3, 0.15], ['boiler', 150, -100, -120, 330, G - 4, -0.25, 0.1], ['body', 170, 30, -90, CX + 20, G, 0.06, 0], ['roof', 190, 40, -190, CX + 40, G - 60, 6.283, 0.9]];
+  const cue = [[0.6, () => { rcFx('cheer', 0.8); bits.burst(640, 200, 70, SW_CONF, 480, 300); }], [2.4, () => say('wes', E.wes)], [4.8, () => say('dusty', E.dusty[0], 2.4)], [T0 - 1.9, () => { rcFx('boing', 0.5); rcFx('crunch', 0.3, 1.5, 0.35); bub = null; rcMusicStop(); }], [T0 - 1.1, () => rcFx('crunch', 0.3, 1.8, 0.4)], [T0, () => { down = 0; shake = 1; rcFx('collapse', 1); buzz([80, 40, 80, 40, 200]); for (let i = 0; i < 26; i++) puffs.push({ x: CX + rand(-200, 200), y: G + rand(-160, 10), r: rand(40, 110), vx: rand(-90, 90), t: rand(-0.5, 0) }); }],
+    [T0 + 3.6, () => say('dusty', E.dusty[1], 2.2)], [T0 + 6, () => say('jerry', E.jerry, 2.6)], [T0 + 8.8, () => say('jimmy', E.jimmy, 2.2)], [T0 + 11.2, () => { const m = rcFx('metal', 0.7); if (m) m.g.gain.setTargetAtTime(0, ac.currentTime + 1.3, 0.1); shake = 0.6; }], [T0 + 13.4, () => { card = 0.01; }]]; let ci = 0;
+  const a = { x: 330, y: 560, w: 300, h: 92 }, b = { x: 660, y: 560, w: 300, h: 92 }, SP = { wes: [840, 390], dusty: [205, 370], jerry: [950, 380], jimmy: [1060, 360] };
+  return {
+    update(dt) {
+      t += dt; swDecode(); if (t < T0 - 1.9 || t > T0 + 13) rcMusic(0.4); if (down >= 0) down += dt; shake = Math.max(0, shake - dt * 1.2); bits.update(dt); if (bub && (bub.t -= dt) <= 0) bub = null; for (const p of puffs) { p.t += dt; if (p.t > 0) { p.x += p.vx * dt; p.y -= 26 * dt; p.r += 40 * dt; } }
+      while (ci < cue.length && t >= cue[ci][0]) cue[ci++][1](); if (card) card = Math.min(1, card + dt * 2);
+    },
+    draw() {
+      if (!rcReady()) { ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H); return; } ctx.save(); if (shake) ctx.translate(rand(-12, 12) * shake, rand(-12, 12) * shake); rcScene('canyon'); rcPic('gate', 640, 560, 420); rcSign(640, 560, 420); rcPic('cake', 90, 640, 170); rcPic('balloons', 1190, 500, 240, { flip: true, rot: Math.sin(t) * 0.05 });
+      const talk = w => bub && bub.who === w ? Math.abs(Math.sin(t * 9)) * 5 : 0; [['nancy', 1210, 640], ['jimmy', 1060, 640], ['german', 1140, 660], ['janet', 740, 590], ['angel', 330, 600], ['jerry', 950, 660]].forEach(([w, x, y]) => rcMan(w, x, y, 3.1, { up: talk(w) }));
+      const gone = P.map(p => t - T0 - p[7]); if (down < 0) { swShadow(CX, G - 4, 210, 0.35); rcPic('front', CX, G, 330, { rot: t > T0 - 1.9 ? Math.sin(t * 34) * 0.012 : 0 }); }
+      P.forEach((p, i) => { let q = gone[i]; if (q < 0) { if (down < 0) return; q = 0; } const k = clamp(q / 0.62, 0, 1), x = swMix(CX + p[2], p[4], swEase(k)), y0 = G + p[3] + p[1] / 2, up = p[0] === 'roof' ? 330 : 70; let y = swMix(y0, p[5], k * k) - Math.sin(k * Math.PI) * up; const bn = q > 0.62 ? Math.abs(Math.sin((q - 0.62) * 9)) * 24 * Math.max(0, 1 - (q - 0.62) * 1.8) : 0; const turn = p[0] === 'door' || p[0] === 'lamp' ? p[6] * swEase(k) : p[6] * k; rcPic(p[0], x, y - p[1] / 2 - bn, p[1], { rot: turn, ay: 0.5 }); });
+      rcMan('dusty', 205, 690, 3.6, { up: talk('dusty') }); rcMan('wes', 840, 696, 3.6, { up: talk('wes') }); if (t > 3) rcPic('rfoot', 60, 712, 200);
+      for (const p of puffs) if (p.t > 0 && p.t < 2.6) { ctx.globalAlpha = 0.75 * (1 - p.t / 2.6); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, 'rgba(236,214,180,1)'); g.addColorStop(1, 'rgba(236,214,180,0)'); ctx.fillStyle = g; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); } ctx.globalAlpha = 1; bits.draw(); ctx.restore();
+      if (bub) bubble(bub.text, SP[bub.who][0], SP[bub.who][1], 380);
+      if (card) { ctx.globalAlpha = card; ctx.fillStyle = 'rgba(26,15,8,0.72)'; ctx.fillRect(0, 0, W, H); inText(RL.title, W / 2, 110, 72, '#ffe27a', IN_RYE, 12); bigText(`${RC_TH[S.place]} place`, W / 2, 220, 54, '#fff'); bigText(`Presents: ${S.gifts}`, W / 2, 290, 42, '#ffe7a8'); for (let q = 1; q <= 3; q++) drawMedal(W / 2 + (q - 2) * 130, 400, 48, medal >= q ? q : 0, t + q); bigText(RC_LIVE ? nextGoal('race') : ['Next: Finish in 1st place', `Next: Finish 1st with ${RC.gold} presents`, 'All medals won!'][medal - 1], W / 2, 500, 30, '#fff'); button(a, 'Race again'); button(b, 'Back to town'); ctx.globalAlpha = 1; } else swSkip(); wbFade('#1a0f08', 1 - t * 2);
+    },
+    tap(x, y) { if (!card) { if (swSkipHit(x, y)) { card = 0.5; ci = cue.length; bub = null; down = down < 0 ? 0 : down; t = Math.max(t, T0 + 13.5); } return; } if (inside(a, x, y)) { go(RaceRun()); } else if (inside(b, x, y)) { rcMusicStop(); go(Menu()); } }, debug: () => ({ t, card }),
+  };
+}
