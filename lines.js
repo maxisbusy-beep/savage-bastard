@@ -57,7 +57,7 @@ const FP_CARDS = {
 const TOWN_LINES = {
   jimmy:  ["Back in my day this mustache was just peach fuzz. Pull up a chair.", "Can't be shot. Can be bothered.", "Lake Day? Best summer of my life."],
   nancy:  ["Wipe your boots before you come in my store.", "The Marshal's on the porch. Again.", "Store's closed. Come back when I say so."],
-  angel:  ["Saloon's closed till somebody gets hurt.", "I patch 'em up, then I throw 'em out.", "No credit. No mustache, no credit."],
+  angel:  ["Pharmacy's on the left, saloon's on the right. Don't mix 'em up.", "I patch 'em up, then I throw 'em out.", "No credit. No mustache, no credit."],
   jerry:  ["Hey loser!", "You think you're the golden boy?!", "Come on! I'll wash YOUR mouth out!"],
   janet:  ["Roast beef's not ready. Neither are you.", "Sit up straight! ...Oh, you're not a student.", "The hat is NOT a hat. It's architecture."],
   wes:    ["Forge is hot. Come back when it ain't.", "I drifted in. Then I stopped drifting.", "Shoein' horses. Mind the sparks."],
@@ -113,6 +113,10 @@ const MEDAL_LINES = [
   ['birds', 2, 'wes', "Germán's birds are nestin' on my roof now. Sure. Fine."],
   ['birds', 3, 'jimmy', "There's a hog in the hayloft. Not my jurisdiction."],
   ['birds', 3, 'dusty', "That hog in the hayloft is NOT one of my informants."],
+  ['remedy', 1, 'angel', "Cured the whole town. Billed 'em, too."],
+  ['remedy', 1, 'jerry', "I burped a bubble. An actual BUBBLE."],
+  ['remedy', 2, 'dusty', "Finest medical care in the territory. I may need another checkup."],
+  ['remedy', 3, 'angel', "Not a drop spilled. You're hired."],
   ['fixer', 1, 'nancy', "Somebody left a stove on the lawn over at the homestead."],
   ['fixer', 2, 'wes', "That fort's one board short. It's always one board short."],
   ['fixer', 3, 'jimmy', "Moved out at eighteen, right on time. Took one suitcase and no tools."],
@@ -190,6 +194,33 @@ const LUNCH_LINES = {
   tumbleDone: ["There you go, sweetie. Roll safe!", "All better. Now git!"],
   win:        "The whole town is fed! Now git, all of ya!",
   lose:       "My restaurant! ...Everybody GIT!",
+};
+
+// ---------- Pick Your Poison: Angel's pharmacy & saloon ----------
+const RX_LINES = {
+  title: 'Pick Your Poison',
+  menu: 'Sort the bottles. Mix the cure. Hope for the best.',
+  extra: 'Walk-ins', extraSub: 'new patients, forever', extraLocked: 'cure the Colonel first',
+  how: ['Tap a bottle to pick it up.', 'Now tap a bottle to pour into.', 'Same color on same color. One color per bottle!'],
+  hidden: 'Somebody painted over these. Pour to see what is underneath.',
+  stuck: ["You're stuck, hon. Undo, or grab the spare bottle.", "You're stuck, hon. Undo, or start over."],
+  spare: ["It's clean. Mostly.", "That's my good whiskey glass.", 'Last one. Make it count.'],
+  bill: ["Here's your bill.", "That'll be two dollars.", 'Read the bill, hon.'],
+  cured: 'CURED!',
+  three: 'Not a drop wasted.', noSpare: 'Do it without the spare bottle for more stars.', fewer: '{n} pours or less gets the third star.',
+  // each patient: what's wrong, what Angel says about it, and what they say after the medicine
+  patients: {
+    farmer:     { name: 'Farmer',     sick: 'A hog sat on me.',                        angel: 'How big a hog?',                      cured: 'I feel lighter already!' },
+    paperboy:   { name: 'Paperboy',   sick: 'I got the hic... hiccups!',               angel: "This'll put hair on your chest.",     cured: 'Much obliged, little lady.' },
+    lady:       { name: 'The Lady',   sick: 'I have come down with the vapors.',       angel: 'Better out than in, ma\'am.',         cured: 'BUUURRRP! ...Pardon me.' },
+    undertaker: { name: 'Undertaker', sick: "I'm feeling a little stiff.",             angel: "You'd know.",                         cured: 'I feel alive! Terrible for business.' },
+    tonic:      { name: 'Tonic Man',  sick: 'I drank my own tonic.',                   angel: "Well, there's your problem.",         cured: "So THAT'S what medicine does!" },
+    german:     { name: 'Germán',     sick: '¿Qué?',                                   angel: 'Say no more.',                        cured: '¡Qué bien!' },
+    prospector: { name: 'The Donkey', sick: "It's not me, ma'am. It's the donkey.",    angel: "He's the polite one.",                cured: 'Hee-haw! ...He says thank you.' },
+    wes:        { name: 'Wes',        sick: 'Dropped the anvil. Foot broke the fall.', angel: 'Walk it off, cowboy.',                cured: "Can't feel my foot. Or the other one." },
+    jerry:      { name: 'Jerry Mark', sick: 'Everything tastes like SOAP!',            angel: 'Wonder how that happened.',           cured: 'Now it tastes like soap and CHERRIES!' },
+    dusty:      { name: 'Colonel Dusty', sick: "My heart's poundin'. Started when I walked in.", angel: "That ain't medical, Colonel.", cured: "Still poundin'." },
+  },
 };
 
 // ---------- Carlsbad (the old homestead). Nothing here ever gets finished. ----------

@@ -27,6 +27,7 @@ const TOWN_GAMES = {
   janet: { name: 'Lunch Rush', medal: 'lunch', start: () => go(LunchMenu()), done: () => save.lunchDone },
   wes: { name: 'A Stroll in the Park', medal: 'stroll', start: () => go(BandMenu()), done: () => save.strollDone },
   ...(RC_LIVE ? { dusty: { name: 'The Colonel Sanders', medal: 'race', start: () => go(RaceMenu()), done: () => save.raceDone } } : {}),
+  angel: { name: 'Pick Your Poison', medal: 'remedy', start: () => go(RemedyMenu()), done: () => save.remedyDone },
   house: { name: 'Carlsbad', medal: 'fixer', start: () => go(FixerMenu()), done: () => save.fixerDone },
 };
 
@@ -38,7 +39,7 @@ const TOWN_GAMES = {
 // built by art/street2/build.py into intro/street2.webp. 'painting' = the old Main Street painting. To switch back, put 'painting'.
 const TOWN_STREET = 'shops';
 const TOWN_SHOPS = TOWN_STREET === 'shops';
-const TOWN_IMG = TOWN_SHOPS ? (() => { const im = new Image(); im.src = 'intro/street2.webp?v=2'; return im; })() : null;
+const TOWN_IMG = TOWN_SHOPS ? (() => { const im = new Image(); im.src = 'intro/street2.webp?v=3'; return im; })() : null;
 const TOWN_TW = TOWN_SHOPS ? 9110 : 4032, TOWN_TH = TOWN_SHOPS ? 940 : 1022;
 // The street picture is wider than many tablets' graphics chips can hold in one piece, so it's drawn from upright strips.
 const TOWN_STRIP = 1500;

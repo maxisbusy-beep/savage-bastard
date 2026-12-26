@@ -14,6 +14,8 @@ const MEDAL_GAMES = [
     goals: ['Beat all 5 levels', 'Earn 10 stars', 'Earn all 15 stars'] },
   { key: 'lunch', who: 'janet', title: 'Lunch Rush',
     goals: ['Feed the whole town', 'Feed the town with the Ruckus under half', 'Feed the town without anyone getting hangry'] },
+  { key: 'remedy', who: 'angel', title: 'Pick Your Poison',
+    goals: ['Cure all 10 patients', 'Earn 20 stars', 'Earn all 30 stars'] },
   { key: 'fixer', who: 'house', title: 'Carlsbad',
     goals: ['Move out of the house', 'Move out by age 20', 'Move out at 18'] },
   { key: 'stroll', who: 'wes', title: 'A Stroll in the Park',
@@ -32,7 +34,7 @@ function medalOf(key) {
     return st >= 15 ? 3 : st >= 10 ? 2 : 1;
   }
   // games finished before medals existed count as bronze
-  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : key === 'stroll' ? save.strollDone : key === 'race' ? save.raceDone : false;
+  const done = key === 'lake' ? save.lakeDone : key === 'jerry' ? save.jerryDone : key === 'lunch' ? save.lunchDone : key === 'fixer' ? save.fixerDone : key === 'remedy' ? save.remedyDone : key === 'stroll' ? save.strollDone : key === 'race' ? save.raceDone : false;
   return Math.max((save.medals && save.medals[key]) || 0, done ? 1 : 0);
 }
 function medalTotal() { return MEDAL_GAMES.reduce((a, g) => a + medalOf(g.key), 0); }
@@ -40,6 +42,7 @@ function bestText(key) {
   if (key === 'lake') { const b = save.lakeBest; return b ? `Best: ${b.tins} of ${LAKE_TINS} tins, hit ${b.hits} time${b.hits === 1 ? '' : 's'}` : save.lakeDone ? 'Play again to record a best score' : 'Not played yet'; }
   if (key === 'jerry') { const b = save.jerryBest; return b ? `Best: washed in ${b.throws} throws, ${b.lines} line${b.lines === 1 ? '' : 's'} out` : save.jerryDone ? 'Play again to record a best score' : 'Not played yet'; }
   if (key === 'lunch') { const b = save.lunch; return b && b.best ? `Best: ${b.best.toLocaleString()} points` : 'Not played yet'; }
+  if (key === 'remedy') { const n = save.remedy ? rxStarsTotal() : 0; return n ? `Best: ${n} of 30 stars` : 'Not played yet'; }
   if (key === 'fixer') { const b = save.fixer; return b && b.best ? `Best: moved out at age ${b.best}` : 'Not played yet'; }
   if (key === 'stroll') { const b = save.stroll; return b ? `Best: ${b.healed} of 22 turned back, hands laid on: ${b.touched}` : 'Not played yet'; }
   if (key === 'race') { const b = save.race; return b ? `Best: ${RC_TH[b.place]} place, ${b.gifts} presents` : 'Not played yet'; }

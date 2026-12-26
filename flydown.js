@@ -21,7 +21,7 @@ const FLY_PUSH = FLY_MOVE_T0 + FLY_MOVE.len + 0.3;          // push in over his 
 const FLY_END = FLY_PUSH + 1.6;                            // seconds; then the brim lifts into the walk
 const FLY_IMG = {};
 for (const n of ['sky', 'bird', 'roof', 'casino', 'train', 'riders', 'cattle', 'cowboy', 'eagle', 'bastard', 'bastard_close', 'brim']) {
-  const im = new Image(); im.src = 'intro/fly/' + n + '.webp?v=' + (n === 'riders' ? 3 : 2); FLY_IMG[n] = im;
+  const im = new Image(); im.src = 'intro/fly/' + n + '.webp?v=' + (n === 'riders' || n === 'roof' ? 3 : 2); FLY_IMG[n] = im;
 }
 const flyLoaded = () => Object.values(FLY_IMG).every(im => im.complete && im.naturalWidth > 0) && FP_IMG.street.complete && FP_IMG.street.naturalWidth > 0;
 const FLY_TRACK = { raw: null, buf: null, failed: false, decoding: false };
