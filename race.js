@@ -15,19 +15,19 @@ const RC = {
   gold: 40,                                                        // presents for the gold medal
 };
 Object.assign(TOWN_VOICES, { ranger: { snd: 'aah', pitch: 0.62, speed: 6, wobble: 0.03, gruff: 1 }, sav0: { snd: 'aah', pitch: 0.8, speed: 7, wobble: 0.1 }, sav1: { snd: 'aah', pitch: 1.3, speed: 8, wobble: 0.12 }, sav2: { snd: 'aah', pitch: 0.6, speed: 6, wobble: 0.06 },
-  sav3: { snd: 'ooh', pitch: 1.5, speed: 9, wobble: 0.1 }, sav4: { snd: 'aah', pitch: 0.95, speed: 9, wobble: 0.16 }, sav5: { snd: 'ooh', pitch: 1.15, speed: 7, wobble: 0.08 } });
+  sav3: { snd: 'ooh', pitch: 1.5, speed: 9, wobble: 0.1 }, sav4: { snd: 'aah', pitch: 0.95, speed: 9, wobble: 0.16 }, sav5: { snd: 'aah', pitch: 0.72, speed: 7, wobble: 0.08 } });
 
 // ---------- pictures and sounds (loaded when the game is opened) ----------
 const RC_IMG = {}; let rcLoading = false;
 const RC_FX = ['metal', 'chuff', 'hoof', 'siren', 'steam', 'crunch', 'moo', 'boing', 'collapse', 'cheer', 'beep', 'go', 'grab'];
 function rcLoad() {
   if (rcLoading) return; rcLoading = true;
-  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'desert', 'canyon', 'gap', 'road']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=1'; RC_IMG[n] = im; }
+  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=1'; RC_IMG[n] = im; }
   for (const n of RC_FX.map(f => 'fx_' + f).concat('funk')) fetch('race/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n === 'funk' ? n : 'fx_rc_' + n.slice(3)] = b; }).catch(() => {});
   rcSong.load();
 }
 const rcHas = n => RC_IMG[n] && RC_IMG[n].complete && RC_IMG[n].naturalWidth > 0;
-const rcReady = () => ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'desert', 'canyon', 'gap', 'road'].every(rcHas);
+const rcReady = () => ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road'].every(rcHas);
 const rcFx = (n, vol, rate, delay) => swFx('rc_' + n, vol, rate, delay);
 // draw one painted piece with its bottom middle at (x, y)
 function rcPic(n, x, y, h, o = {}) {
@@ -81,7 +81,7 @@ function RaceMenu() {
       button(a, 'Start the party'); button(b, 'Straight to the race'); button(c, rcSong.el ? 'Playing your song' : 'Play my own song', rcSong.el ? 'Tap to go back to our tune' : 'Pick a song file on this tablet'); button(back, 'Back to town');
     },
     tap(x, y) {
-      if (inside(a, x, y)) { sfx('swish'); go(RaceParty()); } else if (inside(b, x, y)) { sfx('swish'); go(RaceRun()); } else if (inside(c, x, y)) { if (rcSong.el) rcSong.forget(); else rcSong.pick(); } else if (inside(back, x, y)) { rcMusicStop(); go(Menu()); }
+      if (inside(a, x, y)) { sfx('swish'); go(RaceParty()); } else if (inside(b, x, y)) { sfx('swish'); go(RaceLineup()); } else if (inside(c, x, y)) { if (rcSong.el) rcSong.forget(); else rcSong.pick(); } else if (inside(back, x, y)) { rcMusicStop(); go(Menu()); }
     },
   };
 }
@@ -117,7 +117,7 @@ function RaceParty() {
     [25.2, () => say('jimmy', P.jimmy)], [28.2, () => say('dusty', P.dusty[2])], [30.8, () => { bub = null; rcDuck(0.12); }], [34.6, () => { bub = { who: 'three', text: P.tryIt, t: 1.8 }; for (const w of ['jimmy', 'wes', 'jerry']) swSay(w, P.tryIt); }], [36.8, () => { wait = true; }],
     [44.2, () => say('nancy', P.nancy, 2.2)], [46.4, () => say('wes', P.wes[4], 2.4)], [49, () => { drive = 0; rcFx('steam', 1); rcDuck(1); }]]; let ci = 0;
   const honk = () => { if (honked >= 0) return; honked = 0; wait = false; rcMusicStop(); rcFx('metal', 1); buzz([300, 40, 300, 40, 300, 40, 300]); };
-  const leave = () => { rcMusicStop(); go(RaceRun()); };
+  const leave = () => { rcMusicStop(); go(RaceLineup()); };
   const CREW = [['nancy', 96, 640], ['jimmy', 196, 650], ['angel', 300, 640], ['janet', 1180, 632], ['german', 1090, 650], ['jerry', 1000, 664]];
   function street(z, cx, cy) {
     ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-clamp(cx, W / 2 / z, W - W / 2 / z), -clamp(cy, H / 2 / z, H - H / 2 / z));
@@ -169,6 +169,20 @@ function RaceParty() {
 function rcRound(x, y, r, pic, label, on = 1) {
   ctx.save(); ctx.globalAlpha = on ? 1 : 0.5; const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, '#fff0b8'); g.addColorStop(0.55, '#d9a441'); g.addColorStop(1, '#7a4a14'); ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
   rcPic(pic, x, y + (label ? -r * 0.08 : 0), r * 1.05, { ay: 0.5 }); if (label) { ctx.font = `bold ${Math.round(r * 0.36)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.strokeText(label, x, y + r * 0.62); ctx.fillStyle = '#fff'; ctx.fillText(label, x, y + r * 0.62); } ctx.restore();
+}
+
+// ---------- meet the Savages ----------
+function RaceLineup() {
+  rcLoad(); let t = 0; const hoof = rcLoop('hoof'), leave = () => { hoof.stop(); go(RaceRun()); };
+  return {
+    update(dt) { if (!rcReady()) { swDecode(); return; } const a = t; t += dt; swDecode(); rcMusic(0.45); hoof.set(t < 4.6 ? 0.35 : 0, 1.05); [2, 0, 5].forEach((w, i) => { const at = 0.9 + i * 1.1; if (a < at && t >= at) swSay('sav' + w, RL.savages[2]); }); if (t > 5.2) leave(); },
+    draw() {
+      if (!rcReady()) { ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H); bigText('Saddling up...', W / 2, H / 2, 40); return; } rcScene('desert');
+      [4, 1, 2, 0, 5, 3].forEach((w, i) => { const k = swEase((t - i * 0.12) / 0.6), x = 118 + i * 209 + (1 - k) * 900, y = 686 - Math.abs(Math.sin(t * 9 + w)) * 14; swShadow(x, 688, 84, 0.3); rcPic('sav' + w, x, y, 385 * RC_SAV[w], { rot: Math.sin(t * 18 + w) * 0.012 }); });
+      inText(RL.lineup[0], W / 2, 84, 84, '#ffe27a', IN_RYE, 13); bigText(RL.lineup[1], W / 2, 158, 34, '#fff'); wbFade('#1a0f08', 1 - t * 2.5); wbFade('#1a0f08', (t - 4.8) * 2.5);
+    },
+    tap() { if (t > 0.6) leave(); },
+  };
 }
 
 // ---------- 2. the race ----------
@@ -268,7 +282,7 @@ function RaceRun(S, o = {}) {
       const L = []; for (const q of S.track) { const d = q.z - S.z + D; if (d > 185) break; if (d > 1.6 && !(q.gone && q.fly === undefined)) L.push([d, q]); } for (const r of S.riders) { const d = r.z - S.z + D; if (d > 1.8 && d < 185) L.push([d, r, 1]); } if (rg) { const d = rg.d + D; if (d > 1.6) L.push([d, rg, 2]); } L.push([D, null, 3]); L.sort((a, b) => b[0] - a[0]);
       for (const [d, q, kind] of L) {
         if (kind === 3) { car(); continue; } const [x, y, s] = proj(d - D + S.z, q.x); const a = clamp((185 - d) / 30, 0, 1) * (kind ? 1 : clamp((d - 1.6) / 1.4, 0, 1));
-        if (kind) { const n = kind === 2 ? 'rback' : 'sav' + q.i, ph = kind === 2 ? t * 9 : q.ph, h = (kind === 2 ? 4.3 : 3.9 * (RC_ART[n] ? RC_SAV[q.i] : 1)) * s, up = Math.abs(Math.sin(ph)) * 0.24 * s; swShadow(x, y, s * 0.9, 0.3 * a); rcPic(RC_ART[n] ? n : 'rback', x, y - up, h, { alpha: a, rot: Math.sin(ph * 2) * 0.03, sy: 1 + Math.sin(ph * 2) * 0.025 }); q.sx = x; q.sy = y - h; if (S.v > 5 && Math.random() < 0.05 && d < 30) puff(x, y, s * 0.35, '216,176,120', 0, -20, 0.5); continue; }
+        if (kind) { const n = kind === 2 ? 'rback' : 'sav' + q.i, ph = kind === 2 ? t * 9 : q.ph, h = (kind === 2 ? 4.3 : 4.9 * (RC_ART[n] ? RC_SAV[q.i] : 1)) * s, up = Math.abs(Math.sin(ph)) * 0.24 * s; swShadow(x, y, s * 0.9, 0.3 * a); rcPic(RC_ART[n] ? n : 'rback', x, y - up, h, { alpha: a, rot: Math.sin(ph * 2) * 0.03, sy: 1 + Math.sin(ph * 2) * 0.025 }); q.sx = x; q.sy = y - h; if (S.v > 5 && Math.random() < 0.05 && d < 30) puff(x, y, s * 0.35, '216,176,120', 0, -20, 0.5); continue; }
         if (x < -600 || x > W + 600) continue; if (q.hit || q.grab) swShadow(x, y, q.h * s * 0.42, 0.25 * a); if (q.fly !== undefined && q.fly !== null) { q.fly += 1 / 60; if (q.fly < 1.2) rcPic(q.n, x + q.fly * 500 * (q.x < S.x ? -1 : 1), y - q.fly * 700 + q.fly * q.fly * 500, q.h * s, { rot: q.fly * 9, ay: 0.5 }); continue; }
         rcPic(q.n, x, y + (q.n === 'gate' ? 0 : s * 0.05) - (q.grab ? (0.35 + Math.sin(t * 5 + q.z) * 0.15) * s : q.run ? Math.abs(Math.sin(t * 14)) * 0.3 * s : 0), q.h * s, { alpha: a, flip: q.flip || q.run > 0, rot: q.n === 'weed' ? t * 5 : 0, ay: q.n === 'weed' ? 0.9 : 1 }); if (q.n === 'gate') rcSign(x, y, q.h * s);
       }
@@ -296,7 +310,7 @@ function RaceRun(S, o = {}) {
   }
   me.debug = () => ({ z: S.z, v: S.v, x: S.x, place: rcPlace(S), gifts: S.gifts, coal: S.coal, crashes: S.crashes, siren }); me.S = S; me.steer = x => { tx = x; }; me.steam = doSteam; me.horn = doHorn; return me;
 }
-const RC_SAV = [1, 0.92, 1.08, 0.86, 1.02, 0.95];   // how tall each Savage is next to the others
+const RC_SAV = [1.02, 0.92, 1.14, 1.08, 0.9, 1];   // how tall each Savage is next to the others
 
 // ---------- 3. the ranger ----------
 function RaceStop(S) {

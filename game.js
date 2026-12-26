@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v115 pick your poison';
+const VERSION = 'v116 Colonel Sanders';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

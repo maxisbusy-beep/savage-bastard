@@ -395,7 +395,7 @@ const BAND_LINES = {
 };
 
 // ---------- Dusty's birthday race (race.js) ----------
-const RC_LIVE = false;   // true = Dusty's race opens from Main Street and shows on the medal board (turn on once the Savages are painted)
+const RC_LIVE = true;   // Dusty's race opens from Main Street and shows on the medal board (false = test link only)
 const RACE_LINES = {
   title: 'The Colonel Sanders', sub: "Dusty's birthday race",
   banner: 'Happy Birthday Dusty',
@@ -403,6 +403,7 @@ const RACE_LINES = {
     all: 'Happy birthday, Dusty!', wes: ["Got you a little somethin'.", 'We call her the Colonel Sanders.', "Stef's family in Germany sent an internal combustion engine.", 'I put it in a carriage.', 'Well, go on. Test her out!'],
     dusty: ['Is that... Bernie?', 'I LOVE Bernie.', 'Does it have a horn?'], jimmy: 'All the brothers built it together.', tryIt: 'Try it.', nancy: '...Happy birthday, sweetheart.',
   },
+  lineup: ['The Savages', 'All six of them think they can beat a car'],
   honk: 'Tap to try the horn', how: ['Slide your finger to steer', 'Grab coal, then tap STEAM to go faster', 'Tap HORN to scare the cows'],
   dusty: ['Yee-haw!', "She's got some giddy-up!", 'Best birthday ever!'], hit: ['Sorry, ma\'am!', 'Wes is gonna kill me.', "That'll buff out."],
   savages: ['Nice wagon, cousin!', "What's that thing eat?", 'Happy birthday!', 'My horse is embarrassed.', 'You call that a horse?', 'Is that Bernie Sanders?!', 'Save us some cake!'],
