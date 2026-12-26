@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v108 Trump only';
+const VERSION = 'v109 Trump only';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -129,12 +129,17 @@ function bubble(text, x, y, maxW = 360, tailDown = true) {
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 12 + i * (fs + 6)));
 }
+// Android has no Georgia and uses a wider letter instead, so text in a box is measured and made smaller until it fits
+function fitFont(style, size, text, maxW) {
+  ctx.font = `${style} ${size}px Georgia, serif`; const w = ctx.measureText(text).width;
+  if (w > maxW) ctx.font = `${style} ${Math.floor(size * maxW / w)}px Georgia, serif`;
+}
 function button(b, label, sub, enabled = true) {
   ctx.fillStyle = enabled ? '#f5d27a' : '#8a7a5a'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
   rrect(b.x, b.y, b.w, b.h, 18); ctx.fill(); ctx.stroke();
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 34px Georgia, serif'; ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 - (sub ? 14 : 0));
-  if (sub) { ctx.font = `italic ${Math.round(22 * UI)}px Georgia, serif`; ctx.fillText(sub, b.x + b.w / 2, b.y + b.h / 2 + 22); }
+  fitFont('bold', 34, label, b.w - 36); ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 - (sub ? 14 : 0));
+  if (sub) { fitFont('italic', Math.round(22 * UI), sub, b.w - 28); ctx.fillText(sub, b.x + b.w / 2, b.y + b.h / 2 + 22); }
 }
 const inside = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 function waxBadge(x, y) {
