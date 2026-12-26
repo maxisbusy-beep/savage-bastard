@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Voice modulator</title>
-<meta name="claude:search" content="A voice modulator and audio effects studio. Record or open an audio clip, pick a character preset or tweak pitch, formant, tempo, EQ, distortion, robot, chorus, flanger, echo and reverb, then preview and export an MP3. Styled like an old western saloon poster. Also called a voice changer, vocal effects rack or audio FX box.">
+<meta name="claude:search" content="A voice modulator and audio effects studio. Record or open an audio clip, pick a character preset or tweak pitch, formant, tempo, EQ, distortion, robot, chorus, flanger, echo and reverb, then preview and export an MP3. Lines to record are listed per character, and the copy inside Claude can send finished clips straight to Claude. Styled like an old western saloon poster. Also called a voice changer, vocal effects rack or audio FX box.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rye&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -72,10 +72,11 @@ button:disabled{opacity:.45;cursor:default}
   <p class="note">Tap a line to record it. The studio opens with that character's voice. Saved lines get a tick and stay on this device.</p>
   <div id="chars"></div>
   <div class="send">
+    <button class="big2" id="sendAll" hidden>Send to Claude</button>
     <button class="big2" id="zipBtn">Download all recorded lines</button>
     <span id="zipInfo"></span>
   </div>
-  <p class="note">When you're done, download the lines (one .zip file) and send it to Claude in the chat.</p>
+  <p class="note" id="sendMsg" aria-live="polite">When you're done, download the lines (one .zip file) and drag it into the chat with Claude. The copy of this page inside Claude has a Send button that skips this step.</p>
 </main>
 <header class="top"><div class="wrap">
   <h1>Voice modulator</h1>
@@ -113,8 +114,12 @@ button:disabled{opacity:.45;cursor:default}
     <button class="big" id="mp3Btn" disabled>Export MP3</button>
     <button id="wavBtn" hidden disabled>Export WAV</button>
   </div>
+  <div class="row" id="sendRow" hidden>
+    <input id="sendNote" maxlength="200" placeholder="Who is talking, and where does it go?" aria-label="Note for Claude">
+    <button class="big" id="sendOne" disabled>Send to Claude</button>
+  </div>
   <p id="status" aria-live="polite"></p>
-  <p class="note">Inside the Claude app the microphone is blocked, so Record opens your phone's recorder and the spectrogram runs during playback. On its own website, it scrolls live while you talk.</p>
+  <p class="note">Record in Chrome for the live picture of your voice. In the Claude app on a phone or tablet, Record may open the device's own recorder instead.</p>
 </div></header>
 
 
@@ -139,6 +144,10 @@ button:disabled{opacity:.45;cursor:default}
 .add{display:flex;gap:8px;margin-top:10px}
 .add input{flex:1;min-height:44px;font-size:16px;border:1px dashed var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
 .send{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 6px}
+[hidden]{display:none!important}
+#sendNote{flex:1 1 280px}
+.ln .sent{font-size:13px;color:#2f9a62;white-space:nowrap}
+.big2[id=zipBtn].plain{background:var(--card);color:var(--ink);border-color:var(--line)}
 .big2{background:var(--red);color:var(--bone);border-color:var(--red);font-size:17px;min-height:52px}
 .lineBar{background:#5e1610;border:1px solid #c25445;border-radius:14px;padding:12px 16px;margin:0 0 14px}
 .lineBar .who{color:#f3d6c8;font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
@@ -271,7 +280,7 @@ function ui(){
  $('playBtn').disabled=isBusy||rec||!src||state==='play';
  $('pauseBtn').disabled=state==='idle';$('pauseBtn').querySelector('span').textContent=(state==='recPaused'||state==='paused')?'Resume':'Pause';
  $('stopBtn').disabled=state==='idle';
- for(const i of['mp3Btn','wavBtn'])$(i).disabled=isBusy||!src||rec;
+ for(const i of['mp3Btn','wavBtn','sendOne'])$(i).disabled=isBusy||!src||rec;
  $('clearBtn').disabled=!src&&!rec;
  if($('lbSave'))$('lbSave').disabled=isBusy||!src||rec||!cur;
 }
@@ -294,7 +303,7 @@ async function loadBlob(blob,name){
 }
 for(const id of['fRec','fOpen'])$(id).onchange=e=>{const f=e.target.files[0];if(f)loadBlob(f,f.name);e.target.value=''};
 
-let mr=null,recT=0,recAcc=0,micBlocked=false,discardRec=false,clrT=0;
+let mr=null,recT=0,recAcc=0,micBlocked=false,micAsked=false,discardRec=false,clrT=0;
 const recTime=()=>recAcc+(state==='rec'?performance.now()-recT:0);
 async function startRec(){
  if(micBlocked){$('fRec').click();return}
@@ -307,7 +316,9 @@ async function startRec(){
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());try{ms.disconnect()}catch(e){}activeAn=null;setState('idle');if(!discardRec)loadBlob(new Blob(chunks,{type:mr.mimeType||'audio/webm'}),'recording');discardRec=false};
   sizeSg();clearSpec();recAcc=0;recT=performance.now();mr.start();setState('rec');draw();anim();
- }catch(e){micBlocked=true;status('The live mic is blocked here, so your phone’s recorder opens instead. Save the recording there and it loads here.');$('fRec').click()}
+ }catch(e){
+  if(window.claude?.use&&!micAsked){micAsked=true;status('If you just allowed the microphone, press Record again. If nothing asked you, press Record again to use your device’s own recorder.');return}
+  micBlocked=true;status('The live mic is blocked here, so your phone’s recorder opens instead. Save the recording there and it loads here.');$('fRec').click()}
 }
 function finishRec(){if(mr&&mr.state!=='inactive'){recAcc=recTime();mr.stop()}}
 function clearAll(){
@@ -612,10 +623,11 @@ async function refreshDone(){try{DONE=new Set(await allKeys())}catch(e){DONE=new
 function renderLines(){
  $('chars').innerHTML=CHARS.map((c,ci)=>{const n=c.L.filter((_,i)=>DONE.has(idOf(c,i))).length;
   return `<section class="char"><h2>${esc(c.n)} <small>${n} of ${c.L.length} recorded</small></h2><p class="use">${esc(c.use)}</p>`+
-  c.L.map((l,i)=>{const id=idOf(c,i),d=DONE.has(id),mine=i>=c.base;return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}"><b>${i+1}</b>${esc(l)}${mine?' <em>(yours)</em>':''}</button>${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}${mine?`<button class="pl del" data-del="${ci}:${esc(id)}" aria-label="Delete this line">✕</button>`:''}</div>`}).join('')+
+  c.L.map((l,i)=>{const id=idOf(c,i),d=DONE.has(id),mine=i>=c.base;return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}"><b>${i+1}</b>${esc(l)}${mine?' <em>(yours)</em>':''}</button>${d&&SENT[id]?'<span class="sent">sent</span>':''}${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}${mine?`<button class="pl del" data-del="${ci}:${esc(id)}" aria-label="Delete this line">✕</button>`:''}</div>`}).join('')+
   `<form class="add" data-c="${ci}"><input maxlength="140" placeholder="Type a new line for ${esc(c.n)}…" aria-label="New line for ${esc(c.n)}"><button>Add line</button></form></section>`}).join('');
  $('zipInfo').textContent=DONE.size?DONE.size+' line'+(DONE.size>1?'s':'')+' saved':'No lines saved yet';
  $('zipBtn').disabled=!DONE.size;
+ sendUi();
 }
 let prevAudio=null;
 $('chars').addEventListener('submit',e=>{e.preventDefault();const f=e.target,c=CHARS[+f.dataset.c],t=f.querySelector('input').value.trim().replace(/\s+/g,' ');if(!t)return;
@@ -644,7 +656,7 @@ $('lbNext').onclick=()=>{if(!cur)return;let {ci,i}=cur;i++;if(i>=CHARS[ci].L.len
 $('lbVoice').onclick=()=>{if(!cur)return;const c=CHARS[cur.ci];CV[c.k]={...P};try{localStorage.setItem('vm.charVoices',JSON.stringify(CV))}catch(e){}status('Saved. '+c.n+' lines will start with this voice from now on.')};
 $('lbSave').onclick=async()=>{if(!cur||!src||!lastOrig)return;const c=CHARS[cur.ci],id=idOf(c,cur.i);
  const b=await render();if(!b)return;busy(true);
- try{const m=await mp3(b);await putTake(id,{orig:lastOrig,mp3:m,P:{...P},line:c.L[cur.i],who:c.n,t:Date.now()});DONE.add(id);status('Saved “'+c.L[cur.i]+'”. Tap Next line ▸ for the next one.')}
+ try{const m=await mp3(b);await putTake(id,{orig:lastOrig,mp3:m,P:{...P},line:c.L[cur.i],who:c.n,t:Date.now()});DONE.add(id);unsend(id);status('Saved “'+c.L[cur.i]+'”. Tap Next line ▸ for the next one.')}
  catch(e){status('Could not save: '+(e&&e.message||e))}finally{busy(false)}};
 /* zip (stored, no compression: MP3s don't shrink anyway) */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
@@ -662,6 +674,66 @@ $('zipBtn').onclick=async()=>{const files=[],list=[];
   files.push({name:id+'.mp3',data:new Uint8Array(await t.mp3.arrayBuffer())});list.push(id+'.mp3\t'+c.n+'\t'+c.L[i])}
  if(!files.length)return;files.push({name:'lines.txt',data:new TextEncoder().encode(list.join('\n')+'\n')});
  const prevName=$('fname').value;$('fname').value='voice-lines';await save(zip(files),'zip');$('fname').value=prevName;$('zipInfo').textContent=files.length-1+' lines in voice-lines.zip. Send that file to Claude.'};
+/* ---------- send to Claude (only in the private copy inside Claude; the public site has no window.claude) ----------
+   clips/<id>        {id,who,line,note,size,parts,key,sentAt}   written last, so a clip listed there is complete
+   audio/<key>-<n>   {b64}   the MP3 cut into pieces, because one document holds at most 256 KiB */
+let SENT={};try{SENT=JSON.parse(localStorage.getItem('vm.sent')||'{}')||{}}catch(e){}
+const storeSent=()=>{try{localStorage.setItem('vm.sent',JSON.stringify(SENT))}catch(e){}};
+const unsend=id=>{delete SENT[id];storeSent()};
+let DB=null,CMT=null,sending=false,untold=0,thread=null;
+const waiting=()=>[...DONE].filter(id=>!SENT[id]);
+const PIECE=180000;
+function b64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)}
+const say=t=>{$('sendMsg').textContent=t;status(t)};
+function sendUi(){
+ if(!DB)return;const n=waiting().length,b=$('sendAll');
+ b.hidden=false;$('sendRow').hidden=false;$('zipBtn').classList.add('plain');
+ b.disabled=sending||!(n||untold);
+ b.textContent=sending?'Sending…':n?'Send '+n+' line'+(n>1?'s':'')+' to Claude':untold?'Tell Claude':'Send to Claude';
+}
+async function put(ref,data){try{await ref.set(data)}catch(e){if(e&&e.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,800+Math.random()*600));await ref.set(data)}}
+async function upload(id,info,blob){
+ const u=new Uint8Array(await blob.arrayBuffer()),parts=Math.ceil(u.length/PIECE),key=id+'-'+Date.now().toString(36);
+ for(let i=0;i<parts;i++)await put(DB.doc('audio/'+key+'-'+i),{b64:b64(u.subarray(i*PIECE,(i+1)*PIECE))});
+ await put(DB.doc('clips/'+id),{id,...info,size:u.length,parts,key,sentAt:new Date().toISOString()});
+}
+/* wakes Claude in the chat; the clips are already stored if this fails */
+async function tell(el){
+ const n=untold,text=n+' new voice clip'+(n>1?'s are':' is')+' in the send box. Please pick '+(n>1?'them':'it')+' up.';
+ try{
+  if(!CMT||await CMT.canSendToClaude()!=='available')throw 0;
+  const r=await CMT.sendToClaude(thread?{threadId:thread,text}:{anchor:await CMT.anchorFor(el),text});
+  thread=r.threadId;untold=0;return true;
+ }catch(e){return false}
+}
+async function report(el){
+ const n=untold,s=n>1?'s':'';
+ say(await tell(el)?'Sent '+n+' clip'+s+'. Claude has been told.':n+' clip'+s+' sent. To finish, type “voices sent” to Claude in the project chat.');
+}
+const sendErr=e=>say(e&&e.code==='quota_exceeded'?'The send box is full. Ask Claude to empty it.':'Sending failed, so please try again. Your recordings are still saved here.');
+$('sendAll').onclick=async()=>{if(sending||!DB)return;sending=true;sendUi();
+ try{
+  const ids=waiting();let k=0;
+  for(const c of CHARS)for(let i=0;i<c.L.length;i++){const id=idOf(c,i);if(!ids.includes(id))continue;const t=await getTake(id);if(!t)continue;
+   say('Sending '+(++k)+' of '+ids.length+'…');await upload(id,{who:c.n,line:c.L[i],note:''},t.mp3);SENT[id]=Date.now();storeSent();untold++}
+  if(untold)await report($('sendAll'));
+ }catch(e){sendErr(e)}finally{sending=false;renderLines()}};
+$('sendOne').onclick=async()=>{if(sending||!DB||!src)return;
+ const note=$('sendNote').value.trim();
+ if(!cur&&!note){status('First type who is talking and where it goes.');$('sendNote').focus();return}
+ const c=cur&&CHARS[cur.ci],line=c?c.L[cur.i]:'',id=c?idOf(c,cur.i):'clip_'+Date.now().toString(36),orig=lastOrig;
+ const b=await render();if(!b)return;sending=true;busy(true);
+ try{
+  const m=await mp3(b);
+  if(c){try{await putTake(id,{orig,mp3:m,P:{...P},line,who:c.n,t:Date.now()});DONE.add(id)}catch(e){}}
+  status('Sending…');await upload(id,{who:c?c.n:'',line,note},m);
+  if(c){SENT[id]=Date.now();storeSent()}
+  untold++;$('sendNote').value='';await report($('sendOne'));
+ }catch(e){sendErr(e)}finally{sending=false;busy(false);sendUi()}};
+(async()=>{const use=n=>Promise.resolve(window.claude?.use?.(n)).catch(()=>null);
+ DB=await use('db')||null;if(!DB)return;
+ $('sendMsg').textContent='Record your lines, then press Send. They go straight to Claude, and only you and Claude can hear them.';
+ sendUi();ui();CMT=await use('comments')||null})();
 /* pages */
 async function route(){const L=location.hash!=='#studio';
  $('linesPage').hidden=!L;for(const el of document.querySelectorAll('body > header, body > section, body > footer'))el.hidden=L;
@@ -672,8 +744,8 @@ window.addEventListener('hashchange',route);
 
 /* ---------- boot ---------- */
 const HOT=window.claude?.hot;
-HOT?.snapshot?.(()=>({P,active}));
-const start=d=>{if(d&&d.P)P={...D,...d.P};if(d&&'active'in d)active=d.active;else active='p:Natural';sync();chips();ui();draw();route()};
+HOT?.snapshot?.(()=>({P,active,cur}));
+const start=d=>{if(d&&d.P)P={...D,...d.P};if(d&&'active'in d)active=d.active;else active='p:Natural';sync();chips();ui();draw();route();if(d&&d.cur&&CHARS[d.cur.ci]?.L[d.cur.i]!=null&&location.hash==='#studio')openLine(d.cur.ci,d.cur.i)};
 HOT?.ready?HOT.ready(start):start(HOT?.data??{});
 }
 </script>
