@@ -592,10 +592,9 @@ function HappyBirds(levelIdx) {
       if (inside(bMenu, x, y)) { go(HappyBirdsMenu()); return; }
       if (state === 'clearing') { skipCats = true; return; }
       for (const h of hogs) if (!h.hb.dead && Math.hypot(x - h.position.x, y - h.position.y) < h.hb.r + 22) {
-        const tr = Math.random() < 0.75 ? hbTrumpSay() : null;   // mostly the real clips Max picked
-        if (tr) { hogSay = { txt: tr.txt, t: Math.max(1.8, tr.secs + 0.6), hog: h }; return; }
-        let line = hbPickLine('hog', HB_LINES.hogTap); if (hogSay && hogSay.txt === line) line = hbPickLine('hog', HB_LINES.hogTap);
-        hogSay = { txt: line, t: 2.4, hog: h }; hbSpeak(h.hb.boss ? 'hogboss' : 'hog', line); return;
+        const tr = hbTrumpSay();   // only the real Trump clips Max picked (his own hog recordings were taken out, note 37)
+        if (tr) hogSay = { txt: tr.txt, t: Math.max(1.8, tr.secs + 0.6), hog: h }; else hbTrumpLoad();
+        return;
       }
       if (bird && bird.hbBird === 'roadrunner' && !dashed && flightT > 0.08) {
         dashed = true; const v = bird.velocity, sp = Math.hypot(v.x, v.y) || 1;
