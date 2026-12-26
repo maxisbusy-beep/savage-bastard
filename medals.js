@@ -21,7 +21,7 @@ const MEDAL_GAMES = [
   { key: 'stroll', who: 'wes', title: 'A Stroll in the Park',
     goals: ['Make it to Florida', 'Turn back all 22 neighbors', 'All 22, with one hand laid on him at most'] },
   ...(RC_LIVE ? [{ key: 'race', who: 'dusty', title: 'The Colonel Sanders',
-    goals: ['Finish the race', 'Finish in 1st place', 'Finish 1st with 40 presents'] }] : []),
+    goals: ['Finish the race', 'Finish in 1st place', 'Finish 1st with 35 presents'] }] : []),
 ];
 const LAKE_TINS = 11;
 
