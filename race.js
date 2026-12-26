@@ -22,7 +22,7 @@ const RC_IMG = {}; let rcLoading = false;
 const RC_FX = ['metal', 'chuff', 'hoof', 'siren', 'steam', 'crunch', 'moo', 'boing', 'collapse', 'cheer', 'beep', 'go', 'grab'];
 function rcLoad() {
   if (rcLoading) return; rcLoading = true;
-  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=1'; RC_IMG[n] = im; }
+  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'desert', 'canyon', 'gap', 'road']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=1'; RC_IMG[n] = im; }
   for (const n of RC_FX.map(f => 'fx_' + f).concat('funk')) fetch('race/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n === 'funk' ? n : 'fx_rc_' + n.slice(3)] = b; }).catch(() => {});
   rcSong.load();
 }
@@ -313,7 +313,7 @@ function RaceStop(S) {
       for (const [q, c, on] of [[near ? 975 : 1180, '255,40,30', f], [near ? 1040 : 1270, '50,110,255', !f]]) if (on) { const g = ctx.createRadialGradient(q, near ? 270 : 210, 0, q, near ? 270 : 210, 240); g.addColorStop(0, `rgba(${c},0.6)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(q - 240, 0, 480, 460); }
       ctx.fillStyle = 'rgba(255,248,230,0.85)'; ctx.beginPath(); ctx.moveTo(634, 480); ctx.lineTo(646, 480); ctx.lineTo(664, H); ctx.lineTo(616, H); ctx.fill();
       const lean = t > W0 && t < W1 ? clamp(v / 500, -0.35, 0.35) : 0; rcMan('dusty', 640 + x * (0.4 + 0.6 * k), y, h, { f: t > W0 && t < W1 ? Math.floor(t * 6) : 0, rot: lean + (t > W0 && t < W1 ? Math.sin(t * 6) * 0.04 : 0) }); if (!near) rcPic('rfoot', 930, 690, 400 * swPop((t - 2.7) / 0.3), { sy: 1 + Math.sin(t * 3) * 0.004 });
-      if (bub) bubble(bub.text, bub.who === 'ranger' ? 930 : 640 + x, bub.who === 'ranger' ? (near ? 236 : 290) : y - 82 * h, 360); if (t > W0 - 1.6 && t < W1) bigText(RL.stop.how, W / 2, 60, 36, '#fff'); wbFade('#1a0f08', 1 - t * 2); wbFade('#1a0f08', (t - W1 - 8.1) * 2); swSkip();
+      if (bub) bubble(bub.text, bub.who === 'ranger' ? 930 : 640 + x, bub.who === 'ranger' ? (near ? 236 : 290) : y - 82 * h, 360); if (t > W0 - 1.6 && t < W1) bigText(RL.stop.how, W / 2, 118, 34, '#fff'); wbFade('#1a0f08', 1 - t * 2); wbFade('#1a0f08', (t - W1 - 8.1) * 2); swSkip();
     },
     down(px) { to = px - 640; }, move(px) { if (to !== null) to = px - 640; }, up() { to = null; }, tap(px, py) { if (swSkipHit(px, py)) { sir.stop(); leave(); } }, debug: () => ({ t, x }),
   };
