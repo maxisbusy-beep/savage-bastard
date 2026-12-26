@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v112 Trump only';
+const VERSION = 'v113 fixed notes go';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

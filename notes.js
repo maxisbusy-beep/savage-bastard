@@ -15,6 +15,17 @@ const NOTE_PLACES = {
   BandDrive: "Wes's game: car to Florida", BandDoor: "Wes's game: front door in Florida", BandPhoto: "Wes's game: group picture", StrollWake: "Wes's game: waking up", BandEnd: "Wes's game: last screen",
   StrollMenu: "Wes's old version: menu", StrollForge: "Wes's old version: the shop", StrollWalk: "Wes's old version: the stroll", PosseTitle: "Wes's old version: run title", PosseHow: "Wes's old version: how to play", StrollFlorida: "Wes's old version: Florida", StrollEnd: "Wes's old version: last screen",
 };
+// Notes that are done (or called off): they leave Max's list by themselves the next time the game opens.
+// When a note is fixed, add it here just as the copied text shows it between the [ ]: version > scene > seconds.
+const NOTES_FIXED = {
+  v86: {
+    'Opening': [5], 'Main Street': [8, 23, 26, 33, 44, 45, 51, 58, 72, 76, 85, 96], "Wes's game: the shop and the anvil": [3], "Wes's game: twister": [3, 6, 9], "Wes's game: TV show": [5, 10, 16, 28],
+    "Wes's game: band practice title": [13], "Wes's game: walk to band practice": [36, 64], "Wes's game: car to Florida": [3], "Wes's game: waking up": [16, 19, 35, 40], 'Happy Birds': [13, 14],
+  },
+  v94: { "Wes's game: marching band title": [51], 'Opening: fly-down': [12], 'Opening': [3], 'Main Street': [28, 74] },
+  v107: { 'Happy Birds': [65] },
+};
+const noteFixed = n => !!n && ((NOTES_FIXED[n.v] || {})[n.place] || []).includes(n.secs);
 // where the button goes: [its right edge, its top] in game coordinates, wherever that screen has room. Everything else: left of "Skip"
 const NOTE_SPOTS = {
   Title: [1264, 16], Intro: [1090, 16], FlyDown: [1090, 16], Town: [330, 16], Lake: [1264, 16], LakeRun: [1030, 16], Talk: [1264, 16], JerryOpening: [1075, 16], Weapons: [1264, 16], WeaponTry: [1264, 16], OutOfWeapons: [1264, 16], SoapToss: [845, 16],
@@ -35,6 +46,12 @@ const Notes = (() => {
   let paused = false, cur = null, secs = 0, place = '', shot = '', list = [];
   try { list = JSON.parse(localStorage.getItem(NOTES_KEY)) || []; } catch (e) {}
   const store = () => { try { localStorage.setItem(NOTES_KEY, JSON.stringify(list)); return true; } catch (e) { return false; } };
+  // the fixed ones go. Their words are kept aside (not shown), in case one was taken away by mistake
+  let cleared = 0; const done = list.filter(noteFixed);
+  if (done.length) {
+    let old = []; try { old = JSON.parse(localStorage.getItem(NOTES_KEY + 'Fixed')) || []; } catch (e) {}
+    try { localStorage.setItem(NOTES_KEY + 'Fixed', JSON.stringify(old.concat(done.map(n => ({ ...n, shot: '' }))))); list = list.filter(n => !noteFixed(n)); if (store()) cleared = done.length; } catch (e) {}
+  }
   const el = (tag, cls, text) => { const d = document.createElement(tag); if (cls) d.className = cls; if (text) d.textContent = text; return d; };
   const css = el('style'); css.textContent = `
     #nBtn{position:fixed;display:none;box-sizing:border-box;border:2px solid rgba(255,255,255,.7);border-radius:99px;background:rgba(20,10,20,.55);padding:0;touch-action:none;z-index:5}
@@ -66,6 +83,7 @@ const Notes = (() => {
   const asText = () => 'Game notes:\n' + list.map((n, i) => `${i + 1}. [${n.place}, ${n.secs} s, ${n.v}] ${n.text}`).join('\n');
   function show() {
     const L = el('div'); L.id = 'nList'; if (!list.length) L.append(el('span', '', 'No notes yet.'));
+    if (cleared) L.append(el('span', '', cleared === 1 ? '1 note is fixed, so it is gone from this list.' : cleared + ' notes are fixed, so they are gone from this list.'));
     list.forEach(n => {
       const r = el('div', 'n'); if (n.shot) { const im = el('img'); im.src = n.shot; r.append(im); }
       const t = el('div', 't', n.text); t.prepend(el('small', '', `${n.place}, ${n.secs} seconds in`));
