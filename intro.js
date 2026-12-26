@@ -57,7 +57,7 @@ const INTRO_IMG = {};
 for (const n of ['town', 'jimmy', 'nancy', 'angel', 'jerrymark', 'janet', 'wesgerman', 'dusty', 'stache',
   ...[...Object.values(INTRO_ANIM), ...Object.values(TOWN_MOVES)].flatMap(a => [a.walk, a.gag].filter(Boolean).map(v => v[0])), ...Object.values(INTRO_STRIDES).map(a => a.sheet[0])]) {
   if (INTRO_IMG[n]) continue;
-  const im = new Image(); if (/_move$/.test(n) && n !== 'jerry_dukes_move') im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=8'; INTRO_IMG[n] = im;
+  const im = new Image(); if (/_move$/.test(n) && n !== 'jerry_dukes_move') im.fetchPriority = 'low'; im.src = 'intro/' + n + '.webp?v=' + (n === 'town' ? 9 : 8); INTRO_IMG[n] = im;
 }
 const introNeeds = () => Object.keys(INTRO_IMG).filter(n => !/_move$/.test(n) || n === 'jerry_dukes_move');   // the big Main Street moves can finish loading during the opening (Jerry's is used in it)
 const introLoaded = () => introNeeds().map(n => INTRO_IMG[n]).filter(im => im.complete && im.naturalWidth > 0).length;
@@ -100,7 +100,7 @@ const IN_FINALE = 48, IN_END = 72;   // the finale lands on a downbeat of the th
 // =====================================================================
 const FP_IMG = {};
 for (const n of ['street', 'hardware', 'blacksmith', 'janet', 'saloon-stable', 'stef', 'jail-store']) {
-  const im = new Image(); im.src = 'intro/fp/' + n + '.webp?v=2'; FP_IMG[n] = im; INTRO_IMG['fp_' + n] = im;
+  const im = new Image(); im.src = 'intro/fp/' + n + '.webp?v=3'; FP_IMG[n] = im; INTRO_IMG['fp_' + n] = im;
 }
 // new owner sheets go here as they arrive: work = work loop, greet = look up / raise / wave L / wave R
 const FP_ANIM = {
