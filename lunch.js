@@ -240,9 +240,18 @@ function ldSeated(who, f, x, waistY, h) {
   const cw = im.naturalWidth / 3, ch = im.naturalHeight, w = h * cw / ch;
   ctx.drawImage(im, f * cw, 0, cw, ch, x - w / 2, waistY - h, w, h); return true;
 }
-// Janet's 6-frame walk with a plate, from Max's art (cells 266x531, head centred, feet at the bottom).
-const LD_JWALK = { img: new Image(), cw: 266, ch: 531 };
-LD_JWALK.img.src = 'lunch/janet-walk.webp?v=1';
+// Janet walking with a plate: one step that repeats, 24 frames from a video that starts on Max's art (faces right)
+const LD_JPLATE = ['janet_plate', 24, 0.482, 0.981, 8];
+INTRO_IMG.janet_plate = new Image(); INTRO_IMG.janet_plate.src = 'intro/janet_plate.webp?v=1';
+// Janet ringing the bell, 31 frames at 24 a second. She blinks in frames 13 to 22, so two rounds out of three skip those.
+const LD_JRING = ['janet_ring', 31, 0.592, 0.990, 8];
+INTRO_IMG.janet_ring = new Image(); INTRO_IMG.janet_ring.src = 'intro/janet_ring.webp?v=1';
+function ldRing(secs, x, feetY, h) {
+  if (!INTRO_IMG.janet_ring.naturalWidth) return false;
+  let i = Math.floor(secs * 24) % 73;
+  if (i < 42) { i %= 21; if (i > 12) i += 10; } else i -= 42;
+  inFrame(LD_JRING, i, x, feetY, h); return true;
+}
 // Janet's 6 poses from Max's art (cells 318x478, feet at the bottom middle):
 // 0 smiling, 1 notepad, 2 ringing the bell, 3 "Git!" pointing, 4 arms wide (motherly), 5 kneeling with a bandage.
 const LD_JPOSE = { img: new Image(), cw: 318, ch: 478 };
@@ -626,22 +635,21 @@ function LunchRush() {
       if (dogPet && !(tumble && Math.abs(tumble.x - tumble.tx) < 60)) { petShadow(dog.x, dog.y, 26); petFrame(dogPet, dog.anim, dog.f, dog.x, dog.y, 0.5, dog.face < 0); }
       const ja = INTRO_ANIM.janet, moving = janet.acts.length && janet.busy <= 0;
       ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(janet.x, janet.y + 4, 44, 10, 0, 0, 7); ctx.fill();
-      const JW = LD_JWALK, carrying = janet.carry.length && JW.img.complete && JW.img.naturalWidth;
+      const carrying = janet.carry.length && INTRO_IMG.janet_plate.naturalWidth;
       if (moving && Math.abs(janet.x - (janet.lastX ?? janet.x)) > 0.3) janet.face = janet.x < janet.lastX ? -1 : 1;
       janet.lastX = janet.x;
       if (carrying) {
-        // Max's art: Janet walking with a plate of sandwiches (faces right; flipped when she walks left)
-        const h = LD.janetH * 1.08, w = h * JW.cw / JW.ch, f = moving ? Math.floor(t * 10) % 6 : 1, dir = janet.face || 1;
-        ctx.save(); ctx.translate(janet.x, janet.y + 4 - (moving ? Math.abs(Math.sin(t * 10 * Math.PI / 3)) * 3 : 0)); ctx.scale(dir, 1);
-        ctx.drawImage(JW.img, f * JW.cw, 0, JW.cw, JW.ch, -w / 2, -h, w, h); ctx.restore();
-        janet.carry.forEach((pl, k) => ldTicket(janet.x + dir * w * 0.33 + k * 16, janet.y - h * 0.86, pl.table + 1, 0.55));
+        // walking with a plate of sandwiches (flipped when she walks left)
+        const h = LD.janetH, dir = janet.face || 1;
+        inFrame(LD_JPLATE, moving ? Math.floor(t * 36) : 8, janet.x, janet.y, h, { sx: dir });
+        janet.carry.forEach((pl, k) => ldTicket(janet.x + dir * h * 0.17 + k * 16, janet.y - h * 0.92, pl.table + 1, 0.55));
       } else if (LD_JPOSE.img.complete && LD_JPOSE.img.naturalWidth && !moving && !(tumble && Math.abs(tumble.x - tumble.tx) < 60)) {
         // standing still: her pose for what she's doing, or a smile
-        ldJanetPose(janet.poseT > 0 ? janet.pose : 0, janet.x, janet.y + 4, janet.poseT > 0 && janet.pose === 3);
+        if (!(janet.poseT > 0 && janet.pose === 2 && ldRing(0.7 - janet.poseT, janet.x, janet.y, LD.janetH))) ldJanetPose(janet.poseT > 0 ? janet.pose : 0, janet.x, janet.y + 4, janet.poseT > 0 && janet.pose === 3);
       } else if (tumble && Math.abs(tumble.x - tumble.tx) < 60) {
         // she's off helping the tumbleweed
       } else if (ja) {
-        if (janet.gag >= 0 && !moving && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.min(2, Math.floor(janet.gag * 5) % 3), janet.x, janet.y, LD.janetH * 1.02);
+        if (janet.gag >= 0 && !moving) ldRing(janet.gag, janet.x, janet.y, LD.janetH);
         else if (INTRO_IMG.janet_stroll.naturalWidth) inFrame(LD_JSTROLL, moving ? Math.floor(t * 36) : 6, janet.x, janet.y, LD.janetH);
         else if (INTRO_IMG[ja.walk[0]].complete) inFrame(ja.walk, moving ? Math.floor(t * 9) % 4 : 0, janet.x, janet.y - (moving ? Math.abs(Math.sin(t * 9)) * 5 : 0), LD.janetH);
       }
@@ -771,8 +779,7 @@ function LunchMenu() {
     draw() {
       lrDiner.fed = 99; lrDiner(t, 0, 0, 0.5, false);
       ctx.fillStyle = 'rgba(26,15,8,0.78)'; ctx.fillRect(0, 0, W, H);
-      const ja = INTRO_ANIM.janet;
-      if (ja && INTRO_IMG[ja.gag[0]].complete) inFrame(ja.gag, Math.floor(t * 1.2) % 3, 230, H - 20, 520);
+      ldRing(t, 230, H - 20, 520);
       bigText('LUNCH RUSH', W / 2 + 120, 80, 92, '#ffe14a');
       bigText('at ' + LUNCH_NAME, W / 2 + 120, 150, 36, '#fff3d0');
       const tips = [['rb', 'Drag customers to tables. Tap tables to take orders and collect.'], ['ticket', "Tap Donald's window to hand in orders, tap plates to serve."], ['heart', 'Hangry folks raise the Ruckus. Full heart? Tap it!']];
