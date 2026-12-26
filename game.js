@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v104 iPhone sound';
+const VERSION = 'v105 full screen phones';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -385,6 +385,7 @@ function Title() {
       bigText('Tap to ride', W / 2, 40, 40);
       ctx.globalAlpha = 1;
       ctx.font = '16px Georgia'; ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.textAlign = 'right'; ctx.fillText(VERSION, W - 10, H - 10);
+      if (NEEDS_ICON) { ctx.fillStyle = 'rgba(26,15,8,0.85)'; ctx.fillRect(0, H - 44, W, 44); bigText('For full screen: tap Share, then Add to Home Screen', W / 2, H - 22, 30); }
     },
     tap() {
       go(openingScene());
@@ -1034,7 +1035,7 @@ go(jump ? jump() : Title());
 let last = performance.now();
 function frame(now) {
   const dt = clamp((now - last) / 1000, 0, 0.05); last = now;   // never negative (the first frame can start before 'last')
-  if (!Notes.paused) { scene.update(dt); scene.draw(); Notes.tick(dt); }
+  if (!Notes.paused) { scene.update(dt); scene.draw(); Notes.tick(dt); Edges.tick(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

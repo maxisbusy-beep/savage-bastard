@@ -13,7 +13,7 @@
   @font-face{font-family:'Pacifico';src:url('fonts/pacifico.woff2') format('woff2');font-display:swap}
   html,body{margin:0;height:100%;background:#1a0f08;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
   canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none}
-  #turn{display:none;position:fixed;inset:0;background:#1a0f08;color:#f5d27a;font:bold 28px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}
+  #turn{display:none;position:fixed;z-index:10;inset:0;background:#1a0f08;color:#f5d27a;font:bold 28px Georgia,serif;align-items:center;justify-content:center;text-align:center;padding:20px}
   @media (orientation:portrait){#turn{display:flex}}
 </style>
 </head>
@@ -42,7 +42,8 @@
 <script src="posse.js?v=90"></script>
 <script src="band.js?v=92"></script>
 <script src="notes.js?v=92"></script>
-<script src="game.js?v=104"></script>
+<script src="screen.js?v=1"></script>
+<script src="game.js?v=105"></script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}</script>
 </body>
 </html>
