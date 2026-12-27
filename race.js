@@ -22,7 +22,7 @@ const RC_IMG = {}; let rcLoading = false;
 const RC_FX = ['metal', 'chuff', 'hoof', 'siren', 'steam', 'crunch', 'moo', 'boing', 'collapse', 'cheer', 'beep', 'go', 'grab'];
 function rcLoad() {
   if (rcLoading) return; rcLoading = true;
-  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road', 'prairie', 'saloon', 'ranch', 'marks', 'trestle', 'meet', 'far', 'bigdusty']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=3'; RC_IMG[n] = im; }
+  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road', 'prairie', 'saloon', 'ranch', 'marks', 'trestle', 'meet', 'far', 'bigdusty']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=4'; RC_IMG[n] = im; }
   for (const n of RC_FX.map(f => 'fx_' + f).concat('funk')) fetch('race/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n === 'funk' ? n : 'fx_rc_' + n.slice(3)] = b; }).catch(() => {});
   for (const n of ['casino', 'eagle']) { const im = new Image(); im.src = 'intro/fly/' + n + '.webp'; INTRO_IMG['rc_' + n] = im; }
   rcSong.load();
@@ -310,8 +310,8 @@ function RaceRun(S, o = {}) {
       const L = []; for (const q of S.track) { const d = q.z - S.z + D; if (d > 185) break; if (d > 1.6 && !(q.gone && q.fly === undefined)) L.push([d, q]); } if (free) { const d = RC.meet - S.z + D; if (d < 215) L.push([d, null, 4]); } else for (const r of S.riders) { const d = r.z - S.z + D; if (d > 1.8 && d < 185) L.push([d, r, 1]); } if (rg) { const d = rg.d + D; if (d > 1.6) L.push([d, rg, 2]); } L.push([D, null, 3]); L.sort((a, b) => b[0] - a[0]);
       for (const [d, q, kind] of L) {
         if (kind === 3) { car(); continue; }
-        if (kind === 4) { const a = clamp((215 - d) / 25, 0, 1); [4, 1, 2, 0, 5, 3].forEach((w, i) => { const [x, y, s] = proj(RC.meet, (i - 2.5) * 2.3); rcPic('fsav' + w, x, y, 5.4 * RC_SAV[w] * s, { alpha: a }); }); continue; } const [x, y, s] = proj(d - D + S.z, q.x); const a = clamp((185 - d) / 30, 0, 1) * (kind ? 1 : clamp((d - 1.6) / 1.4, 0, 1));
-        if (kind) { const n = kind === 2 ? 'rback' : 'sav' + q.i, ph = kind === 2 ? t * 9 : q.ph, h = (kind === 2 ? 4.3 : 4.9 * (RC_ART[n] ? RC_SAV[q.i] : 1)) * s, up = Math.abs(Math.sin(ph)) * 0.24 * s; swShadow(x, y, s * 0.9, 0.3 * a); rcPic(RC_ART[n] ? n : 'rback', x, y - up, h, { alpha: a, rot: Math.sin(ph * 2) * 0.03, sy: 1 + Math.sin(ph * 2) * 0.025 }); q.sx = x; q.sy = y - h; if (S.v > 5 && Math.random() < 0.05 && d < 30) puff(x, y, s * 0.35, '216,176,120', 0, -20, 0.5); continue; }
+        if (kind === 4) { const a = clamp((215 - d) / 25, 0, 1); [4, 1, 2, 0, 5, 3].forEach((w, i) => { const [x, y, s] = proj(RC.meet, (i - 2.5) * 2.3); rcPic('fsav' + w, x, y, 5.4 * RC_SAVF[w] * s, { alpha: a }); }); continue; } const [x, y, s] = proj(d - D + S.z, q.x); const a = clamp((185 - d) / 30, 0, 1) * (kind ? 1 : clamp((d - 1.6) / 1.4, 0, 1));
+        if (kind) { const n = kind === 2 ? 'rback' : 'sav' + q.i, ph = kind === 2 ? t * 9 : q.ph, h = (kind === 2 ? 4.3 : 4.9 * (RC_ART[n] ? RC_SAV[q.i] : 1)) * s, up = Math.abs(Math.sin(ph)) * 0.24 * s; swShadow(x, y, s * 0.9, 0.3 * a); rcPic(RC_ART[n] ? n : 'rback', x, y - up, h, { alpha: a, rot: Math.sin(ph * 2) * 0.03, sx: q.i === 4 ? 1.14 : 1, sy: 1 + Math.sin(ph * 2) * 0.025 }); q.sx = x; q.sy = y - h; if (S.v > 5 && Math.random() < 0.05 && d < 30) puff(x, y, s * 0.35, '216,176,120', 0, -20, 0.5); continue; }
         if (x < -600 || x > W + 600) continue; if (q.hit || q.grab) swShadow(x, y, q.h * s * 0.42, 0.25 * a); if (q.fly !== undefined && q.fly !== null) { q.fly += 1 / 60; if (q.fly < 1.2) rcPic(q.n, x + q.fly * 500 * (q.x < S.x ? -1 : 1), y - q.fly * 700 + q.fly * q.fly * 500, q.h * s, { rot: q.fly * 9, ay: 0.5 }); continue; }
         if (q.n === 'trestle') { rcPic('trestle', x, y, q.h * s, { alpha: a }); rcTrain(x, y, q.h * s, (d - 95) * 0.3 * s, a); continue; }
         if (q.n === 'arch') { rcPic('arch', x + 0.025 * q.h * s * RC_ART.arch[3] / RC_ART.arch[4], y, q.h * s, { alpha: a }); continue; }
@@ -350,7 +350,7 @@ function RaceRun(S, o = {}) {
   }
   me.debug = () => ({ z: S.z, v: S.v, x: S.x, place: rcPlace(S), gifts: S.gifts, coal: S.coal, crashes: S.crashes, siren }); me.S = S; me.steer = x => { tx = x; }; me.steam = doSteam; me.horn = doHorn; return me;
 }
-const RC_SAV = [1.02, 0.92, 1.14, 1.08, 0.9, 1];   // how tall each Savage is next to the others
+const RC_SAV = [1.02, 0.86, 1.14, 1.1, 0.84, 1], RC_SAVF = [1, 0.88, 1.14, 1.05, 0.8, 0.97];   // how tall each Savage is next to the others, from behind and from the front
 
 // ---------- 3. the comic page: Dusty has seen somebody ----------
 function RaceComic(S) {
@@ -375,7 +375,7 @@ function RaceComic(S) {
 
 // ---------- 4. they know each other! ----------
 function RaceMeet(S) {
-  rcLoad(); let t = 0, n = -1, k = 0; const eng = rcLoop('chuff'), bits = SwBits(), M = RL.meet, IN = 1.9, GY = 676, SPOT = [[4, 560], [1, 690], [2, 812], [0, 940], [5, 1075], [3, 1195]], at = w => SPOT.find(s => s[0] === w)[1], tall = w => 365 * RC_SAV[w], DX = 372, DK = 4.1;
+  rcLoad(); let t = 0, n = -1, k = 0; const eng = rcLoop('chuff'), bits = SwBits(), M = RL.meet, IN = 1.9, GY = 676, SPOT = [[4, 560], [1, 690], [2, 812], [0, 940], [5, 1075], [3, 1195]], at = w => SPOT.find(s => s[0] === w)[1], tall = w => 365 * RC_SAVF[w], DX = 372, DK = 4.1;
   const len = i => M[i][0] === 'yell' ? 2.4 : M[i][0] === 'all' ? 1.9 : 1.3 + M[i][1].length * 0.045, leave = () => { eng.stop(); rcDuck(1); go(RaceRun(rcStartRace(S))); };
   const next = () => { n++; k = 0; if (n >= M.length) { leave(); return; } const [who, text] = M[n]; if (who === 'yell') { swSay('dusty', text); rcFx('cheer', 0.7, 1, 0.2); buzz(80); } else if (who === 'all') { ['sav0', 'sav3', 'sav2'].forEach(w => swSay(w, text)); bits.burst(880, 260, 50, SW_CONF, 460, 300); } else swSay(who, text); };
   return {
@@ -383,7 +383,7 @@ function RaceMeet(S) {
     draw() {
       ctx.fillStyle = '#1a0f08'; ctx.fillRect(0, 0, W, H); if (!rcReady()) return; const L = n >= 0 && n < M.length ? M[n] : null, who = L && L[0], w = who && who[0] === 's' ? +who[3] : -1, near = who === 'dusty' || who === 'yell';
       // the camera cuts to whoever is talking and holds still
-      let z = 1, cx = 640, cy = 360; if (near) { z = who === 'yell' ? 2.3 : 1.75; cx = who === 'yell' ? DX : 420; cy = who === 'yell' ? 455 : 480; } else if (w >= 0) { z = 1.9; cx = at(w); cy = GY - tall(w) + 72; } cx = clamp(cx, W / 2 / z, W - W / 2 / z); cy = clamp(cy, H / 2 / z, H - H / 2 / z); const X = x => W / 2 + (x - cx) * z, Y = y => H / 2 + (y - cy) * z;
+      let z = 1, cx = 640, cy = 360; if (near) { z = who === 'yell' ? 2.3 : 1.75; cx = who === 'yell' ? DX : 420; cy = who === 'yell' ? 455 : 480; } else if (w >= 0) { z = 1.9; cx = at(w); cy = Math.min(410, GY - tall(w) + 72); } cx = clamp(cx, W / 2 / z, W - W / 2 / z); cy = clamp(cy, H / 2 / z, H - H / 2 / z); const X = x => W / 2 + (x - cx) * z, Y = y => H / 2 + (y - cy) * z;
       ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-cx, -cy); rcScene('desert'); rcPic('spire', 60, 470, 200); rcPic('cactus1', 480, 520, 150); rcPic('cactus2', 1262, 560, 90);
       SPOT.forEach(([q, x]) => { swShadow(x, GY - 6, 60, 0.35); rcPic('fsav' + q, x, GY, tall(q)); });
       const e = 1 - swEase(t / IN), px = 172 - e * 560; swShadow(px, 690, 190, 0.35); rcPic('side', px, 696 + (t < IN ? Math.sin(t * 50) * 1.5 : 0), 250);

@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v118 meet the Savages';
+const VERSION = 'v119 six of a kind';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
