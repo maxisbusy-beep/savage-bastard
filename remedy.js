@@ -180,49 +180,18 @@ function rxBottle(x, y, s, layers, o = {}) {
 
 // ---------- drawing: the room (half pharmacy, half saloon) ----------
 const RX_BAR = 626;                 // top of the counter
-let rxRoomPic = null;
+// the inside, painted (art/remedy): jars and drawers on the left, bottles on the right, the big bar mirror in the middle
+const RX_ROOM = new Image(); RX_ROOM.src = 'remedy/room.webp?v=1';
+const RX_EDGE = 610;                // where the counter starts in the painting
 function rxRoom() {
-  if (!rxRoomPic) {
-    const cvs = document.createElement('canvas'), Z = 1.5; cvs.width = W * Z; cvs.height = H * Z; const g = cvs.getContext('2d'); g.scale(Z, Z);
-    let seed = 11; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const box = (x, y, w, h, f, lw = 4) => { g.fillStyle = f; g.fillRect(x, y, w, h); if (lw) { g.strokeStyle = INK; g.lineWidth = lw; g.strokeRect(x, y, w, h); } };
-    // plank wall
-    for (let y = 0; y < 640; y += 40) { box(0, y, W, 40, ['#8a4f2c', '#824829', '#8f5530'][Math.floor(r() * 3)], 0); g.strokeStyle = 'rgba(40,18,6,0.55)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let i = 0; i < 7; i++) { const x = r() * W; g.globalAlpha = 0.4; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + 8 + r() * 24); g.lineTo(x + 40 + r() * 90, y + 8 + r() * 24); g.stroke(); g.globalAlpha = 1; } }
-    // a bottle, jar or jug for the shelves behind
-    const jar = (x, y, k) => {
-      const col = ['#6b8f4a', '#b5542e', '#3f6f8f', '#c99a3a', '#7a4a86', '#e0d2ae', '#4f8a80'][Math.floor(r() * 7)], h = 40 + r() * 20, w = 13 + r() * 6;
-      g.strokeStyle = INK; g.lineWidth = 3; g.lineJoin = 'round'; g.fillStyle = col; g.beginPath();
-      if (k) { g.moveTo(x - w, y); g.lineTo(x - w, y - h * 0.8); g.lineTo(x + w, y - h * 0.8); g.lineTo(x + w, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#c9a46a'; g.fillRect(x - w - 2, y - h * 0.8 - 9, w * 2 + 4, 9); g.strokeRect(x - w - 2, y - h * 0.8 - 9, w * 2 + 4, 9); }
-      else { g.moveTo(x - w, y); g.lineTo(x - w, y - h * 0.6); g.quadraticCurveTo(x - w, y - h * 0.8, x - 5, y - h * 0.86); g.lineTo(x - 5, y - h * 1.2); g.lineTo(x + 5, y - h * 1.2); g.lineTo(x + 5, y - h * 0.86); g.quadraticCurveTo(x + w, y - h * 0.8, x + w, y - h * 0.6); g.lineTo(x + w, y); g.closePath(); g.fill(); g.stroke(); }
-      g.fillStyle = 'rgba(248,236,205,0.9)'; g.fillRect(x - w + 2, y - h * 0.5, w * 2 - 4, h * 0.26); g.fillStyle = 'rgba(255,255,255,0.4)'; g.fillRect(x - w + 4, y - h * 0.66, 3, h * 0.55);
-    };
-    const shelf = (x, y, w, k) => { for (let q = x + 24; q < x + w - 14; q += 38 + r() * 8) jar(q, y, k && r() < 0.7); box(x, y, w, 13, '#6b3a1a'); box(x, y + 13, w, 6, 'rgba(30,12,4,0.45)', 0); };
-    // left: the pharmacy, jars over little drawers
-    box(8, 92, 222, 540, '#5f3418'); [178, 262].forEach(y => shelf(12, y, 214, true));
-    for (let q = 0; q < 5; q++) for (let c = 0; c < 4; c++) { const x = 18 + c * 52, y = 296 + q * 66; box(x, y, 46, 58, r() < 0.5 ? '#a8703c' : '#9a6232', 3); g.fillStyle = '#f0dfb5'; g.fillRect(x + 8, y + 10, 30, 15); g.lineWidth = 1.5; g.strokeRect(x + 8, y + 10, 30, 15); g.fillStyle = '#e0b04a'; g.lineWidth = 2; g.beginPath(); g.arc(x + 23, y + 41, 6, 0, 7); g.fill(); g.stroke(); }
-    // right: the saloon, whiskey shelves
-    box(1030, 92, 242, 540, '#4e2812'); [178, 276, 374, 472].forEach(y => shelf(1034, y, 234, false));
-    // the big bar mirror: a calm place to look at the bottles
-    const m = g.createLinearGradient(240, 80, 1000, 620); m.addColorStop(0, '#e6e0c6'); m.addColorStop(0.5, '#cfcaae'); m.addColorStop(1, '#b9b596');
-    box(240, 78, 780, 552, '#7a4420', 6); box(256, 94, 748, 536, m, 4);
-    g.save(); g.beginPath(); g.rect(256, 94, 748, 536); g.clip(); g.fillStyle = 'rgba(255,255,255,0.28)'; for (const [x, w] of [[330, 90], [450, 34], [820, 60]]) { g.beginPath(); g.moveTo(x, 640); g.lineTo(x + 230, 80); g.lineTo(x + 230 + w, 80); g.lineTo(x + w, 640); g.closePath(); g.fill(); } g.restore();
-    g.fillStyle = '#e0b04a'; g.strokeStyle = INK; g.lineWidth = 3; for (const [x, y] of [[248, 86], [1012, 86]]) { g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.stroke(); }
-    // lamp light and dark corners
-    let l = g.createRadialGradient(W / 2, 250, 60, W / 2, 300, 760); l.addColorStop(0, 'rgba(255,225,150,0.22)'); l.addColorStop(0.55, 'rgba(255,190,90,0.05)'); l.addColorStop(1, 'rgba(30,10,0,0.5)'); g.fillStyle = l; g.fillRect(0, 0, W, H);
-    rxRoomPic = cvs;
-  }
-  ctx.drawImage(rxRoomPic, 0, 0, W, H);
+  if (RX_ROOM.naturalWidth) ctx.drawImage(RX_ROOM, 0, 0, W, H); else { ctx.fillStyle = '#8a4f2c'; ctx.fillRect(0, 0, W, H); }
 }
 function rxShelf(y, x0 = 262, x1 = 998) {   // the shelf across the mirror
   ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.fillRect(x0, y + 16, x1 - x0, 9);
   const g = ctx.createLinearGradient(0, y, 0, y + 17); g.addColorStop(0, '#c08447'); g.addColorStop(1, '#8a5526'); ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillRect(x0, y, x1 - x0, 17); ctx.strokeRect(x0, y, x1 - x0, 17);
 }
-function rxCounter() {
-  let g = ctx.createLinearGradient(0, RX_BAR - 14, 0, RX_BAR + 12); g.addColorStop(0, '#d99a58'); g.addColorStop(1, '#9a5f2c');
-  ctx.strokeStyle = INK; ctx.lineWidth = 5;
-  ctx.fillStyle = '#6b3a1a'; ctx.fillRect(-5, RX_BAR + 8, W + 10, 120);
-  ctx.strokeStyle = 'rgba(30,12,4,0.6)'; ctx.lineWidth = 3; for (let x = 40; x < W; x += 92) { ctx.beginPath(); ctx.moveTo(x, RX_BAR + 12); ctx.lineTo(x, H); ctx.stroke(); }
-  ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.fillStyle = g; ctx.fillRect(-5, RX_BAR - 14, W + 10, 26); ctx.strokeRect(-5, RX_BAR - 14, W + 10, 26);
+function rxCounter() {   // the painted counter again, in front of the people
+  if (RX_ROOM.naturalWidth) ctx.drawImage(RX_ROOM, 0, RX_EDGE, W, H - RX_EDGE, 0, RX_EDGE, W, H - RX_EDGE); else { ctx.fillStyle = '#6b3a1a'; ctx.fillRect(0, RX_EDGE, W, H - RX_EDGE); }
 }
 function rxStar(x, y, r, on) {
   ctx.fillStyle = on ? '#ffd23a' : 'rgba(60,40,20,0.35)'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.5, r * 0.12); ctx.lineJoin = 'round'; ctx.beginPath();
@@ -238,8 +207,16 @@ function rxAngel(x, feetY, h, mood, mt, t) {
   const f = mood === 'stern' ? (mt < 1.6 ? 8 + Math.min(4, Math.floor(mt * 8)) : 6) : mood === 'laugh' ? Math.min(47, 36 + Math.floor(mt * 6)) : mood === 'thumb' ? 16 + Math.min(15, Math.floor(mt * 8)) : 0;
   inFrame(RX_ANGEL, f, x, feetY, h, { sy: 1 + Math.sin(t * 2.2) * 0.005 });
 }
-const RX_SEAT_H = { farmer: 285, paperboy: 275, lady: 285, tonic: 285, undertaker: 265, prospector: 225 };
-const RX_MOUTH = { farmer: [2, 0.62], paperboy: [0, 0.6], lady: [-14, 0.62], tonic: [2, 0.6], undertaker: [-4, 0.6], prospector: [-60, 0.6] };
+// Townsfolk at the counter: remedy/seat-<who>.webp, 3 cells (0 sick, 1 drinking, 2 cured), waist at the bottom. Cut with art/remedy/cut.py
+const RX_SEAT_H = { farmer: 285, paperboy: 270, lady: 285, tonic: 280, undertaker: 310, prospector: 255 };   // how tall they stand over the counter when sick
+const RX_SEAT_PX = { farmer: 440, paperboy: 482, lady: 451, tonic: 424, undertaker: 566, prospector: 337 };   // the same height in the picture
+const RX_SEAT = {};
+for (const who in RX_SEAT_H) { RX_SEAT[who] = new Image(); RX_SEAT[who].src = 'remedy/seat-' + who + '.webp?v=1'; }
+function rxSeated(who, f) {
+  const im = RX_SEAT[who]; if (!im.naturalWidth) return;
+  const cw = im.naturalWidth / 3, ch = im.naturalHeight, k = RX_SEAT_H[who] / RX_SEAT_PX[who];
+  ctx.drawImage(im, f * cw, 0, cw, ch, -cw * k / 2 - (who === 'prospector' ? 16 : who === 'paperboy' ? 18 : 0), 14 - ch * k, cw * k, ch * k);
+}
 const RX_LIPS = { german: [0, 212], wes: [0, 208], jerry: [0, 208], dusty: [0, 238] };   // the standing ones: where the mouth is, from the middle of the counter up
 // The patient at the counter. state: 'sick', 'drink', 'cured'. ct = seconds since the medicine went down
 function rxPatient(L, x, state, t, ct) {
@@ -247,7 +224,7 @@ function rxPatient(L, x, state, t, ct) {
   let dx = 0, dy = 0, rot = 0, sx = 1, sy = 1; const k = state === 'cured' ? Math.min(1, ct / 0.5) : 0, w = Math.sin(ct * 6);
   if (state === 'sick') {
     rot = Math.sin(t * 1.4) * 0.015;
-    if (who === 'paperboy' && t % 2.6 < 0.22) { dy = -26 * Math.sin((t % 2.6) / 0.22 * Math.PI); }        // hic!
+    if (who === 'paperboy' && t % 2.6 < 0.22) { dy = -26 * Math.sin((t % 2.6) / 0.22 * Math.PI); }        // achoo!
     if (who === 'dusty') { const b = Math.pow(Math.max(0, Math.sin(t * 7)), 6) * 0.03; sx += b; sy += b; }  // thump thump
   }
   if (k) switch (L.cure) {
@@ -264,8 +241,7 @@ function rxPatient(L, x, state, t, ct) {
   if (k && L.cure === 'glow') { const g = ctx.createRadialGradient(0, -200, 20, 0, -200, 210); g.addColorStop(0, 'rgba(255,240,140,0.95)'); g.addColorStop(1, 'rgba(255,230,90,0)'); ctx.fillStyle = g; ctx.fillRect(-220, -420, 440, 440); }
   ctx.rotate(rot); ctx.scale(sx, sy);
   if (seat) {
-    ldSeated(who, state === 'sick' ? 2 : state === 'drink' ? 1 : 0, 0, 14, seat);
-    if (state === 'drink') { const m = RX_MOUTH[who]; rxBottle(m[0], -seat * m[1] + 82, 0.52, [{ q: 'R', n: 1.4 }, { q: 'G', n: 1.4 }], {}); }
+    rxSeated(who, state === 'sick' ? 0 : state === 'drink' ? 1 : 2);
   } else if (who === 'jerry') drawJerryFeet(0, 175, 500, { pose: state === 'sick' ? 3 : state === 'drink' ? 4 : 2, flip: true });
   else inFrame(INTRO_ANIM[who].walk, 0, 0, 185, who === 'dusty' ? 520 : who === 'wes' ? 480 : 465);
   ctx.restore();
@@ -422,7 +398,7 @@ function RemedyShop(li = 0) {
       const px = 1138 + (t < 0.6 ? (1 - inEaseOut(t / 0.6)) * 320 : 0);
       if (state !== 'cured') rxPatient(L, px, state, t, 0);
       rxCounter();
-      if (state === 'cured') { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, RX_BAR - 14); ctx.clip(); rxPatient(L, px, state, t, phase === 'mix' ? phT - T_CURE : phT + T_CARD - T_CURE); ctx.restore(); }
+      if (state === 'cured') { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, RX_EDGE); ctx.clip(); rxPatient(L, px, state, t, phase === 'mix' ? phT - T_CURE : phT + T_CARD - T_CURE); ctx.restore(); }
       // bottles: the ones being poured go on top
       bot.forEach((b, i) => {
         if (leaving(i)) return;
@@ -471,7 +447,7 @@ function RemedyShop(li = 0) {
           bigText(sel < 0 ? RX_LINES.how[0] : RX_LINES.how[1], 630, 150, 32); bigText(RX_LINES.how[2], 630, 200, 26, '#fff3d0');
         } else if (L.hide && pours < 2 && !stuck) bigText(RX_LINES.hidden, 630, 116, 26, '#fff3d0');
       }
-      if (say) { const me = say.who === 'angel', a = Math.min(1, say.t * 4); ctx.save(); ctx.globalAlpha = a; bubble(say.text, me ? 128 : px, me ? 206 : (RX_SEAT_H[L.who] ? RX_BAR - RX_SEAT_H[L.who] - 14 : 278) - (state === 'cured' && (L.cure === 'float' || L.cure === 'grow') ? 66 : 0), 262); ctx.restore(); }
+      if (say) { const me = say.who === 'angel', a = Math.min(1, say.t * 4); ctx.save(); ctx.globalAlpha = a; bubble(say.text, me ? 128 : px, me ? 206 : (RX_SEAT_H[L.who] ? RX_BAR - RX_SEAT_H[L.who] - 14 : 278) - (state !== 'cured' ? 0 : L.who === 'paperboy' ? 110 : L.cure === 'float' || L.cure === 'grow' ? 66 : 0), 262); ctx.restore(); }
       if (phase === 'card') {
         const k = inBack(clamp(phT / 0.3, 0, 1)); ctx.fillStyle = `rgba(26,15,8,${0.5 * Math.min(1, phT * 4)})`; ctx.fillRect(0, 0, W, H);
         ctx.save(); ctx.translate(W / 2, 370); ctx.scale(k, k); ctx.translate(-W / 2, -370);

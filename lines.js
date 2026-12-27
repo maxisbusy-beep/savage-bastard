@@ -205,13 +205,13 @@ const RX_LINES = {
   hidden: 'Somebody painted over these. Pour to see what is underneath.',
   stuck: ["You're stuck, hon. Undo, or grab the spare bottle.", "You're stuck, hon. Undo, or start over."],
   spare: ["It's clean. Mostly.", "That's my good whiskey glass.", 'Last one. Make it count.'],
-  bill: ["Here's your bill.", "That'll be two dollars.", 'Read the bill, hon.'],
+  bill: ["Here's your bill.", "That'll be two dollars.", 'Next!'],
   cured: 'CURED!',
   three: 'Not a drop wasted.', noSpare: 'Do it without the spare bottle for more stars.', fewer: '{n} pours or less gets the third star.',
   // each patient: what's wrong, what Angel says about it, and what they say after the medicine
   patients: {
     farmer:     { name: 'Farmer',     sick: 'A hog sat on me.',                        angel: 'How big a hog?',                      cured: 'I feel lighter already!' },
-    paperboy:   { name: 'Paperboy',   sick: 'I got the hic... hiccups!',               angel: "This'll put hair on your chest.",     cured: 'Much obliged, little lady.' },
+    paperboy:   { name: 'Paperboy',   sick: "I god a code id by dose. ACHOO!",               angel: "This'll put hair on your chest.",     cured: 'Much obliged, little lady.' },
     lady:       { name: 'The Lady',   sick: 'I have come down with the vapors.',       angel: 'Better out than in, ma\'am.',         cured: 'BUUURRRP! ...Pardon me.' },
     undertaker: { name: 'Undertaker', sick: "I'm feeling a little stiff.",             angel: "You'd know.",                         cured: 'I feel alive! Terrible for business.' },
     tonic:      { name: 'Tonic Man',  sick: 'I drank my own tonic.',                   angel: "Well, there's your problem.",         cured: "So THAT'S what medicine does!" },
