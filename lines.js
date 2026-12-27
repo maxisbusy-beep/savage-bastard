@@ -406,8 +406,8 @@ const RACE_LINES = {
   honk: 'Tap to try the horn', how: ['Slide your finger to steer', 'Tap STEAM to go faster. It burns coal', 'Cows! Tap HORN to scare them off'],
   drive: ["Open desert. Let's see what she can do!", 'Cows! Where was that horn?', "Hold on. Who's that?"], go: 'Eat my steam!',
   savagesSeen: 'Savages...',
-  // meeting the Savages: who talks (yell = Dusty yelling, all = all of them, sav0 red shirt, sav1 purple, sav2 blue, sav3 orange, sav4 yellow, sav5 white beard)
-  meet: [['yell', 'SAVAGES!'], ['all', 'DUSTY!'], ['sav0', 'What happened to your horse?'], ['dusty', "It's a car. My brothers built it!"], ['sav2', 'That explains the smell.'], ['sav3', 'Who puts wheels on an oven?'], ['sav4', 'Did Wes read the instructions, or just guess?'], ['sav1', 'And did you iron that scarf yourself, Colonel?'],
+  // meeting the Savages: who talks (yell = Dusty yelling, all = all of them, sav0 red shirt, sav1 purple (the kid), sav2 blue, sav3 orange, sav4 yellow, sav5 white beard)
+  meet: [['yell', 'SAVAGES!'], ['all', 'DUSTY!'], ['sav0', 'What happened to your horse?'], ['dusty', "It's a car. My brothers built it!"], ['sav2', 'That explains the smell.'], ['sav3', 'Who puts wheels on an oven?'], ['sav4', 'Did Wes read the instructions, or just guess?'], ['sav1', "I could outrun that. And I'm eleven."],
     ['sav5', "My grandmother's faster. In her rocking chair."], ['dusty', "Alright. Let's race and see who's faster!"], ['sav0', 'Loser washes the horses.']],
   dusty: ['Yee-haw!', "She's got some giddy-up!", 'Best birthday ever!'], hit: ['Sorry, ma\'am!', 'Wes is gonna kill me.', "That'll buff out."],
   savages: ['Nice wagon, cousin!', "What's that thing eat?", 'Happy birthday!', 'My horse is embarrassed.', 'You call that a horse?', 'Is that Bernie Sanders?!', 'Save us some cake!'],
