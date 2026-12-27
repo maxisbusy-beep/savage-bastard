@@ -14,7 +14,7 @@ const RC = {
   riders: [27.6, 28.2, 28.7, 29.2, 29.6, 30],                      // how fast each of the Savages rides
   gold: 35,                                                        // presents for the gold medal
 };
-Object.assign(TOWN_VOICES, { ranger: { snd: 'aah', pitch: 0.62, speed: 6, wobble: 0.03, gruff: 1 }, sav0: { snd: 'aah', pitch: 0.8, speed: 7, wobble: 0.1 }, sav1: { snd: 'aah', pitch: 1.3, speed: 8, wobble: 0.12 }, sav2: { snd: 'aah', pitch: 0.6, speed: 6, wobble: 0.06 },
+Object.assign(TOWN_VOICES, { ranger: { snd: 'aah', pitch: 0.62, speed: 6, wobble: 0.03, gruff: 1 }, sav0: { snd: 'aah', pitch: 0.8, speed: 7, wobble: 0.1 }, sav1: { snd: 'aah', pitch: 1.6, speed: 8, wobble: 0.12 }, sav2: { snd: 'aah', pitch: 0.6, speed: 6, wobble: 0.06 },
   sav3: { snd: 'ooh', pitch: 1.5, speed: 9, wobble: 0.1 }, sav4: { snd: 'aah', pitch: 0.95, speed: 9, wobble: 0.16 }, sav5: { snd: 'aah', pitch: 0.72, speed: 7, wobble: 0.08 } });
 
 // ---------- pictures and sounds (loaded when the game is opened) ----------
@@ -22,7 +22,7 @@ const RC_IMG = {}; let rcLoading = false;
 const RC_FX = ['metal', 'chuff', 'hoof', 'siren', 'steam', 'crunch', 'moo', 'boing', 'collapse', 'cheer', 'beep', 'go', 'grab'];
 function rcLoad() {
   if (rcLoading) return; rcLoading = true;
-  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road', 'prairie', 'saloon', 'ranch', 'marks', 'trestle', 'meet', 'far', 'bigdusty']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=5'; RC_IMG[n] = im; }
+  for (const n of ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'canyon', 'gap', 'road', 'prairie', 'saloon', 'ranch', 'marks', 'trestle', 'meet', 'far', 'bigdusty']) { const im = new Image(); im.src = 'race/' + n + '.webp?v=6'; RC_IMG[n] = im; }
   for (const n of RC_FX.map(f => 'fx_' + f).concat('funk')) fetch('race/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n === 'funk' ? n : 'fx_rc_' + n.slice(3)] = b; }).catch(() => {});
   for (const n of ['casino', 'eagle']) { const im = new Image(); im.src = 'intro/fly/' + n + '.webp'; INTRO_IMG['rc_' + n] = im; }
   rcSong.load();
@@ -350,7 +350,7 @@ function RaceRun(S, o = {}) {
   }
   me.debug = () => ({ z: S.z, v: S.v, x: S.x, place: rcPlace(S), gifts: S.gifts, coal: S.coal, crashes: S.crashes, siren }); me.S = S; me.steer = x => { tx = x; }; me.steam = doSteam; me.horn = doHorn; return me;
 }
-const RC_SAV = [1.02, 0.86, 1.14, 1.1, 0.84, 1], RC_SAVF = [1, 0.88, 1.14, 1.05, 0.8, 0.97];   // how tall each Savage is next to the others, from behind and from the front
+const RC_SAV = [1.02, 0.8, 1.14, 1.1, 0.84, 1], RC_SAVF = [1, 0.8, 1.14, 1.05, 0.8, 0.97];   // how tall each Savage is next to the others, from behind and from the front
 
 // ---------- 3. the comic page: Dusty has seen somebody ----------
 function RaceComic(S) {
