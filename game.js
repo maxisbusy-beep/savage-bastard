@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v123 kid Max';
+const VERSION = 'v124 kid face';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
