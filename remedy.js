@@ -207,9 +207,9 @@ function rxAngel(x, feetY, h, mood, mt, t) {
   const f = mood === 'stern' ? (mt < 1.6 ? 8 + Math.min(4, Math.floor(mt * 8)) : 6) : mood === 'laugh' ? Math.min(47, 36 + Math.floor(mt * 6)) : mood === 'thumb' ? 16 + Math.min(15, Math.floor(mt * 8)) : 0;
   inFrame(RX_ANGEL, f, x, feetY, h, { sy: 1 + Math.sin(t * 2.2) * 0.005 });
 }
-// Townsfolk at the counter: remedy/seat-<who>.webp, 3 cells (0 sick, 1 drinking, 2 cured), waist at the bottom. Cut with art/remedy/cut.py
-const RX_SEAT_H = { farmer: 285, paperboy: 270, lady: 285, tonic: 280, undertaker: 310, prospector: 255 };   // how tall they stand over the counter when sick
-const RX_SEAT_PX = { farmer: 440, paperboy: 482, lady: 451, tonic: 424, undertaker: 566, prospector: 337 };   // the same height in the picture
+// The patients at the counter: remedy/seat-<who>.webp, 3 cells (0 sick, 1 drinking, 2 cured), waist at the bottom. Cut with art/remedy/cut.py
+const RX_SEAT_H = { farmer: 285, paperboy: 270, lady: 285, tonic: 280, undertaker: 310, prospector: 255, german: 285, wes: 310, jerry: 285, dusty: 315 };   // how tall they stand over the counter when sick
+const RX_SEAT_PX = { farmer: 440, paperboy: 482, lady: 451, tonic: 424, undertaker: 566, prospector: 337, german: 458, wes: 533, jerry: 485, dusty: 520 };   // the same height in the picture
 const RX_SEAT = {};
 for (const who in RX_SEAT_H) { RX_SEAT[who] = new Image(); RX_SEAT[who].src = 'remedy/seat-' + who + '.webp?v=1'; }
 function rxSeated(who, f) {
@@ -217,10 +217,9 @@ function rxSeated(who, f) {
   const cw = im.naturalWidth / 3, ch = im.naturalHeight, k = RX_SEAT_H[who] / RX_SEAT_PX[who];
   ctx.drawImage(im, f * cw, 0, cw, ch, -cw * k / 2 - (who === 'prospector' ? 16 : who === 'paperboy' ? 18 : 0), 14 - ch * k, cw * k, ch * k);
 }
-const RX_LIPS = { german: [0, 212], wes: [0, 208], jerry: [0, 208], dusty: [0, 238] };   // the standing ones: where the mouth is, from the middle of the counter up
 // The patient at the counter. state: 'sick', 'drink', 'cured'. ct = seconds since the medicine went down
 function rxPatient(L, x, state, t, ct) {
-  const who = L.who, seat = RX_SEAT_H[who], bar = RX_BAR - 10;
+  const who = L.who, bar = RX_BAR - 10;
   let dx = 0, dy = 0, rot = 0, sx = 1, sy = 1; const k = state === 'cured' ? Math.min(1, ct / 0.5) : 0, w = Math.sin(ct * 6);
   if (state === 'sick') {
     rot = Math.sin(t * 1.4) * 0.015;
@@ -240,12 +239,8 @@ function rxPatient(L, x, state, t, ct) {
   ctx.save(); ctx.translate(x + dx, bar + dy);
   if (k && L.cure === 'glow') { const g = ctx.createRadialGradient(0, -200, 20, 0, -200, 210); g.addColorStop(0, 'rgba(255,240,140,0.95)'); g.addColorStop(1, 'rgba(255,230,90,0)'); ctx.fillStyle = g; ctx.fillRect(-220, -420, 440, 440); }
   ctx.rotate(rot); ctx.scale(sx, sy);
-  if (seat) {
-    rxSeated(who, state === 'sick' ? 0 : state === 'drink' ? 1 : 2);
-  } else if (who === 'jerry') drawJerryFeet(0, 175, 500, { pose: state === 'sick' ? 3 : state === 'drink' ? 4 : 2, flip: true });
-  else inFrame(INTRO_ANIM[who].walk, 0, 0, 185, who === 'dusty' ? 520 : who === 'wes' ? 480 : 465);
+  rxSeated(who, state === 'sick' ? 0 : state === 'drink' ? 1 : 2);
   ctx.restore();
-  if (state === 'drink' && !seat) { const m = RX_LIPS[who]; rxBottle(x + m[0] - 64, bar - m[1] + 51, 0.42, [{ q: 'R', n: 1.4 }, { q: 'G', n: 1.4 }], { rot: 0.9 }); }   // tipped up to the mouth
   if (k && L.cure === 'bubbles') bubbles(x - 40, bar - 190, ct + 0.6, 12);
   if (k && L.cure === 'hearts') for (let i = 0; i < 8; i++) { const q = (ct * 0.45 + i / 8) % 1; ctx.globalAlpha = Math.min(1, (1 - q) * 2); ctx.fillStyle = '#e8384f'; rxMark('heart', x + Math.sin(i * 2.4 + ct * 2) * 105, bar - 60 - q * 420, 1.6 + (i % 3) * 0.7); ctx.globalAlpha = 1; }
   if (k && L.cure === 'burp' && ct < 1.6) for (let i = 0; i < 6; i++) { const q = clamp(ct * 1.1 - i * 0.08, 0, 1); ctx.fillStyle = `rgba(140,190,70,${0.6 * (1 - q)})`; ctx.beginPath(); ctx.arc(x - 30 - q * 190, bar - 165 - i * 9 + q * (i - 3) * 18, 10 + q * 42, 0, 7); ctx.fill(); }
@@ -447,7 +442,7 @@ function RemedyShop(li = 0) {
           bigText(sel < 0 ? RX_LINES.how[0] : RX_LINES.how[1], 630, 150, 32); bigText(RX_LINES.how[2], 630, 200, 26, '#fff3d0');
         } else if (L.hide && pours < 2 && !stuck) bigText(RX_LINES.hidden, 630, 116, 26, '#fff3d0');
       }
-      if (say) { const me = say.who === 'angel', a = Math.min(1, say.t * 4); ctx.save(); ctx.globalAlpha = a; bubble(say.text, me ? 128 : px, me ? 206 : (RX_SEAT_H[L.who] ? RX_BAR - RX_SEAT_H[L.who] - 14 : 278) - (state !== 'cured' ? 0 : L.who === 'paperboy' ? 110 : L.cure === 'float' || L.cure === 'grow' ? 66 : 0), 262); ctx.restore(); }
+      if (say) { const me = say.who === 'angel', a = Math.min(1, say.t * 4); ctx.save(); ctx.globalAlpha = a; bubble(say.text, me ? 128 : px, me ? 206 : RX_BAR - RX_SEAT_H[L.who] - 14 - (state !== 'cured' ? 0 : L.who === 'paperboy' ? 110 : L.cure === 'float' || L.cure === 'grow' ? 66 : 0), 262); ctx.restore(); }
       if (phase === 'card') {
         const k = inBack(clamp(phT / 0.3, 0, 1)); ctx.fillStyle = `rgba(26,15,8,${0.5 * Math.min(1, phT * 4)})`; ctx.fillRect(0, 0, W, H);
         ctx.save(); ctx.translate(W / 2, 370); ctx.scale(k, k); ctx.translate(-W / 2, -370);
