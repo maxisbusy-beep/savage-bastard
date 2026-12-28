@@ -21,11 +21,11 @@ Object.assign(TOWN_VOICES, { ranger: { snd: 'aah', pitch: 0.62, speed: 6, wobble
 // the pictures along the road are kept unpacked, so the race never stutters the first time one comes into view
 const RC_WARM = /^(things|cars|roadside|ranch|marks|trestle|mesas|far-|sky-|gal-)/, RC_BMP = {}, rcImg = n => RC_BMP[n] || RC_IMG[n];
 const RC_IMG = {}; let rcLoading = false;
-const RC_PICS = ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'gap', 'road', 'saloon', 'ranch', 'marks', 'trestle', 'meet', 'far', 'bigdusty', 'mesas', 'far-prairie', 'far-desert', 'far-canyon', 'sky-prairie', 'sky-desert', 'sky-canyon', 'gal-sav0', 'gal-sav1', 'gal-sav2', 'gal-sav3', 'gal-sav4', 'gal-sav5'];
+const RC_PICS = ['cars', 'parts', 'things', 'ranger', 'party', 'roadside', 'savages', 'desert', 'gap', 'road', 'saloon', 'ranch', 'marks', 'trestle', 'meet', 'far', 'bigdusty', 'mesas', 'far-prairie', 'far-desert', 'far-canyon', 'sky-prairie', 'sky-desert', 'sky-canyon', 'gal-sav0', 'gal-sav1', 'gal-sav2', 'gal-sav3', 'gal-sav4', 'gal-sav5', 'gal-rback', 'gal-cow1', 'gal-cow2'];
 const RC_FX = ['metal', 'chuff', 'hoof', 'siren', 'steam', 'crunch', 'moo', 'boing', 'collapse', 'cheer', 'beep', 'go', 'grab'];
 function rcLoad() {
   if (rcLoading) return; rcLoading = true;
-  for (const n of RC_PICS) { const im = new Image(); im.src = 'race/' + n + '.webp?v=8'; RC_IMG[n] = im; if (RC_WARM.test(n) && window.createImageBitmap) im.onload = () => createImageBitmap(im).then(b => { RC_BMP[n] = b; }).catch(() => {}); }
+  for (const n of RC_PICS) { const im = new Image(); im.src = 'race/' + n + '.webp?v=9'; RC_IMG[n] = im; if (RC_WARM.test(n) && window.createImageBitmap) im.onload = () => createImageBitmap(im).then(b => { RC_BMP[n] = b; }).catch(() => {}); }
   for (const n of RC_FX.map(f => 'fx_' + f).concat('funk')) fetch('race/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) SW_RAW[n === 'funk' ? n : 'fx_rc_' + n.slice(3)] = b; }).catch(() => {});
   for (const n of ['casino', 'eagle']) { const im = new Image(); im.src = 'intro/fly/' + n + '.webp'; INTRO_IMG['rc_' + n] = im; }
   rcSong.load();
@@ -290,7 +290,7 @@ function RaceRun(S, o = {}) {
       hoof.set(near < 40 && run ? 0.5 * (1 - near / 40) : 0, 1.1);
       // things in the way, and things to grab
       for (const q of S.track) {
-        if (q.z < z0 - 2) continue; if (q.z > S.z + 160) break; if (q.run) q.x += q.run * 9 * dt; if (q.n === 'weed' && q.hit) q.x += 1.5 * dt; const dx = Math.abs(q.x - S.x);
+        if (q.z < z0 - 2) continue; if (q.z > S.z + 160) break; if (q.run) { q.x += q.run * 9 * dt; q.ph = (q.ph || 0) + dt * 2.6; } else if (q.hit && /cow/.test(q.n) && q.z < S.z + 90) { if (!q.dir) q.dir = Math.floor(q.z + q.x * 3) % 2 ? 1 : -1; q.ph = (q.ph === undefined ? Math.abs(q.z * 0.37) % 1 : q.ph) + dt * 0.62; if (q.n === 'cow1') q.x += q.dir * 0.75 * dt; else q.z -= 0.6 * dt; } if (q.n === 'weed' && q.hit) q.x += 1.5 * dt; const dx = Math.abs(q.x - S.x);
         if (q.gone || q.z > S.z + 1.2 || q.z < z0 - 0.6) continue;
         if (q.grab && dx < 1.9) { q.gone = true; rcFx('grab', 0.8, rand(0.96, 1.06)); buzz(15); if (q.n === 'gift') S.gifts++; else S.coal = Math.min(3, S.coal + 1); bits.burst(W / 2 + (q.x - S.x) * 60, 560, 10, q.n === 'gift' ? SW_CONF : ['#444', '#ffb03a'], 220, 300); }
         if (q.hit && dx < q.hit + 1.1 && crash <= 0) {
@@ -339,6 +339,7 @@ function RaceRun(S, o = {}) {
         if (q.n === 'arch') { rcPic('arch', x + 0.025 * q.h * s * RC_ART.arch[3] / RC_ART.arch[4], y, q.h * s, { alpha: a }); continue; }
         if (q.n === 'casino') { const im = INTRO_IMG.rc_casino; if (im && im.complete && im.naturalWidth) { ctx.globalAlpha = a; const h = q.h * s, w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - w / 2, y - h, w, h); ctx.globalAlpha = 1; } continue; }
         if (q.n === 'geyser') { rcPic('geyser', x, y, q.h * s, { alpha: a, sy: 1 + Math.sin(t * 5 + q.z) * 0.05 }); continue; }
+        if (q.hit && /cow/.test(q.n) && rcGal(q.n, x, y + s * 0.05, q.h * s, q.ph === undefined ? Math.abs(q.z * 0.37) % 1 : q.ph, a, q.n === 'cow1' && (q.run || q.dir || (Math.floor(q.z + q.x * 3) % 2 ? 1 : -1)) < 0)) continue;
         rcPic(q.n, x, y + (q.n === 'gate' ? 0 : s * 0.05) - (q.grab ? (0.35 + Math.sin(t * 5 + q.z) * 0.15) * s : q.run ? Math.abs(Math.sin(t * 14)) * 0.3 * s : 0), q.h * s, { alpha: a, flip: q.flip || q.run > 0, rot: q.n === 'weed' ? t * 5 : 0, ay: q.n === 'weed' ? 0.9 : 1 }); if (q.n === 'gate') rcSign(x, y, q.h * s);
       }
       for (const p of dust) { ctx.globalAlpha = 0.5 * (1 - p.t / p.max); const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r); g.addColorStop(0, `rgba(${p.col},1)`); g.addColorStop(1, `rgba(${p.col},0)`); ctx.fillStyle = g; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); } ctx.globalAlpha = 1; bits.draw();
