@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v124 kid face';
+const VERSION = 'v125 painted props';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -527,7 +527,8 @@ function LakeRun() {
       lakeBackground(t, dist);
       // end flag: beach towel
       const ex = LENGTH - dist + PX + 120;
-      if (ex < W + 100) { ctx.fillStyle = '#e8b33a'; ctx.fillRect(ex, GROUND - 140, 8, 140); ctx.fillStyle = '#d9542b'; ctx.fillRect(ex + 8, GROUND - 140, 80, 50); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(ex + 8, GROUND - 140, 80, 50); }
+      if (ex < W + 100 && PROPS_IMG.naturalWidth) { prop('beam', ex, GROUND - 90, { w: 186, h: 15, rot: Math.PI / 2 }); prop('towel', ex + 4, GROUND - 176, { w: 130, h: 104, ax: 0.05, ay: 0.06, rot: Math.sin(t * 2.2) * 0.03 }); }
+      else if (ex < W + 100) { ctx.fillStyle = '#e8b33a'; ctx.fillRect(ex, GROUND - 140, 8, 140); ctx.fillStyle = '#d9542b'; ctx.fillRect(ex + 8, GROUND - 140, 80, 50); ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeRect(ex + 8, GROUND - 140, 80, 50); }
       const art = loadedImg(lakeThings);
       for (const th of things) {
         const shooed = th.dead && th.kind === 'fly' && th.gone >= 0;   // a bristled fly tumbles away
@@ -569,7 +570,8 @@ function LakeRun() {
       if (teach) {
         ctx.fillStyle = 'rgba(26,15,8,0.45)'; ctx.fillRect(teach === 1 ? 0 : W / 2, 0, W / 2, H);
         bigText(hint(), W / 2, 200, 48);
-        bigText(teach === 1 ? '👈' : '👉', teach === 1 ? W / 4 : W * 0.75, 330, 90);
+        const nudge = Math.sin(performance.now() / 160) * 12;
+        if (!prop('hand', (teach === 1 ? W / 4 : W * 0.75) + (teach === 1 ? nudge : -nudge), 330, { w: 170, flip: teach === 2 })) bigText(teach === 1 ? '👈' : '👉', teach === 1 ? W / 4 : W * 0.75, 330, 90);
       } else if (t < 4 && dist < 600) bigText('Left side: HOP   ·   Right side: BRISTLE', W / 2, 140, 34);
       savageFlash(flash);
     },
@@ -611,13 +613,25 @@ function jerryCell(pose, x, y, h, ax, ay, o) {
 const jerryMouthOff = (pose, h) => ({ x: (JERRY_MOUTHS[pose][0] - JERRY_MOUTHS[0][0]) * h * 720 / 1112, y: (JERRY_MOUTHS[pose][1] - JERRY_MOUTHS[0][1]) * h });
 // Lips moving while he talks: swaps between shouting and his resting pose
 const jerryTalk = (t, rest = 0) => Math.sin(t * 19) + Math.sin(t * 11.3) * 0.6 > 0 ? (rest === 3 ? 6 : 1) : rest;
+const JERRY_SWAP = { pose: 0, old: -1, at: -9, t: 0 }, jerryLips = (a, b) => (a === 1 && b === 0) || (a === 0 && b === 1) || (a === 3 && b === 6) || (a === 6 && b === 3);
 // Draw him so his mouth (in the fists-up pose) is at (mx, my). The body stays put when the pose changes.
 function drawJerryAt(mx, my, h, o = {}) {
   if (!ready('jposes')) return drawJerryVec(mx, my + 300, h / 1100, o);
   const t = o.t || 0;
   let rot = Math.sin(t * 2) * 0.02 + (o.lean || 0);
   if (o.hit) rot = Math.sin(t * 40) * 0.035;
-  jerryCell(o.pose || 0, mx, my, h, JERRY_MOUTHS[0][0], JERRY_MOUTHS[0][1], { rot, filter: o.filter, flip: o.flip, sx: o.sx, sy: o.sy });
+  const pose = o.pose || 0, co = { rot, filter: o.filter, flip: o.flip, sx: o.sx, sy: o.sy }, S = JERRY_SWAP;
+  // a new pose snaps in like a cartoon: he crouches in the old one, springs up in the new one, and his head swings over
+  // from where it was (his lips keep moving at full speed)
+  if (pose !== S.pose) { S.old = jerryLips(S.pose, pose) || Math.abs(t - S.t) > 0.3 ? -1 : S.pose; S.pose = pose; S.at = t; }
+  S.t = t; const q = t - S.at;
+  if (S.old >= 0 && q >= 0 && q < 0.34) {
+    const down = q < 0.06, sq = down ? -0.07 * q / 0.06 : -0.07 * Math.cos((q - 0.06) / 0.28 * Math.PI * 1.5) * (1 - (q - 0.06) / 0.28);
+    const dx = down ? 0 : (JERRY_MOUTHS[S.old][0] - JERRY_MOUTHS[pose][0]) * h * 720 / 1112 * 0.45 * Math.max(0, 1 - (q - 0.06) / 0.12) ** 2, feet = my + h * (1 - JERRY_MOUTHS[0][1]);
+    ctx.save(); ctx.translate(mx, feet); ctx.transform(1 - sq * 0.6, 0, -dx / h, 1 + sq, 0, 0); ctx.translate(-mx, -feet);
+    jerryCell(down ? S.old : pose, mx, my, h, JERRY_MOUTHS[0][0], JERRY_MOUTHS[0][1], co); ctx.restore(); return;
+  }
+  jerryCell(pose, mx, my, h, JERRY_MOUTHS[0][0], JERRY_MOUTHS[0][1], co);
 }
 // Jerry by his feet (for walking around the street)
 function drawJerryFeet(x, y, h, o = {}) {
@@ -630,6 +644,7 @@ function dukes(x, y, s, t) { // his awkward bare-knuckle fists
 
 // Bar of Lava soap at (x, y)
 function soapBar(x, y, rot = 0, s = 1) {
+  if (prop('soap', x, y, { w: 98 * s, rot: rot + 0.2 })) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
   ctx.fillStyle = '#7d8a8c'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(-44, -25, 88, 50, 12); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.3)'; rrect(-34, -19, 40, 9, 5); ctx.fill();
@@ -707,8 +722,20 @@ const WEAPONS = [
   { id: 'peas', name: 'Creamed peas' },
   { id: 'vhs', name: 'Old Yeller VHS' },
 ];
-function drawWeaponIcon(id, x, y, s = 1, t = 0) {
+function drawWeaponIcon(id, x, y, s = 1, t = 0, o = {}) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  if (PROPS_IMG.naturalWidth && id !== 'soap') {
+    if (id === 'bow') {
+      if (o.cut === undefined) { prop('bow', 0, 0, { h: 112 }); prop('arrow', 14, 0, { w: 96 }); }
+      else {   // the string is cut: two loose ends curl away, the bow springs open and the arrow drops
+        const k = Math.min(1, o.cut / 0.25), f = o.cut;
+        prop('bow', 0, 0, { h: 112 + k * 6, part: [0.13, 0, 1, 1] });
+        ctx.strokeStyle = '#c9a46a'; ctx.lineWidth = 1.6; for (const u of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-12, u * 54); ctx.quadraticCurveTo(-13 - k * 12, u * (54 - 26 * (1 - k * 0.3)), -12 - k * 16 + Math.sin(f * 9 + u) * 2, u * (4 + k * 22)); ctx.stroke(); }
+        prop('arrow', 14 + f * 6, f * f * 160, { w: 96, rot: f * 0.9 });
+      }
+    } else prop(id, 0, 0, { w: { rock: 84, peas: 104, vhs: 116 }[id] });
+    ctx.restore(); return;
+  }
   if (id === 'bow') {
     ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(-10, 0, 40, -1.2, 1.2); ctx.stroke();
     ctx.strokeStyle = '#ddd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10 + 40 * Math.cos(-1.2), 40 * Math.sin(-1.2)); ctx.lineTo(-10 + 40 * Math.cos(1.2), 40 * Math.sin(1.2)); ctx.stroke();
@@ -790,14 +817,17 @@ function WeaponTry(id) {
 
       // weapon animations
       if (id === 'bow') {
-        drawWeaponIcon('bow', 640, 620, 2.2, t);
-        if (t > 1.6) { // scissors and the cut string
+        drawWeaponIcon('bow', 930, 560, 2.7, t, t > 2.4 ? { cut: t - 2.4 } : {});
+        if (t > 1.6 && PROPS_IMG.naturalWidth) {   // he slides in the scissors, snips the air twice, then the string
+          const k = clamp((t - 1.6) / 0.35, 0, 1), e = 1 - (1 - k) ** 3, open = t < 2.4 ? Math.sin((t - 1.6) * 16) > -0.2 : t > 2.65;
+          prop(open ? 'cutOpen' : 'cutShut', 560 + e * 205 - Math.max(0, t - 2.8) * 300, 560, { w: 240, rot: Math.sin(t * 9) * 0.03 });
+        } else if (t > 1.6) { // scissors and the cut string
           ctx.save(); ctx.translate(780, 520); ctx.rotate(-0.6); ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.fillStyle = '#ccc';
           const open = t < 2.4 ? Math.abs(Math.sin(t * 10)) * 0.4 : 0;
           for (const s of [-1, 1]) { ctx.save(); ctx.rotate(s * open); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(90, s * 6); ctx.lineTo(0, s * 14); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(-22, s * 16, 14, 0, 7); ctx.stroke(); ctx.restore(); }
           ctx.restore();
         }
-        if (t > 2.4) { ctx.fillStyle = 'rgba(245,210,122,0.9)'; bigText('SNIP!', 640, 470, 60); }
+        if (t > 2.4) { ctx.fillStyle = 'rgba(245,210,122,0.9)'; bigText('SNIP!', 770, 455, 60); }
       }
       if (id === 'rock') {
         if (t < 1.0) { const k = clamp(t / 0.9, 0, 1); drawWeaponIcon('rock', 640, 650 - k * 420, 1.2 - k * 0.5, t); }
@@ -807,6 +837,7 @@ function WeaponTry(id) {
           const blobs = [[300, 200, 170], [620, 330, 230], [950, 240, 190], [480, 520, 160], [860, 560, 180], [180, 450, 120], [1120, 450, 130]];
           for (const [bx, by, r] of blobs) {
             const yy = by + k * 260;
+            if (prop('spit', bx, yy - r * 0.9, { w: r * 2.3 * Math.min(1, (t - 1.9) * 9), h: r * (2.3 + k * 1.3), ay: 0.1, flip: bx % 100 > 40 })) continue;
             ctx.fillStyle = 'rgba(225,235,215,0.88)'; ctx.beginPath(); ctx.ellipse(bx, yy, r, r * 0.8, 0, 0, 7); ctx.fill();
             ctx.fillRect(bx - r * 0.15, yy, r * 0.3, 80 + k * 200);
             ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(bx - r * 0.3, yy - r * 0.3, r * 0.25, r * 0.15, -0.5, 0, 7); ctx.fill();
@@ -820,7 +851,7 @@ function WeaponTry(id) {
       }
       if (id === 'vhs') {
         drawWeaponIcon('vhs', 640, 610, 2, t);
-        if (t > 0.6) { ctx.fillStyle = '#6fb7ff'; for (let i = 0; i < 6; i++) { const ty = 120 + ((t * 260 + i * 60) % 200); ctx.beginPath(); ctx.ellipse(mx - 55 + (i % 2) * 110, ty, 9, 14, 0, 0, 7); ctx.fill(); } }
+        if (t > 0.6) { ctx.fillStyle = '#6fb7ff'; for (let i = 0; i < 6; i++) { const ty = 120 + ((t * 260 + i * 60) % 200); if (prop('tear', mx - 55 + (i % 2) * 110, ty, { h: 34 })) continue; ctx.beginPath(); ctx.ellipse(mx - 55 + (i % 2) * 110, ty, 9, 14, 0, 0, 7); ctx.fill(); } }
         if (t > 2.0) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 4; i++) { const sy = 20 - ((t * 80 + i * 30) % 90); ctx.beginPath(); ctx.arc(mx - 80 + i * 50, sy + 20, 20, 0, 7); ctx.fill(); } }
       }
       const line = say.filter(([at]) => t >= at).pop();

@@ -155,6 +155,11 @@ function hbBlock(b) {
   const d = b.hb, w = d.w, h = d.h, cracked = d.hp < d.max * 0.5;
   ctx.save(); ctx.translate(b.position.x, b.position.y); ctx.rotate(b.angle);
   ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  if (PROPS_IMG.naturalWidth) {   // painted; the cracked picture once half its strength is gone
+    const n = { wood: 'beam', crate: 'crate', barrel: 'barrel', stone: 'slab' }[d.kind] + (cracked ? 'X' : ''), up = h > w && (d.kind === 'wood' || d.kind === 'stone');
+    prop(n, 0, 0, up ? { w: h + 2, h: w + 2, rot: -Math.PI / 2 } : { w: w + 2, h: h + 2 });
+    ctx.restore(); return;
+  }
   if (d.kind === 'wood') {
     ctx.fillStyle = '#b07a42'; ctx.fillRect(-w / 2, -h / 2, w, h); ctx.strokeRect(-w / 2, -h / 2, w, h);
     ctx.strokeStyle = 'rgba(70,40,15,0.45)'; ctx.lineWidth = 1.5;
