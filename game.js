@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v125 painted props';
+const VERSION = 'v126 wide open race';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
