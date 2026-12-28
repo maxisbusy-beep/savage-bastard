@@ -39,6 +39,7 @@ function fixerResult(late) {
 
 // ---------- drawing helpers (x, y = bottom middle of the thing) ----------
 function fxBoard(x, y, w, h, tone = 0) {
+  if (h > w ? prop('beam', x + w / 2, y + h / 2, { w: h, h: w, rot: Math.PI / 2 }) : prop('beam', x + w / 2, y + h / 2, { w, h })) return;
   ctx.fillStyle = ['#a8703c', '#97602f', '#b57e48'][tone % 3]; ctx.strokeStyle = INK; ctx.lineWidth = 4;
   ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(60,30,8,0.35)'; ctx.lineWidth = 2; ctx.beginPath();
@@ -75,9 +76,21 @@ function fxFort(x, y, pct, wob = 0) {
   ctx.restore();
 }
 // A Franklin stove. pipes = list of sideways offsets, one per section already up.
-const FX_STOVE_TOP = 138, FX_PIPE_H = 36;
+const FX_STOVE_TOP = 156, FX_PIPE_H = 36;
 function fxStove(x, y, pct, pipes, t, second) {
   ctx.save(); ctx.translate(x, y); ctx.strokeStyle = INK; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+  if (prop(second ? 'stove2' : 'stove', 0, 4, { w: 178, h: 166, ay: 1 })) {
+    if (pct > 0) {   // fire behind the opening: a glow and soft flames
+      ctx.save(); ctx.beginPath(); ctx.moveTo(-46, -54); ctx.lineTo(-46, -92); ctx.quadraticCurveTo(-40, -113, 0, -114); ctx.quadraticCurveTo(43, -113, 47, -92); ctx.lineTo(47, -54); ctx.closePath(); ctx.clip();
+      const gl = ctx.createRadialGradient(0, -56, 4, 0, -62, 62); gl.addColorStop(0, `rgba(255,170,60,${0.85 + Math.sin(t * 11) * 0.1})`); gl.addColorStop(1, 'rgba(160,40,10,0.25)'); ctx.fillStyle = gl; ctx.fillRect(-50, -118, 100, 66);
+      for (const [col, k, w] of [['#d9481c', 1, 13], ['#f58a26', 0.72, 10], ['#ffd766', 0.42, 7]]) { ctx.fillStyle = col; for (let i = 0; i < 6; i++) {
+        const fx = -34 + i * 13.5, fh = (34 + Math.sin(t * 7 + i * 2.1) * 9 + Math.sin(t * 13 + i) * 4) * k, sway = Math.sin(t * 5 + i * 1.7) * 4;
+        ctx.beginPath(); ctx.moveTo(fx - w, -52); ctx.bezierCurveTo(fx - w, -52 - fh * 0.5, fx - 2 + sway, -52 - fh * 0.6, fx + sway, -52 - fh); ctx.bezierCurveTo(fx + 3 + sway, -52 - fh * 0.6, fx + w, -52 - fh * 0.5, fx + w, -52); ctx.fill(); } }
+      ctx.restore();
+    }
+    pipes.forEach((o, i) => fxPipe(o, -FX_STOVE_TOP - i * FX_PIPE_H));
+    ctx.restore(); return;
+  }
   const iron = ctx.createLinearGradient(-85, 0, 85, 0); iron.addColorStop(0, second ? '#6a4a42' : '#3d4147'); iron.addColorStop(0.4, second ? '#9a7264' : '#6d747d'); iron.addColorStop(1, second ? '#4a322c' : '#2b2e33');
   ctx.fillStyle = '#24262a'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s * 62, -28); ctx.quadraticCurveTo(s * 92, -18, s * 78, 0); ctx.lineTo(s * 58, 0); ctx.quadraticCurveTo(s * 64, -14, s * 46, -28); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = iron; rrect(-80, -122, 160, 98, 10); ctx.fill(); ctx.stroke();
@@ -92,6 +105,7 @@ function fxStove(x, y, pct, pipes, t, second) {
   ctx.restore();
 }
 function fxPipe(x, y) {
+  if (prop('pipe', x, y - FX_PIPE_H - 9, { w: 56, h: 140, ay: 0, part: [0, 0, 1, 0.2] })) { prop('pipe', x, y, { w: 56, h: 140, ay: 1, part: [0, 0.82, 1, 1] }); return; }
   const g = ctx.createLinearGradient(x - 26, 0, x + 26, 0); g.addColorStop(0, '#4a4f55'); g.addColorStop(0.35, '#a5adb5'); g.addColorStop(1, '#3a3e43');
   ctx.fillStyle = g; ctx.strokeStyle = INK; ctx.lineWidth = 4;
   ctx.fillRect(x - 24, y - FX_PIPE_H, 48, FX_PIPE_H); ctx.strokeRect(x - 24, y - FX_PIPE_H, 48, FX_PIPE_H);
@@ -100,6 +114,7 @@ function fxPipe(x, y) {
 // One piece of perfectly good stuff, middle at (x, y)
 function fxJunk(kind, x, y, s = 1, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  if (prop(kind, 0, 0, { w: { wheel: 92, barrel: 66, crate: 74, anvil: 98, shoe: 56, bucket: 60, rail: 150 }[kind], rot: kind === 'rail' ? 0.27 : 0 })) { ctx.restore(); return; }
   if (kind === 'wheel') {
     ctx.strokeStyle = INK; ctx.lineWidth = 15; ctx.beginPath(); ctx.arc(0, 0, 38, 0, 7); ctx.stroke(); ctx.strokeStyle = '#a8703c'; ctx.lineWidth = 8; ctx.stroke();
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; for (const [c, w] of [[INK, 9], ['#b57e48', 4]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 33, Math.sin(a) * 33); ctx.lineTo(-Math.cos(a) * 33, -Math.sin(a) * 33); ctx.stroke(); } }
@@ -142,10 +157,11 @@ function fxHouse(x, y, t, s = 1) {
 }
 function fxGate(x, y, t) {
   fxBoard(x - 110, y - 250, 24, 250, 0); fxBoard(x + 90, y - 250, 24, 250, 1);
-  ctx.save(); ctx.translate(x, y - 262); ctx.rotate(Math.sin(t * 1.4) * 0.015); fxBoard(-130, -32, 260, 64, 2); inText(FIX_LINES.gate, 0, 2, 27, '#ffe7a8', IN_RYE, 6); ctx.restore();
+  ctx.save(); ctx.translate(x, y - 262); ctx.rotate(Math.sin(t * 1.4) * 0.015); if (!prop('board', 0, 38, { w: 262, h: 104, ay: 1, part: [0, 0.18, 1, 1] })) fxBoard(-130, -32, 260, 64, 2); inText(FIX_LINES.gate, 0, 2, 27, '#ffe7a8', IN_RYE, 6); ctx.restore();
 }
 function fxSuitcase(x, y, s = 1, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 5;
+  if (prop('suitcase', 0, 8, { w: 92, ay: 1 })) { ctx.restore(); return; }
   ctx.beginPath(); ctx.arc(0, -46, 13, Math.PI, 0); ctx.stroke();
   ctx.fillStyle = '#9a4f2a'; rrect(-42, -46, 84, 52, 8); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#e2b45a'; for (const bx of [-28, 18]) { ctx.fillRect(bx, -46, 10, 52); ctx.strokeRect(bx, -46, 10, 52); }
@@ -153,6 +169,7 @@ function fxSuitcase(x, y, s = 1, rot = 0) {
 }
 function fxHammer(x, y, rot, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s); ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  if (prop('hammer', 0, -30, { h: 108, ay: 0 })) { ctx.restore(); return; }
   ctx.fillStyle = '#b57e48'; ctx.fillRect(-5, -10, 10, 84); ctx.strokeRect(-5, -10, 10, 84);
   ctx.fillStyle = '#7d868e'; rrect(-30, -28, 60, 24, 5); ctx.fill(); ctx.stroke(); ctx.restore();
 }
@@ -163,10 +180,14 @@ function fxYard(camX, t) {
   if (img.complete && img.naturalWidth) { const k = 1.75, sx = 2930 + clamp(camX / 3400, 0, 1) * (770 - W / k); ctx.drawImage(img, sx, 613 - HZ / k, W / k, HZ / k, 0, 0, W, HZ); }
   const g = ctx.createLinearGradient(0, HZ, 0, H); g.addColorStop(0, '#e9bd7c'); g.addColorStop(0.45, '#dba55f'); g.addColorStop(1, '#bd8341');
   ctx.fillStyle = g; ctx.fillRect(0, HZ, W, H - HZ);
+  // low dunes along the edge of the yard, so the painting doesn't end in a straight cut
+  const dune = x => HZ - 24 - Math.sin(x * 0.011) * 7 - Math.sin(x * 0.027 + 2) * 4;
+  ctx.beginPath(); ctx.moveTo(-10, HZ + 2); for (let x = -10; x <= W + 10; x += 15) ctx.lineTo(x, dune(x + camX)); ctx.lineTo(W + 10, HZ + 2); ctx.closePath(); ctx.fillStyle = '#e9bd7c'; ctx.fill();
+  ctx.beginPath(); for (let x = -10; x <= W + 10; x += 15) ctx.lineTo(x, dune(x + camX)); ctx.strokeStyle = 'rgba(120,70,30,0.55)'; ctx.lineWidth = 3; ctx.stroke();
   ctx.strokeStyle = 'rgba(90,50,15,0.35)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   for (let i = 0; i < 60; i++) { const wx = i * 71 % 4200 - 300, sx = wx - camX, yy = 500 + (i * 53) % 205; if (sx < -60 || sx > W + 60) continue; ctx.beginPath(); ctx.moveTo(sx, yy); ctx.quadraticCurveTo(sx + 18, yy - 5, sx + 38, yy + 1); ctx.stroke(); }
   // back fence, with a few gaps nobody got around to
-  for (let i = -3; i < 40; i++) { const sx = i * 92 - camX; if (sx < -100 || sx > W + 20) continue; fxBoard(sx, 440, 12, 62, i + 6); if ((i + 40) % 7 !== 3) { fxBoard(sx + 6, 452, 92, 9, 1); fxBoard(sx + 6, 476, 92, 9, 2); } }
+  for (let i = -3; i < 40; i++) { const sx = i * 92 - camX; if (sx < -100 || sx > W + 20) continue; if (PROPS_IMG.naturalWidth) { if ((i + 40) % 7 !== 3) prop('fence', sx + 6, 506, { w: 121, h: 78, ax: 0.133, ay: 1 }); continue; } fxBoard(sx, 440, 12, 62, i + 6); if ((i + 40) % 7 !== 3) { fxBoard(sx + 6, 452, 92, 9, 1); fxBoard(sx + 6, 476, 92, 9, 2); } }
 }
 
 // ---------- the start screen (it says there's one job) ----------
@@ -238,7 +259,7 @@ function FixerUpper(startStep = 0) {
       if (off < 17) { sfx('punch'); chips(nail.x, nail.y); wob = 1; me.squash = 0.5; pop(nail.x, nail.y - 50, off < 6 ? 'BULLSEYE!' : pick(FIX_LINES.good)); good(); }
       else { goof(nail.x, nail.y - 50, FIX_LINES.nailMiss); me.stun = 0.5; ring = 0; }
     } else if (k === 'pipe' && !drop) {
-      drop = { x: pipeX(), y: FX.ground - FX_STOVE_TOP - 330, vy: 0 };
+      drop = { x: pipeX(), y: FX.ground - FX_STOVE_TOP - 312, vy: 0 };
       sfx('swish');
     } else if (k === 'climb') {
       const side = x + camX < FX.x.pile ? -1 : 1;
@@ -337,7 +358,7 @@ function FixerUpper(startStep = 0) {
           ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(26,15,8,0.75)'; ctx.beginPath(); ctx.arc(nail.x, nail.y, 30, 0, 7); ctx.stroke(); ctx.lineWidth = 6; ctx.strokeStyle = '#b8f07a'; ctx.stroke();
           const r = ringR(), hot = Math.abs(r - 30) < 17; ctx.lineWidth = 12; ctx.strokeStyle = 'rgba(26,15,8,0.7)'; ctx.beginPath(); ctx.arc(nail.x, nail.y, Math.max(3, r), 0, 7); ctx.stroke(); ctx.lineWidth = 7; ctx.strokeStyle = hot ? '#ffe14a' : '#fff'; ctx.stroke();
         } else if (k === 'pipe') {
-          const X = FX.x[step.p], y0 = G - FX_STOVE_TOP - 330 + FX_PIPE_H;
+          const X = FX.x[step.p], y0 = G - FX_STOVE_TOP - 312 + FX_PIPE_H;
           if (!drop) { ctx.setLineDash([6, 9]); ctx.strokeStyle = 'rgba(26,15,8,0.45)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(X + pipeX(), y0); ctx.lineTo(X + pipeX(), G - FX_STOVE_TOP - pipes[step.p].length * FX_PIPE_H); ctx.stroke(); ctx.setLineDash([]); fxPipe(X + pipeX(), y0); }
           else fxPipe(X + drop.x, drop.y);
         } else {
