@@ -212,10 +212,27 @@ const RX_SEAT_H = { farmer: 285, paperboy: 270, lady: 285, tonic: 280, undertake
 const RX_SEAT_PX = { farmer: 440, paperboy: 482, lady: 451, tonic: 424, undertaker: 566, prospector: 337, german: 458, wes: 533, jerry: 485, dusty: 520 };   // the same height in the picture
 const RX_SEAT = {};
 for (const who in RX_SEAT_H) { RX_SEAT[who] = new Image(); RX_SEAT[who].src = 'remedy/seat-' + who + '.webp?v=1'; }
-function rxSeated(who, f) {
+// Real frames from videos, lined up with the pictures above: remedy/sick-<who>.webp and remedy/well-<who>.webp, [frames, columns, seconds a round]
+// (cells like in Lunch Rush, see seatFrame there). Drinking stays a picture: it only lasts 0.8 seconds.
+const RX_MOVE = {
+  0: { farmer: [30, 6, 2.58], lady: [30, 6, 1.67], paperboy: [30, 6, 2], tonic: [42, 6, 3.5], undertaker: [42, 6, 3.58], prospector: [42, 6, 2.67] },
+  2: {},
+};
+// Loaded when the patient first shows up, the old picture stands in until it's unpacked.
+const RX_MOVE_IMG = {};
+function rxMoves(who, f) {
+  if (!(0 + who in RX_MOVE_IMG)) for (const [g, name] of [[0, 'sick'], [2, 'well']]) {
+    const e = RX_MOVE_IMG[g + who] = { ok: false }; if (!RX_MOVE[g][who]) continue;
+    e.img = new Image(); e.img.src = `remedy/${name}-${who}.webp?v=1`; e.img.decode().then(() => { e.ok = true; }, () => {});
+  }
+  const e = RX_MOVE_IMG[f + who]; return e && e.ok ? e.img : null;
+}
+function rxSeated(who, f, t = 0) {
   const im = RX_SEAT[who]; if (!im.naturalWidth) return;
   const cw = im.naturalWidth / 3, ch = im.naturalHeight, k = RX_SEAT_H[who] / RX_SEAT_PX[who];
-  ctx.drawImage(im, f * cw, 0, cw, ch, -cw * k / 2 - (who === 'prospector' ? 16 : who === 'paperboy' ? 18 : 0), 14 - ch * k, cw * k, ch * k);
+  const off = who === 'prospector' ? 16 : who === 'paperboy' ? 18 : 0, mv = rxMoves(who, f);
+  if (mv) { seatFrame(mv, RX_MOVE[f][who], t, -off, 14, cw * k, ch * k); return; }
+  ctx.drawImage(im, f * cw, 0, cw, ch, -cw * k / 2 - off, 14 - ch * k, cw * k, ch * k);
 }
 // The patient at the counter. state: 'sick', 'drink', 'cured'. ct = seconds since the medicine went down
 function rxPatient(L, x, state, t, ct) {
@@ -239,7 +256,7 @@ function rxPatient(L, x, state, t, ct) {
   ctx.save(); ctx.translate(x + dx, bar + dy);
   if (k && L.cure === 'glow') { const g = ctx.createRadialGradient(0, -200, 20, 0, -200, 210); g.addColorStop(0, 'rgba(255,240,140,0.95)'); g.addColorStop(1, 'rgba(255,230,90,0)'); ctx.fillStyle = g; ctx.fillRect(-220, -420, 440, 440); }
   ctx.rotate(rot); ctx.scale(sx, sy);
-  rxSeated(who, state === 'sick' ? 0 : state === 'drink' ? 1 : 2);
+  rxSeated(who, state === 'sick' ? 0 : state === 'drink' ? 1 : 2, state === 'cured' ? ct : t);
   ctx.restore();
   if (k && L.cure === 'bubbles') bubbles(x - 40, bar - 190, ct + 0.6, 12);
   if (k && L.cure === 'hearts') for (let i = 0; i < 8; i++) { const q = (ct * 0.45 + i / 8) % 1; ctx.globalAlpha = Math.min(1, (1 - q) * 2); ctx.fillStyle = '#e8384f'; rxMark('heart', x + Math.sin(i * 2.4 + ct * 2) * 105, bar - 60 - q * 420, 1.6 + (i % 3) * 0.7); ctx.globalAlpha = 1; }

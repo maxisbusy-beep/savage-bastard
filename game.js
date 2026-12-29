@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v131 grumpy guests';
+const VERSION = 'v132 dukes up';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -43,6 +43,7 @@ function moveFrame([name, n, cols, ax, ay, share], i, h) {
 IMG.moves = new Image(); IMG.moves.src = 'mustache-moves.webp?v=1';
 // Jerry Mark's drawn poses (720 x 1112 each): 0 fists up, 1 shouting, 2 laughing, 3 furious, 4 mouth full of soap, 5 flinching, 6 shouting red-faced
 IMG.jposes = new Image(); IMG.jposes.src = 'jerry-poses.webp?v=1';
+IMG.jmoves = new Image(); IMG.jmoves.src = 'jerry-kid-moves.webp?v=1';   // his fists and his laugh for real, see jerryCell
 const ready = n => IMG[n].complete && IMG[n].naturalWidth > 0;
 // Draw a cut-out so that its anchor point (ax, ay as fractions of the image) lands on (x, y).
 function sprite(img, x, y, h, o = {}) {
@@ -623,8 +624,17 @@ function jerryCell(pose, x, y, h, ax, ay, o) {
   const w = h * 720 / 1112;
   ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot); ctx.scale((o.sx || 1) * (o.flip ? -1 : 1), o.sy || 1);
   if (o.filter) ctx.filter = o.filter;
-  ctx.drawImage(IMG.jposes, pose * 720, 0, 720, 1112, -w * ax, -h * ay, w, h); ctx.restore();
+  const m = o.move >= 0 && ready('jmoves') && JERRY_MOVES[pose], x0 = -w * ax, y0 = -h * ay, k = h / 1112;
+  if (m) {   // moving down to the belt (from a video, 60 of room left and right), his old legs below
+    const i = m[0] + Math.floor(o.move / m[1] * 24) % 24;
+    ctx.drawImage(IMG.jmoves, i % 8 * 630, Math.floor(i / 8) * 384, 630, 378, x0 - 60 * k, y0, 840 * k, 504 * k);
+    ctx.drawImage(IMG.jposes, pose * 720, 496, 720, 616, x0, y0 + 496 * k, w, 616 * k);
+  } else ctx.drawImage(IMG.jposes, pose * 720, 0, 720, 1112, x0, y0, w, h);
+  ctx.restore();
 }
+// Poses with real frames in jerry-kid-moves.webp: [first frame, seconds a round], 24 frames each. The first one looks most like the still
+// picture, and he starts moving once he has held the pose a moment (his lips swap pictures while he talks).
+const JERRY_MOVES = { 0: [0, 1.08], 2: [24, 2.12] }, JERRY_HOLD = 0.3;
 // How far his mouth moves from its usual spot in this pose
 const jerryMouthOff = (pose, h) => ({ x: (JERRY_MOUTHS[pose][0] - JERRY_MOUTHS[0][0]) * h * 720 / 1112, y: (JERRY_MOUTHS[pose][1] - JERRY_MOUTHS[0][1]) * h });
 // Lips moving while he talks: swaps between shouting and his resting pose
@@ -639,7 +649,7 @@ function drawJerryAt(mx, my, h, o = {}) {
   const pose = o.pose || 0, co = { rot, filter: o.filter, flip: o.flip, sx: o.sx, sy: o.sy }, S = JERRY_SWAP;
   // a new pose snaps in like a cartoon: he crouches in the old one, springs up in the new one, and his head swings over
   // from where it was (his lips keep moving at full speed)
-  if (pose !== S.pose) { S.old = jerryLips(S.pose, pose) || Math.abs(t - S.t) > 0.3 ? -1 : S.pose; S.pose = pose; S.at = t; }
+  if (pose !== S.pose) { S.old = (jerryLips(S.pose, pose) && !(JERRY_MOVES[S.pose] && t - S.at > JERRY_HOLD)) || Math.abs(t - S.t) > 0.3 ? -1 : S.pose; S.pose = pose; S.at = t; }
   S.t = t; const q = t - S.at;
   if (S.old >= 0 && q >= 0 && q < 0.34) {
     const down = q < 0.06, sq = down ? -0.07 * q / 0.06 : -0.07 * Math.cos((q - 0.06) / 0.28 * Math.PI * 1.5) * (1 - (q - 0.06) / 0.28);
@@ -647,6 +657,7 @@ function drawJerryAt(mx, my, h, o = {}) {
     ctx.save(); ctx.translate(mx, feet); ctx.transform(1 - sq * 0.6, 0, -dx / h, 1 + sq, 0, 0); ctx.translate(-mx, -feet);
     jerryCell(down ? S.old : pose, mx, my, h, JERRY_MOUTHS[0][0], JERRY_MOUTHS[0][1], co); ctx.restore(); return;
   }
+  co.move = o.hit ? -1 : q - JERRY_HOLD;
   jerryCell(pose, mx, my, h, JERRY_MOUTHS[0][0], JERRY_MOUTHS[0][1], co);
 }
 // Jerry by his feet (for walking around the street)
