@@ -359,8 +359,11 @@ function lrDiner(t, ruck, shake, cookK, donaldShout, donaldBusy) {
     cr.slice(0, Math.ceil((ruck - 0.3) / 0.7 * 4)).forEach(([cx, cy], k) => { ctx.beginPath(); ctx.moveTo(cx, cy); for (let j = 1; j < 6; j++) ctx.lineTo(cx + j * 14 * (k % 2 ? -1 : 1), cy + j * 12 + (j % 2) * 10); ctx.stroke(); }); }
   ctx.restore();
 }
+// Painted table (cloth, then the foot) and chair in one picture; the drawn ones stand in while it loads
+const LD_FURN = new Image(); LD_FURN.src = 'lunch/furniture.webp?v=1';
 function ldTable(x, y, dirty) {
-  ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 62, 90, 20, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(40,20,5,0.3)'; ctx.beginPath(); ctx.ellipse(x, y + 66, 90, 18, 0, 0, 7); ctx.fill();
+  if (LD_FURN.naturalWidth) { ctx.drawImage(LD_FURN, 0, 225, 400, 115, x - 100, y + 20, 200, 58); ctx.drawImage(LD_FURN, 0, 0, 400, 146, x - 100, y - 38, 200, 90); return; }
   ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.fillStyle = '#6b4220';
   ctx.fillRect(x - 8, y + 10, 16, 52); ctx.strokeRect(x - 8, y + 10, 16, 52);
   ctx.fillStyle = '#c8202a'; ctx.beginPath(); ctx.ellipse(x, y, 92, 40, 0, 0, 7); ctx.fill(); ctx.stroke();   // red-and-white cloth
@@ -368,7 +371,9 @@ function ldTable(x, y, dirty) {
   for (let i = -6; i <= 6; i++) for (let k = -3; k <= 3; k++) if ((i + k) % 2 === 0) ctx.fillRect(x + i * 16, y + k * 14, 16, 14);
   ctx.restore(); ctx.beginPath(); ctx.ellipse(x, y, 92, 40, 0, 0, 7); ctx.stroke();
 }
-function ldChair(x, y) { ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(x - 40, y - 120, 80, 100, 10); ctx.fill(); ctx.stroke(); }
+function ldChair(x, y) {
+  if (LD_FURN.naturalWidth) { ctx.drawImage(LD_FURN, 408, 0, 210, 422, x - 49, y - 128, 98, 197); return; }
+  ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(x - 40, y - 120, 80, 100, 10); ctx.fill(); ctx.stroke(); }
 function ldPatience(x, y, p) {   // five little hearts over a customer's head
   for (let i = 0; i < 5; i++) { const f = clamp(p * 5 - i, 0, 1); lrHeart(x - 48 + i * 24, y, 0.5, 'rgba(255,255,255,0.35)'); if (f > 0) { ctx.save(); ctx.beginPath(); ctx.rect(x - 60 + i * 24, y - 14, 24 * f, 30); ctx.clip(); lrHeart(x - 48 + i * 24, y, 0.5, p < 0.3 ? '#ff4d2e' : '#e8436a'); ctx.restore(); } }
 }
