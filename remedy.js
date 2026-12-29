@@ -215,8 +215,9 @@ for (const who in RX_SEAT_H) { RX_SEAT[who] = new Image(); RX_SEAT[who].src = 'r
 // Real frames from videos, lined up with the pictures above: remedy/sick-<who>.webp and remedy/well-<who>.webp, [frames, columns, seconds a round]
 // (cells like in Lunch Rush, see seatFrame there). Drinking stays a picture: it only lasts 0.8 seconds.
 const RX_MOVE = {
-  0: { farmer: [30, 6, 2.58], lady: [30, 6, 1.67], paperboy: [30, 6, 2], tonic: [42, 6, 3.5], undertaker: [42, 6, 3.58], prospector: [42, 6, 2.67] },
-  2: {},
+  0: { farmer: [30, 6, 2.58], lady: [30, 6, 1.67], paperboy: [30, 6, 2], tonic: [42, 6, 3.5], undertaker: [42, 6, 3.58], prospector: [42, 6, 2.67],
+    german: [30, 6, 2.67], wes: [30, 6, 1.5], dusty: [30, 6, 1.67], jerry: [30, 6, 1.75] },
+  2: { farmer: [30, 6, 2.67], lady: [30, 6, 1.58], paperboy: [30, 6, 2.33], jerry: [30, 6, 1.92] },
 };
 // Loaded when the patient first shows up, the old picture stands in until it's unpacked.
 const RX_MOVE_IMG = {};

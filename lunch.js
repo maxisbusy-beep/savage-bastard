@@ -246,7 +246,8 @@ const ldMoves = (who, f) => { const im = LD_MOVE_IMG[f + who]; return !!(im && i
 // t = seconds since it started
 function seatFrame(im, [n, cols, secs], t, x, waistY, w, h) {
   const i = Math.floor(t / secs * n) % n, cw = im.naturalWidth / cols, ch = im.naturalHeight / Math.ceil(n / cols), dw = w * 1.24, dh = h * 1.12;
-  ctx.drawImage(im, i % cols * cw, Math.floor(i / cols) * ch, cw, ch, x - dw / 2, waistY - dh, dw, dh);
+  const e = 2 * dh / ch;   // skip the cell's top 2 pixels, or the waistline of the row above shows as a thin line
+  ctx.drawImage(im, i % cols * cw, Math.floor(i / cols) * ch + 2, cw, ch - 2, x - dw / 2, waistY - dh + e, dw, dh - e);
 }
 function ldSeated(who, f, x, waistY, h, t = 0) {
   const im = LD_SEAT[who]; if (!im || !im.complete || !im.naturalWidth) return false;
