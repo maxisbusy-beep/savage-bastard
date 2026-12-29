@@ -238,7 +238,7 @@ for (const who of ['paperboy', 'tonic', 'undertaker', 'lady', 'farmer', 'prospec
 // Each cell is the old cell plus 12% room left, right and above.
 const LD_MOVE = {
   1: { farmer: [24, 6, 3], lady: [24, 6, 3], paperboy: [24, 6, 3], tonic: [24, 6, 3.08], undertaker: [24, 6, 2.75], prospector: [24, 6, 2.75] },
-  2: {},
+  2: { farmer: [24, 6, 1.92], lady: [24, 6, 1.83], paperboy: [24, 6, 1.83], tonic: [24, 6, 1.92], undertaker: [24, 6, 1.25], prospector: [24, 6, 1.17] },
 };
 const LD_MOVE_IMG = {};
 for (const [f, name] of [[1, 'eat'], [2, 'mad']]) for (const who in LD_MOVE[f]) { const im = new Image(); im.src = `lunch/${name}-${who}.webp?v=1`; LD_MOVE_IMG[f + who] = im; }
@@ -284,10 +284,20 @@ function ldJanetPose(f, x, feetY, flip) {
 // Cells are 360x600; HX = his head's centre in each cell, cap top is at about y 51.
 const LD_DON = { img: new Image(), cw: 360, ch: 600, hx: [114, 164, 180, 193] };
 LD_DON.img.src = 'lunch/donald.webp?v=1';
+// Real frames for three of them (flipping, sweating, thumbs up), 24 each, from a video: [first row, seconds a round]. Cells are the old
+// ones plus 22 on the right and 54.5 above, at half size. "Order up!" stays the drawing: he only shouts it for a moment.
+const LD_DONM = { img: new Image(), cw: 191, ch: 327, 0: [0, 0.96], 2: [2, 1.46], 3: [4, 1.46] };
+LD_DONM.img.src = 'lunch/donald-moves.webp?v=1';
 function ldDonald(x, y, t, cooking, shout, busy) {
   const D = LD_DON;
   if (D.img.complete && D.img.naturalWidth) {
     const f = shout ? 1 : cooking ? (busy ? 2 : 0) : 3;
+    const M = LD_DONM, m = M[f];
+    if (m && M.img.complete && M.img.naturalWidth) {
+      const s = 0.34, i = Math.floor(t / m[1] * 24) % 24;
+      ctx.drawImage(M.img, i % 12 * M.cw, (m[0] + Math.floor(i / 12)) * M.ch, M.cw, M.ch, x - D.hx[f] * s, y - 115 - 54.5 * s, M.cw * 2 * s, M.ch * 2 * s);
+      return;
+    }
     const s = 0.34, bob = cooking ? Math.abs(Math.sin(t * 8)) * -4 : Math.sin(t * 2) * 1.5;
     ctx.drawImage(D.img, f * D.cw, 0, D.cw, D.ch, x - D.hx[f] * s, y - 115 + bob, D.cw * s, D.ch * s);
     return;
