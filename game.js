@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v128 real strides';
+const VERSION = 'v129 good eating';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

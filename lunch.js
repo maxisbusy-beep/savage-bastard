@@ -234,11 +234,27 @@ function ldTableSpot(i) { const [x, y] = LD.tables[i]; return { x: x + 125, y: y
 const LD_SEAT = {};
 const LD_SEAT_SIZE = { undertaker: 1.15, prospector: 1.2 };   // tall hat; the prospector shares his picture with his donkey
 for (const who of ['paperboy', 'tonic', 'undertaker', 'lady', 'farmer', 'prospector']) { const im = new Image(); im.src = 'lunch/seat-' + who + '.webp?v=1'; LD_SEAT[who] = im; }
-function ldSeated(who, f, x, waistY, h) {
+// Real frames from videos, lined up with the pictures above: lunch/eat-<who>.webp and lunch/mad-<who>.webp, [frames, columns, seconds a round].
+// Each cell is the old cell plus 12% room left, right and above.
+const LD_MOVE = {
+  1: { farmer: [24, 6, 3], lady: [24, 6, 3], paperboy: [24, 6, 3], tonic: [24, 6, 3.08], undertaker: [24, 6, 2.75], prospector: [24, 6, 2.75] },
+  2: {},
+};
+const LD_MOVE_IMG = {};
+for (const [f, name] of [[1, 'eat'], [2, 'mad']]) for (const who in LD_MOVE[f]) { const im = new Image(); im.src = `lunch/${name}-${who}.webp?v=1`; LD_MOVE_IMG[f + who] = im; }
+const ldMoves = (who, f) => { const im = LD_MOVE_IMG[f + who]; return !!(im && im.complete && im.naturalWidth); };
+// t = seconds since it started
+function seatFrame(im, [n, cols, secs], t, x, waistY, w, h) {
+  const i = Math.floor(t / secs * n) % n, cw = im.naturalWidth / cols, ch = im.naturalHeight / Math.ceil(n / cols), dw = w * 1.24, dh = h * 1.12;
+  ctx.drawImage(im, i % cols * cw, Math.floor(i / cols) * ch, cw, ch, x - dw / 2, waistY - dh, dw, dh);
+}
+function ldSeated(who, f, x, waistY, h, t = 0) {
   const im = LD_SEAT[who]; if (!im || !im.complete || !im.naturalWidth) return false;
   h *= LD_SEAT_SIZE[who] || 1;
   const cw = im.naturalWidth / 3, ch = im.naturalHeight, w = h * cw / ch;
-  ctx.drawImage(im, f * cw, 0, cw, ch, x - w / 2, waistY - h, w, h); return true;
+  if (ldMoves(who, f)) seatFrame(LD_MOVE_IMG[f + who], LD_MOVE[f][who], t, x, waistY, w, h);
+  else ctx.drawImage(im, f * cw, 0, cw, ch, x - w / 2, waistY - h, w, h);
+  return true;
 }
 // Janet walking with a plate: one step that repeats, 24 frames from a video that starts on Max's art (faces right)
 const LD_JPLATE = ['janet_plate', 24, 0.482, 0.981, 8];
@@ -608,9 +624,9 @@ function LunchRush() {
         if (c) {
           const k = c.state === 'walk' ? inEaseIO(Math.min(1, c.t / 0.7)) : 1;
           const x = inLerp(c.fx, tx, k), feet = inLerp(c.fy, ty + 30, k), h = inLerp(LD.lineH, LD.sitH, k);
-          let sy = 0, dx = 0;
-          if (c.state === 'eat') sy = Math.abs(Math.sin(c.t * 6)) * 6; if (c.hangry) { sy = Math.abs(Math.sin(t * 9)) * 8; dx = Math.sin(t * 40) * 3; }
-          if (c.state === 'walk' || !ldSeated(c.who, c.hangry ? 2 : c.state === 'eat' ? 1 : 0, x + dx, ty + 8 - sy, LD.sitH)) lrPerson(c.who, c.state === 'walk' ? t * 9 : 0, x + dx, feet - sy, h, false);
+          let sy = 0, dx = 0; const f = c.hangry ? 2 : c.state === 'eat' ? 1 : 0, moves = ldMoves(c.who, f);   // the old bounce only where there are no real frames yet
+          if (moves) ; else if (c.state === 'eat') sy = Math.abs(Math.sin(c.t * 6)) * 6; if (c.hangry && !moves) { sy = Math.abs(Math.sin(t * 9)) * 8; dx = Math.sin(t * 40) * 3; }
+          if (c.state === 'walk' || !ldSeated(c.who, f, x + dx, ty + 8 - sy, LD.sitH, c.state === 'eat' ? c.t : t + i * 0.7)) lrPerson(c.who, c.state === 'walk' ? t * 9 : 0, x + dx, feet - sy, h, false);
         }
         ldTable(tx, ty);
         ldTicket(tx - 70, ty - 4, i + 1, 0.6);
