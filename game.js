@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v127 galloping ranger';
+const VERSION = 'v128 real strides';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -28,6 +28,18 @@ poster.src = 'poster.jpg';
 const IMG = {};
 for (const n of ['youngjimmy']) { IMG[n] = new Image(); IMG[n].src = n + '.webp'; }
 // The Mustache's drawn poses, side by side (500 x 580 each): 0-3 walking, 4 standing, 5 crouched, 6 bristling
+// Real frames from videos: his walk (24, a loop) and his hop (36: 0-27 in the air, 28-35 landing). Jerry Mark's walk (24, a loop).
+IMG.stacheStride = new Image(); IMG.stacheStride.src = 'stache-stride.webp?v=1';
+IMG.stacheJump = new Image(); IMG.stacheJump.src = 'stache-jump.webp?v=1';
+IMG.kidStride = new Image(); IMG.kidStride.src = 'jerry-kid-stride.webp?v=1';
+// [picture, frames, columns, middle of him (share of a frame), his boots (share), his height (share)]
+const STACHE_STRIDE = ['stacheStride', 24, 6, 0.51, 0.949, 0.949], STACHE_JUMP = ['stacheJump', 36, 9, 0.5, 318 / 330, 290 / 330], KID_STRIDE = ['kidStride', 24, 6, 0.551, 0.957, 0.957];
+// Draw frame i of a sheet with the boots at (0, 0) and the figure h tall
+function moveFrame([name, n, cols, ax, ay, share], i, h) {
+  const im = IMG[name], cw = im.naturalWidth / cols, ch = im.naturalHeight / Math.ceil(n / cols), dh = h / share, dw = dh * cw / ch;
+  i = ((Math.floor(i) % n) + n) % n;
+  ctx.drawImage(im, i % cols * cw, Math.floor(i / cols) * ch, cw, ch, -dw * ax, -dh * ay, dw, dh);
+}
 IMG.moves = new Image(); IMG.moves.src = 'mustache-moves.webp?v=1';
 // Jerry Mark's drawn poses (720 x 1112 each): 0 fists up, 1 shouting, 2 laughing, 3 furious, 4 mouth full of soap, 5 flinching, 6 shouting red-faced
 IMG.jposes = new Image(); IMG.jposes.src = 'jerry-poses.webp?v=1';
@@ -288,10 +300,13 @@ function drawJerryVec(x, y, s = 1, o = {}) {
 function drawMustache(x, y, s = 1, o = {}) {
   if (!ready('moves')) return drawMustacheVec(x, y, s, o);
   const t = o.t || 0, sq = Math.min(1, o.squash || 0), h = 168 * s * (o.fuzz ? 0.9 : 1), w = h * 500 / 580;
-  let pose = 4, rot = 0, sx = 1, sy = 1;
-  if (o.bristle) { pose = 6; sx = sy = 1.12; }
+  let pose = 4, rot = 0, sx = 1, sy = 1, sheet = null, fr = 0;
+  if (o.bristle) { pose = 6; const k = typeof o.bristle === 'number' ? 1 - o.bristle / 0.35 : 0.5, puff = Math.min(1, k * 5); sx = 0.9 + 0.24 * puff + Math.sin(Math.min(1, k) * Math.PI * 3) * 0.04; sy = 0.96 + 0.15 * puff; }
+  else if (o.air && ready('stacheJump')) { sheet = STACHE_JUMP; fr = clamp(((o.vy || 0) / 900 + 1) * 14, 0, 27); }   // boots tuck up, the hair flies up on the way down
+  else if (o.land && sq > 0.05 && ready('stacheJump')) { sheet = STACHE_JUMP; fr = 28 + (1 - sq) * 7; }
   else if (o.air) { pose = 1; sx = 0.95; sy = 1.06; rot = clamp((o.vy || 0) / 900, -1, 1) * 0.12; }   // leaning back going up, forward coming down
   else if (sq > 0.2) { pose = 5; sx = 1 + sq * 0.08; sy = 1 - sq * 0.08; }
+  else if (o.walking && ready('stacheStride')) { sheet = STACHE_STRIDE; fr = t * 24 * 2.3; }
   else if (o.walking) { pose = Math.floor(t * 11) % 4; rot = Math.sin(t * 11 * Math.PI / 2) * 0.03; }
   else { const br = Math.sin(t * 2.5); sy = 1 + br * 0.012; sx = 1 - br * 0.008; }   // standing: breathing
   if (o.punch) { rot = 0.12; sx *= 1.1; sy *= 1.1; }
@@ -304,7 +319,8 @@ function drawMustache(x, y, s = 1, o = {}) {
   }
   ctx.save(); ctx.translate(x + shake, y); ctx.rotate(rot); ctx.scale(sx * (o.flip ? -1 : 1), sy);
   if (o.fuzz) { ctx.filter = 'sepia(0.4) brightness(1.55) saturate(0.6)'; ctx.globalAlpha = 0.92; }
-  ctx.drawImage(IMG.moves, pose * 500, 0, 500, 580, -w / 2, -h * 576 / 580, w, h);
+  if (sheet) moveFrame(sheet, fr, h * 0.966);
+  else ctx.drawImage(IMG.moves, pose * 500, 0, 500, 580, -w / 2, -h * 576 / 580, w, h);
   ctx.restore();
   if (o.punch) fist(x + h * 0.45, y - h * 0.75, 18 * s);
 }
@@ -490,7 +506,7 @@ function LakeRun() {
         if (th.tag === 'teachHop' && !th.passed && th.x - PX < 190 && th.x > PX) { frozen = m.y >= GROUND - 1; teach = 1; }
         if (th.tag === 'teachBristle' && !th.dead && th.x - PX < 150) { frozen = true; teach = 2; }
       }
-      if (!frozen && teach && !things.some(th => th.tag && !th.passed && !th.dead)) teach = 0;
+      if (!frozen && teach && !things.some(th => th.tag === (teach === 1 ? 'teachHop' : 'teachBristle') && !th.passed && !th.dead)) teach = 0;
       const sp = frozen ? 0 : SPEED;
       dist += sp * dt;
       m.vy += 2600 * dt; m.y += m.vy * dt;
@@ -561,7 +577,7 @@ function LakeRun() {
       const lift = Math.min(1, (GROUND - m.y) / 200);   // his shadow shrinks as he jumps
       ctx.fillStyle = `rgba(40,20,5,${(0.32 * (1 - lift * 0.6)).toFixed(2)})`; ctx.beginPath(); ctx.ellipse(PX, GROUND + 5, 52 * (1 - lift * 0.45), 8 * (1 - lift * 0.45), 0, 0, 7); ctx.fill();
       for (const q of dust) { const k = q.t / 0.45; ctx.fillStyle = `rgba(245,225,190,${(0.6 * (1 - k)).toFixed(2)})`; ctx.beginPath(); ctx.arc(q.x, GROUND - 4 - k * 14, 5 + k * 12, 0, 7); ctx.fill(); }
-      if (!(m.inv > 0 && Math.floor(t * 12) % 2)) drawMustache(PX, m.y, 1, { t, fuzz: true, walking: m.y >= GROUND - 1 && !frozen, air: m.y < GROUND - 1, vy: m.vy, squash: m.squash, bristle: m.bristle > 0 });
+      if (!(m.inv > 0 && Math.floor(t * 12) % 2)) drawMustache(PX, m.y, 1, { t, fuzz: true, walking: m.y >= GROUND - 1 && !frozen, air: m.y < GROUND - 1, vy: m.vy, squash: m.squash, land: true, bristle: m.bristle > 0 && m.bristle });
       popups.forEach(p => bigText(p.txt, p.x, p.y, 30));
       // HUD
       for (let i = 0; i < 3; i++) bigText('♥', 50 + i * 50, 50, 44, i < hearts ? '#e0413a' : '#6b4a3a');
@@ -688,7 +704,10 @@ function JerryOpening() {
       else if (tt < T_RUN) x = -120 + T_STOP * 330;
       else x = -120 + T_STOP * 330 + (tt - T_RUN) * 1500;
       const walking = tt < T_STOP || tt > T_RUN;
-      drawJerryFeet(x, 700 + (walking ? -Math.abs(Math.sin(tt * 12)) * 8 : 0), 330, { rot: walking ? Math.sin(tt * 12) * 0.06 : 0, pose: walking ? 0 : 5 });
+      if (walking && ready('kidStride')) {   // struts in at 330 a second; runs off much faster
+        ctx.save(); ctx.translate(x, 700); if (tt > T_RUN) ctx.rotate(0.1);
+        moveFrame(KID_STRIDE, tt < T_STOP ? tt * 24 * 1.8 : (tt - T_RUN) * 24 * 3.4, 328); ctx.restore();
+      } else drawJerryFeet(x, 700 + (walking ? -Math.abs(Math.sin(tt * 12)) * 8 : 0), 330, { rot: walking ? Math.sin(tt * 12) * 0.06 : 0, pose: walking ? 0 : 5 });
       if (tt > T_STOP && tt < T_RUN) bigText('!', x + 30, 330, 70, '#ff4d2e');
       drawMustache(1000, 700, 1.0, { t: tt });
     } else if (tt < T_BACK) { // close-up from the other side
