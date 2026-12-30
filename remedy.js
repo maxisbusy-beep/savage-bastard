@@ -217,7 +217,8 @@ for (const who in RX_SEAT_H) { RX_SEAT[who] = new Image(); RX_SEAT[who].src = 'r
 const RX_MOVE = {
   0: { farmer: [30, 6, 2.58], lady: [30, 6, 1.67], paperboy: [30, 6, 2], tonic: [42, 6, 3.5], undertaker: [42, 6, 3.58], prospector: [42, 6, 2.67],
     german: [30, 6, 2.67], wes: [30, 6, 1.5], dusty: [30, 6, 1.67], jerry: [30, 6, 1.75] },
-  2: { farmer: [30, 6, 2.67], lady: [30, 6, 1.58], paperboy: [30, 6, 2.33], jerry: [30, 6, 1.92], german: [30, 6, 1.5], wes: [30, 6, 2.75], dusty: [30, 6, 2.83] },
+  2: { farmer: [30, 6, 2.67], lady: [30, 6, 1.58], paperboy: [30, 6, 2.33], jerry: [30, 6, 1.92], german: [30, 6, 1.5], wes: [30, 6, 2.75], dusty: [30, 6, 2.83],
+    tonic: [30, 6, 1.67], undertaker: [30, 6, 2.83], prospector: [30, 6, 1.25] },
 };
 // Loaded when the patient first shows up, the old picture stands in until it's unpacked.
 const RX_MOVE_IMG = {};
