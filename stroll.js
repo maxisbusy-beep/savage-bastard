@@ -66,6 +66,14 @@ const swSay = (who, text) => townBabble(TOWN_VOICES[who] ? who : who[0] === 'g' 
 const SW_TALL = { jw: 246, tammy: 232, chip: 252, boomer: 250, john: 246, candle: 212, duck: 196, book: 204, baker: 240, goth: 240, smith: 236, proctor: 252, scot: 246,
   g1: 208, g2: 220, g3: 262, g4: 264, g5: 262, g6: 262, g7: 206, g8: 262, gdog: 92, a1: 246, a2: 224, a3: 204, a4: 184, a5: 158, a6: 292 };
 const swTall = n => SW_TALL[n.replace('_t', '')] || 240;
+// Real walks from videos, 24 frames for two steps: stroll/walk-<who>.webp, 8 columns. Cells = the puppet's box plus 30% of its width on both
+// sides and 4% of its height above and below. Loaded when someone first walks, the paper legs stand in until then.
+const SW_WALKS = new Set(['jw', 'john', 'bru', 'blo']), SW_WALK_IMG = {};
+function swWalkIm(n) {
+  if (!SW_WALKS.has(n)) return null; let e = SW_WALK_IMG[n];
+  if (!e) { e = SW_WALK_IMG[n] = { img: new Image(), ok: false }; e.img.src = 'stroll/walk-' + n + '.webp?v=1'; e.img.decode().then(() => { e.ok = true; }, () => {}); }
+  return e.ok ? e.img : null;
+}
 // o: walk = where in the step (radians), or null to stand; front = walking toward us; stride, flip, lean, sq (squash), alpha, sx
 function swChar(n, x, y, h, o = {}) {
   const m = SW_ART[n]; if (!m || !swHas(m.s)) return; const img = SW_IMG[m.s], k = h / m.h, sq = o.sq || 0;
@@ -76,6 +84,11 @@ function swChar(n, x, y, h, o = {}) {
   const part = p => ctx.drawImage(img, p[0], p[1], p[2], p[3], p[4], p[5], p[2], p[3]);
   if (!m.hip) { ctx.translate(-mid, -m.h); part(m.body); ctx.restore(); return; }
   const walking = o.walk !== undefined && o.walk !== null, amp = o.stride || 0.27, c = walking ? Math.cos(o.walk) : 0, s = walking ? Math.sin(o.walk) : 0;
+  const real = walking && !o.front && !o.paper && swWalkIm(n);   // paper: the comic keeps its puppets
+  if (real) {
+    const i = ((Math.floor(o.walk / (Math.PI * 2) * 24) % 24) + 24) % 24, cw = real.naturalWidth / 8, ch = real.naturalHeight / 3;
+    ctx.drawImage(real, i % 8 * cw, Math.floor(i / 8) * ch + 1, cw, ch - 1, -mid - m.w * 0.3, -m.h * 1.04 + 1, m.w * 1.6, m.h * 1.08 - 1); ctx.restore(); return;
+  }
   const leg = L => {
     const [hx, hy, ang] = m.hip[L], sg = L === 'A' ? -1 : 1;
     ctx.save(); ctx.translate(hx * m.w, hy * m.h);
