@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v139 Jerry steals the beard';
+const VERSION = 'v140 one smooth fly-down';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

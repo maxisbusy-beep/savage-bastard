@@ -94,7 +94,7 @@ function TownPets() {
 // x, y = spot in the shop picture (fractions), size = height as a share of the screen.
 const FP_PETS = [   // shop = which shop picture; k = extra size
   { key: 'janetdog', shop: 'janet', x: 0.585, y: 0.815, flip: true, bark: [1.3, 2.3], k: 1.15 },   // sits by Janet and yaps when she spots you
-  { key: 'poodle', shop: 'saloon-stable', x: 0.375, y: 0.752, flip: false, bark: [4.4, 5.6] },   // up on the trough; jumps and yips when Angel flexes
+  { key: 'poodle', shop: 'saloon-stable', x: 0.525, y: 0.925, flip: true, bark: [4.4, 5.6] },   // on the ground at Angel's feet (Max v138: it looked like it floated on the trough); yips when Angel flexes
   { key: 'bigdog', shop: 'saloon-stable', x: 0.845, y: 0.765, flip: true, bark: [2.2, 3.1] },    // woofs when Dusty flexes
 ];
 const FP_PET_K = 0.18 / 178;   // big dog stands about 1/6 of the screen tall

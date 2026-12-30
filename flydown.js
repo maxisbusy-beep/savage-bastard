@@ -59,7 +59,15 @@ const FLY_SHOTS = [
   { view: 'bird', t0: 5.0, t1: 7.8, c0: [836, 470], c1: [840, 356], z0: 1, z1: 1.46, pow: 1 },
   { view: 'roof', t0: 7.8, t1: 11.6, c0: [836, 470], c1: [812, 760], z0: 1, z1: 2.7, pow: 1.35 },
 ];
-const FLY_CLOUDS = [5.0, 7.8];          // fly through a cloud at each change of picture
+const FLY_CLOUDS = [];                  // (no cloud cuts any more: Max v138 wants one smooth move from the sky to the end)
+// ONE continuous camera, worked out in sky-picture pixels: zoom (1 = whole sky picture) and centre, keyed by zoom.
+// The pictures take over from each other with slow dissolves where they line up (FLY_VIEWS), and the last
+// dissolve grows the street picture out of the rooftops around the Savage Bastard.
+const FLY_ZEND = 8;                     // zoom (sky picture) when we reach him
+const FLY_CAM = [[1, 836, 470], [2.25, 850, 470], [3.4, 858, 455], [FLY_ZEND, 876, 502.5]];   // [zoom, centre x, centre y]
+const FLY_MIX = { bird: [1.96, 2.35], roof: [2.86, 3.5] };   // zooms where each picture dissolves in
+const FLY_HIM = [876, 541.7, 9];        // where he stands in the sky picture (feet) and how tall he is there
+const FLY_GROW = 1.4;                   // seconds the street grows in around him, ending at FLY_LAND
 const FLY_LAND = 11.0;                 // dust swirls and we drop to the street
 
 // soft cloud puffs, drawn once
@@ -104,15 +112,52 @@ function FlyDown(next, skip) {
   }
 
   // ----- the camera -----
-  function shotAt(tt) {
-    let S = FLY_SHOTS[0];
-    for (const s of FLY_SHOTS) if (tt >= s.t0) S = s;
-    const p = Math.pow(clamp((tt - S.t0) / (S.t1 - S.t0), 0, 1), S.pow);
-    const z = S.z0 * Math.pow(S.z1 / S.z0, p);
-    let cx = S.c0[0] + (S.c1[0] - S.c0[0]) * p, cy = S.c0[1] + (S.c1[1] - S.c0[1]) * p;
-    cx = clamp(cx, FLY_IW / (2 * z), FLY_IW - FLY_IW / (2 * z)); cy = clamp(cy, FLY_IH / (2 * z), FLY_IH - FLY_IH / (2 * z));
+  // the sky-picture camera at a moment: zoom grows smoothly all the way down
+  function skyCam(tt) {
+    const zs = Math.exp(Math.log(FLY_ZEND) * Math.pow(clamp(tt / FLY_LAND, 0, 1), 1.9));
+    const L = Math.log(zs), K = FLY_CAM.map(k => [Math.log(k[0]), k[1], k[2]]);
+    let i = 0; while (i < K.length - 2 && L > K[i + 1][0]) i++;
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)];
+    const u = clamp((L - b[0]) / (c[0] - b[0]), 0, 1), cr = (p0, p1, p2, p3) => 0.5 * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u);
+    return { zs, cx: cr(a[1], b[1], c[1], d[1]), cy: cr(a[2], b[2], c[2], d[2]) };
+  }
+  // the same camera seen in one of the pictures
+  function shotAt(tt, view) {
+    const S = skyCam(tt), V = FLY_VIEWS[view], A = FLY_VIEWS.sky.anchor;
+    const z = S.zs / V.scale, cx = V.anchor[0] + (S.cx - A[0]) * V.scale, cy = V.anchor[1] + (S.cy - A[1]) * V.scale;
     const s = W / FLY_IW * z;
-    return { view: S.view, z, s, cx, cy, toScr: (x, y) => [(x - cx) * s + W / 2, (y - cy) * s + H / 2] };
+    return { view, z, s, cx, cy, zs: S.zs, toScr: (x, y) => [(x - cx) * s + W / 2, (y - cy) * s + H / 2] };
+  }
+  // how much of each picture shows at this zoom (later pictures dissolve in over the earlier ones)
+  function viewMix(zs) {
+    const w = v => clamp((zs - FLY_MIX[v][0]) / (FLY_MIX[v][1] - FLY_MIX[v][0]), 0, 1);
+    const b = ease(w('bird')), r = ease(w('roof'));
+    return [['sky', 1 - b], ['bird', b * (1 - r)], ['roof', r]].filter(v => v[1] > 0.001);
+  }
+  // him on the street, seen from up high (feet on screen, height on screen)
+  function himAt(cam) {
+    const [vx, vy, k] = fromSky(cam.view, FLY_HIM[0], FLY_HIM[1]); const [sx, sy] = cam.toScr(vx, vy);
+    return [sx, sy, FLY_HIM[2] * k * cam.s];
+  }
+  function drawHimSmall(cam) {
+    const img = FLY_IMG.bastard; let [x, y, h] = himAt(cam); h = Math.max(h, 24);   // never smaller than you can make out
+    const w = h * img.naturalWidth / img.naturalHeight, a = clamp(1 - (t - (FLY_LAND - FLY_GROW)) / 0.25, 0, 1);   // the growing street takes him over
+    if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a;
+    ctx.fillStyle = 'rgba(40,20,5,0.35)'; ctx.beginPath(); ctx.ellipse(x + w * 0.25, y, w * 0.55, h * 0.06 + 1, 0, 0, 7); ctx.fill();
+    ctx.drawImage(img, x - w / 2, y - h, w, h); ctx.restore();
+  }
+  const flyBuf = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; });
+  function grab(i) { const c = flyBuf[i]; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); return c; }
+  // one picture with everything that lives in it
+  function drawAerial(view) {
+    const cam = shotAt(t, view), img = FLY_IMG[view];
+    const sw = W / cam.s, sh = H / cam.s;
+    ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(img, cam.cx - sw / 2, cam.cy - sh / 2, sw, sh, 0, 0, W, H);
+    cloudShadows(cam);
+    drawCountry(cam);
+    chimney(cam);
+    drawHimSmall(cam);
   }
   // a point (and size) given in sky-picture pixels, moved into another picture
   function fromSky(view, x, y) {
@@ -383,7 +428,7 @@ function FlyDown(next, skip) {
       ctx.fillStyle = `rgba(230,195,140,${0.18 + gust * 0.25})`; ctx.beginPath(); ctx.arc(x, y, 2 + hash(i + 5) * 4 + gust * 3, 0, 7); ctx.fill();
     }
     // the Savage Bastard, his back to us, looking up Main Street; he's there as the dust clears
-    const inK = ease(clamp((t - FLY_LAND) / 0.5, 0, 1));
+    const inK = ease(clamp((t - (FLY_LAND - FLY_GROW)) / 0.3, 0, 1));   // he is there from the first moment the street grows in
     const cross = clamp((zb - 4.8) / 1.0, 0, 1);       // the full body melts into the close-up of his hat and shoulders
     if (cross < 1) {
       ctx.save(); ctx.translate(px, py); ctx.scale(zb, zb); ctx.translate(-bx0, -by0);
@@ -424,25 +469,40 @@ function FlyDown(next, skip) {
         // just the dark and a faint wind until everything is ready (no words: it's a mystery)
         return;
       }
-      if (t < FLY_LAND + 1.2) {
-        const cam = shotAt(t), img = FLY_IMG[cam.view];
-        const sw = W / cam.s, sh = H / cam.s;
-        ctx.drawImage(img, cam.cx - sw / 2, cam.cy - sh / 2, sw, sh, 0, 0, W, H);
-        cloudShadows(cam);
-        drawCountry(cam);
-        chimney(cam);
+      const g0 = FLY_LAND - FLY_GROW, grow = clamp((t - g0) / FLY_GROW, 0, 1);
+      let street = null;
+      if (t >= g0) {   // the street, drawn first so it can be grown in over the rooftops
+        ctx.fillStyle = '#120a04'; ctx.fillRect(0, 0, W, H); drawLanding();
+        if (grow < 1) street = grab(1);
+      }
+      if (t < FLY_LAND) {
+        // the pictures, each dissolving into the next where they line up
+        const mix = viewMix(skyCam(t).zs);
+        if (mix.length === 1) drawAerial(mix[0][0]);
+        else { drawAerial(mix[0][0]); const prev = grab(0); drawAerial(mix[1][0]); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = mix[0][1] / (mix[0][1] + mix[1][1]); ctx.drawImage(prev, 0, 0); ctx.restore(); }
         driftClouds();
         eagle(1.4, 5.6, 150, 200, false);
         eagle(5.4, 8.6, 260, 120, true);
         riders();
-        for (const tc of FLY_CLOUDS) cloudWipe(tc);
-      }
-      // dropping to the street: a swirl of warm dust hides the change
-      if (t > FLY_LAND - 0.2) {
-        const k = clamp((t - FLY_LAND) / 0.9, 0, 1);
-        ctx.save(); ctx.globalAlpha = ease(k); drawLanding(); ctx.restore();
-        const dk = 1 - Math.abs(t - FLY_LAND - 0.25) / 0.6;
-        if (dk > 0) { ctx.fillStyle = `rgba(228,196,150,${ease(clamp(dk, 0, 1)) * 0.92})`; ctx.fillRect(0, 0, W, H); }
+        if (street) {
+          // the street grows out of the rooftops around him: his small figure becomes the big one
+          const cam = shotAt(t, mix[mix.length - 1][0]), [hx, hy, hh] = himAt(cam), e = ease(grow);
+          const gs = Math.exp(Math.log(Math.max(hh, 24) / 560) * (1 - e));
+          const fx = hx + (640 - hx) * e, fy = hy + (705 - hy) * e, ox = fx - 640 * gs, oy = fy - 705 * gs;   // his feet: from the small figure to where he stands on the street
+          const m = flyBuf[0], mg = m.getContext('2d'), sc = cv.width / W;
+          mg.setTransform(1, 0, 0, 1, 0, 0); mg.globalCompositeOperation = 'source-over'; mg.clearRect(0, 0, m.width, m.height); mg.drawImage(street, 0, 0);
+          const r1 = W * sc * (0.06 + 0.9 * Math.pow(e, 2.2)), gr = mg.createRadialGradient(640 * sc, 450 * sc, r1, 640 * sc, 450 * sc, r1 + W * sc * (0.15 + 0.25 * e));
+          gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          mg.globalCompositeOperation = 'destination-in'; mg.fillStyle = gr; mg.fillRect(0, 0, m.width, m.height);
+          const lg = mg.createLinearGradient(0, 560 * sc, 0, 720 * sc); lg.addColorStop(0, 'rgba(0,0,0,1)'); lg.addColorStop(1, `rgba(0,0,0,${e})`);   // soft bottom edge too
+          mg.fillStyle = lg; mg.fillRect(0, 0, m.width, m.height);
+          for (const [x0, y0, x1, y1] of [[0, 0, 0, 260], [0, 0, 300, 0], [W, 0, W - 300, 0]]) {   // and soft top and side edges, until it fills the screen
+            const eg = mg.createLinearGradient(x0 * sc, y0 * sc, x1 * sc, y1 * sc); eg.addColorStop(0, `rgba(0,0,0,${e * e})`); eg.addColorStop(1, 'rgba(0,0,0,1)');
+            mg.fillStyle = eg; mg.fillRect(0, 0, m.width, m.height);
+          }
+          mg.globalCompositeOperation = 'source-over';
+          ctx.save(); ctx.globalAlpha = clamp(grow * 3, 0, 1); ctx.translate(ox, oy); ctx.scale(gs, gs); ctx.drawImage(m, 0, 0, W, H); ctx.restore();
+        }
       }
       // warm afternoon glow and a soft vignette
       const g = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.35, W / 2, H / 2, W * 0.75);
