@@ -68,7 +68,8 @@ const SW_TALL = { jw: 246, tammy: 232, chip: 252, boomer: 250, john: 246, candle
 const swTall = n => SW_TALL[n.replace('_t', '')] || 240;
 // Real walks from videos, 24 frames for two steps: stroll/walk-<who>.webp, 8 columns. Cells = the puppet's box plus 30% of its width on both
 // sides and 4% of its height above and below. Loaded when someone first walks, the paper legs stand in until then.
-const SW_WALKS = new Set(['jw', 'john', 'bru', 'blo', 'tammy', 'chip', 'boomer', 'john_t', 'g1_t', 'g2_t', 'g3_t', 'g4_t', 'g5_t', 'g6_t', 'g7_t', 'g8_t', 'a2_t', 'a3_t']), SW_WALK_IMG = {};
+const SW_WALKS = new Set(['jw', 'john', 'bru', 'blo', 'tammy', 'chip', 'boomer', 'john_t', 'g1_t', 'g2_t', 'g3_t', 'g4_t', 'g5_t', 'g6_t', 'g7_t', 'g8_t', 'a2_t', 'a3_t',
+  'a4_t', 'a5_t', 'a6_t', 'smith_t', 'proctor_t', 'blo_t', 'candle_t', 'duck_t', 'book_t', 'baker_t', 'scot_t']), SW_WALK_IMG = {};
 function swWalkIm(n) {
   if (!SW_WALKS.has(n)) return null; let e = SW_WALK_IMG[n];
   if (!e) { e = SW_WALK_IMG[n] = { img: new Image(), ok: false }; e.img.src = 'stroll/walk-' + n + '.webp?v=1'; e.img.decode().then(() => { e.ok = true; }, () => {}); }
