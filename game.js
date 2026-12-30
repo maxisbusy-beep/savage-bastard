@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v140 one smooth fly-down';
+const VERSION = 'v141 he walks into town';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

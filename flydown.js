@@ -65,8 +65,37 @@ const FLY_CLOUDS = [];                  // (no cloud cuts any more: Max v138 wan
 // dissolve grows the street picture out of the rooftops around the Savage Bastard.
 const FLY_ZEND = 8;                     // zoom (sky picture) when we reach him
 const FLY_CAM = [[1, 836, 470], [2.25, 850, 470], [3.4, 858, 455], [FLY_ZEND, 876, 502.5]];   // [zoom, centre x, centre y]
-const FLY_MIX = { bird: [1.96, 2.35], roof: [2.86, 3.5] };   // zooms where each picture dissolves in
+const FLY_MIX = { bird: [1.96, 2.75], roof: [2.86, 3.9] };   // zooms where each picture dissolves in
 const FLY_HIM = [876, 541.7, 9];        // where he stands in the sky picture (feet) and how tall he is there
+const FLY_WALK = { from: [866, 668], t0: 0.6, t1: 7.6 };   // he starts out a bit outside town (sky picture) and walks in up the road (Max v140)
+// How the paintings line up past the plain match in FLY_VIEWS: for each picture, a 17 x 10 grid over it
+// of [dx, dy] (its own pixels) to the same spot as painted in the picture before it (made with optical flow, art/fly/tools/flow.py)
+const FLY_WARP = {
+  bird: [
+    [-68.7, 3.6, -39.5, -1.1, -51.6, 11.5, -73.5, 11.6, -42.5, 30.6, 13.9, 44.4, 15.8, 46.3, 14.6, 48.5, 3.3, 42.4, -3.9, 20.1, -39.8, 38.8, -38.6, 15.0, -0.9, 17.1, -6.7, 25.0, 38.4, 43.9, 44.7, 54.4, 64.7, 56.8],
+    [-31.5, -14.8, -40.8, -11.4, -53.3, 2.1, -43.7, 12.0, -19.5, 25.8, 19.5, 42.0, -1.7, 46.3, 3.7, 12.5, 12.3, 5.0, 11.6, 8.9, -2.7, 13.8, -43.0, 7.9, -1.5, 1.6, 16.9, 16.7, 17.4, 29.7, 23.3, 32.8, 16.5, 36.9],
+    [-29.5, 3.1, -24.3, 12.9, -29.4, -0.1, -39.6, 7.1, -13.7, 11.0, 18.5, 21.3, 10.5, 28.1, -1.1, 3.6, 7.5, -7.2, -4.1, 0.5, -1.5, 5.0, 0.6, -11.2, 48.4, -23.1, 64.1, -12.9, 50.9, -6.3, 24.5, -2.7, 6.9, 20.0],
+    [-18.5, 47.5, -16.6, 25.0, -20.5, 1.2, -15.9, 5.8, 25.0, 5.8, 31.3, 2.5, 16.6, 4.3, -5.0, 4.4, -3.1, 4.7, 0.6, 2.2, 3.0, 1.3, 13.5, -1.6, 16.2, -4.6, 57.2, 3.8, 57.5, 18.8, 57.4, 11.2, 61.2, -2.5],
+    [17.0, 56.0, 13.6, 50.2, 21.6, 1.5, 57.3, -11.5, 50.5, -8.6, 41.9, -8.2, 19.3, -3.5, -4.2, -0.5, -5.4, -2.9, 1.0, -1.4, -1.7, -4.9, -2.8, -5.4, 1.6, -6.7, -6.9, -4.8, 43.9, 8.1, 54.6, 8.0, 46.6, -4.8],
+    [9.9, -15.1, 57.4, -19.2, 69.4, -22.0, 70.8, -25.2, 64.0, -23.0, 47.9, -21.5, 18.1, -17.4, -2.4, -13.1, -3.6, -9.1, -1.3, -10.2, -4.3, -13.2, -15.7, -14.5, -13.8, -7.6, -20.7, -13.1, -27.0, -11.4, -10.5, -12.9, 14.0, -19.8],
+    [64.2, -26.8, 79.2, -36.1, 84.2, -35.6, 81.2, -38.1, 62.0, -34.7, 43.8, -33.7, 22.7, -34.8, 1.2, -29.3, -1.7, -22.5, -4.2, -23.7, -6.7, -28.3, -19.5, -32.2, -24.9, -19.2, -33.6, -23.1, -41.7, -28.4, -39.7, -25.5, -36.6, -33.1],
+    [56.4, -8.6, 79.7, -22.3, 95.2, -46.4, 86.5, -52.4, 68.7, -45.2, 42.6, -46.0, 21.0, -47.9, 2.5, -45.1, -0.9, -43.6, -8.6, -40.1, -9.5, -48.6, -17.7, -46.8, -29.1, -41.3, -15.4, -35.7, -32.9, -35.8, -37.7, -41.3, -39.5, -44.4],
+    [-0.4, 5.3, 12.7, 5.4, 14.3, 5.0, 30.0, 4.4, 51.0, -3.2, 29.2, -2.2, 4.4, -11.9, 18.6, -28.6, -3.6, -61.1, -17.2, -66.0, 11.0, -52.7, 12.1, -43.0, -14.9, -51.7, -5.8, -48.7, -14.1, -57.7, -36.0, -60.0, -44.0, -58.3],
+    [12.7, -3.5, 0.9, -0.4, -5.9, 5.9, 27.9, 11.6, 58.4, 8.1, 58.7, 13.2, 27.1, 4.0, 21.7, -17.3, -2.9, -63.3, -22.9, -71.6, -2.8, -78.1, 30.5, -53.0, -9.2, -59.8, -8.6, -67.4, -17.4, -67.7, -52.1, -69.6, -55.3, -69.7],
+  ],
+  roof: [
+    [-68.6, -33.2, -33.9, -35.2, 26.6, -32.8, 17.8, -32.1, 76.2, -51.7, 86.1, -45.4, 152.5, -29.9, 94.4, -27.8, 49.3, -24.8, 47.0, -22.4, 55.3, -16.3, 119.1, -20.0, 108.3, -33.0, 239.1, -60.3, 251.9, -90.3, 227.0, -145.1, 223.6, -150.2],
+    [-68.6, -31.2, -85.8, -27.3, -32.0, -27.9, 27.7, -28.1, -15.7, -66.5, -55.5, -71.1, 11.5, -67.5, 21.3, -60.8, 40.0, -53.3, 38.5, -54.4, 89.6, -58.7, 124.8, -57.5, 148.6, -66.0, 201.4, -82.9, 230.6, -102.3, 224.0, -148.9, 211.9, -151.9],
+    [19.4, -47.7, 53.5, -24.5, 19.3, -56.1, -0.6, -57.3, -96.9, -65.3, -91.2, -67.6, -69.6, -67.8, -45.7, -65.2, -12.2, -63.2, 24.1, -60.3, 55.3, -62.2, 96.6, -56.0, 163.8, -58.8, 210.2, -67.2, 221.6, -85.5, 202.4, -124.2, 194.1, -136.0],
+    [62.5, 0.8, 54.0, -4.1, 55.9, 10.5, 19.9, -23.5, 26.2, -68.9, 11.1, -54.9, -19.1, -41.4, -4.1, -3.5, -1.2, 7.7, 0.4, 11.1, 6.8, 7.5, -52.7, 57.9, 18.2, 19.7, 155.9, -49.2, 162.2, -48.5, 149.1, -58.0, 162.1, -66.0],
+    [63.4, -4.4, 71.0, -7.7, 57.6, -0.3, 46.8, -12.0, 51.6, -35.8, 24.9, -39.2, 21.3, -24.3, 10.1, -5.5, 1.7, -2.0, -4.4, 1.8, -28.8, 26.7, -69.3, 84.1, -98.0, 120.9, -69.7, 53.9, -80.3, 31.5, -72.4, 25.1, -36.9, 17.7],
+    [59.9, -62.8, 54.8, -57.9, 75.3, 2.2, 70.2, -1.6, 73.0, 5.1, 31.0, -3.1, 30.8, -4.0, 39.2, 6.1, 19.6, -0.4, -20.0, 1.2, -43.8, 38.4, -61.5, 78.5, -97.6, 109.6, -105.5, 90.1, -111.7, 91.0, -135.2, 102.2, -147.6, 109.2],
+    [42.1, -83.1, 29.6, -77.4, 60.8, -31.3, 70.9, -18.2, 78.5, -8.8, 62.5, 29.8, 55.8, 48.6, 45.5, 55.4, 36.7, 37.9, -8.3, 43.3, -35.5, 50.1, -75.5, 76.6, -68.8, 76.7, -104.9, 87.9, -147.3, 110.5, -131.0, 119.2, -129.4, 126.1],
+    [41.3, -77.2, 30.4, -80.2, 37.0, -72.3, 60.6, -21.0, 56.6, -12.7, 58.5, -1.0, 81.2, 51.7, 47.0, 77.5, 35.0, 73.9, 5.3, 79.1, -53.1, 71.0, -84.0, 66.5, -77.3, 76.1, -90.2, 73.6, -124.1, 92.9, -124.1, 108.0, -106.3, 96.3],
+    [59.2, -71.4, 39.7, -76.9, 27.2, -95.1, 46.5, -76.1, 43.4, -70.3, 48.7, -39.4, 92.1, 14.2, 46.1, 69.3, 31.6, 95.3, 10.4, 97.9, -47.6, 91.3, -76.0, 74.6, -90.5, 99.7, -102.4, 103.9, -99.3, 97.0, -129.0, 114.2, -148.6, 117.9],
+    [33.4, -85.4, 16.3, -79.4, -8.8, -88.4, 36.0, -74.5, 12.0, -84.8, 52.6, -54.4, 95.5, 0.1, 82.8, 44.2, 36.5, 92.3, 12.0, 93.7, -26.6, 93.3, -80.0, 72.3, -98.8, 102.0, -127.9, 115.2, -89.9, 124.9, -92.7, 124.1, -147.9, 126.2],
+  ],
+};
 const FLY_GROW = 1.4;                   // seconds the street grows in around him, ending at FLY_LAND
 const FLY_LAND = 11.0;                 // dust swirls and we drop to the street
 
@@ -134,13 +163,40 @@ function FlyDown(next, skip) {
     const b = ease(w('bird')), r = ease(w('roof'));
     return [['sky', 1 - b], ['bird', b * (1 - r)], ['roof', r]].filter(v => v[1] > 0.001);
   }
+  // ----- the paintings bend into each other while they dissolve, so the town seems to move, not swap -----
+  const PREV = { bird: 'sky', roof: 'bird' };
+  function warpAt(view, x, y) {   // FLY_WARP at a spot of the picture (its pixels), bilinear
+    const G = FLY_WARP[view]; if (!G) return [0, 0];
+    const gx = clamp(x / FLY_IW * 16, 0, 16), gy = clamp(y / FLY_IH * 9, 0, 9), i = Math.min(15, Math.floor(gx)), j = Math.min(8, Math.floor(gy)), u = gx - i, v = gy - j;
+    const at = (ii, jj, c) => G[jj][ii * 2 + c];
+    const f = c => (at(i, j, c) * (1 - u) + at(i + 1, j, c) * u) * (1 - v) + (at(i, j + 1, c) * (1 - u) + at(i + 1, j + 1, c) * u) * v;
+    return [f(0), f(1)];
+  }
+  const simTo = (from, to, x, y) => { const a = FLY_VIEWS[from], b = FLY_VIEWS[to], k = b.scale / a.scale; return [b.anchor[0] + (x - a.anchor[0]) * k, b.anchor[1] + (y - a.anchor[1]) * k]; };
+  // a spot of the picture before -> the same painted spot in this picture, and back
+  function backTo(view, x, y) { const d = warpAt(view, x, y); return simTo(view, PREV[view], x + d[0], y + d[1]); }
+  function fwdTo(view, x, y) {
+    const [sx, sy] = simTo(PREV[view], view, x, y); let px = sx, py = sy;
+    for (let k = 0; k < 6; k++) { const d = warpAt(view, px, py); px = sx - d[0]; py = sy - d[1]; }
+    return [px, py];
+  }
+  // him walking in from outside town: the path is in the sky picture, ending where the rooftop picture has him
+  const himEndSky = (() => { const r = fromSky('roof', FLY_HIM[0], FLY_HIM[1]); return backTo('bird', ...backTo('roof', r[0], r[1])); })();
+  function himIn(view) {
+    const w = ease(clamp((t - FLY_WALK.t0) / (FLY_WALK.t1 - FLY_WALK.t0), 0, 1)), A = FLY_WALK.from;
+    let p = [A[0] + (himEndSky[0] - A[0]) * w, A[1] + (himEndSky[1] - A[1]) * w];
+    if (view !== 'sky') p = fwdTo('bird', p[0], p[1]);
+    if (view === 'roof') p = fwdTo('roof', p[0], p[1]);
+    return [p[0], p[1], FLY_VIEWS[view].scale * (1 + 0.12 * (1 - w)), w];
+  }
   // him on the street, seen from up high (feet on screen, height on screen)
   function himAt(cam) {
-    const [vx, vy, k] = fromSky(cam.view, FLY_HIM[0], FLY_HIM[1]); const [sx, sy] = cam.toScr(vx, vy);
-    return [sx, sy, FLY_HIM[2] * k * cam.s];
+    const [vx, vy, k, w] = himIn(cam.view); const [sx, sy] = cam.toScr(vx, vy);
+    return [sx, sy, FLY_HIM[2] * k * cam.s, w];
   }
   function drawHimSmall(cam) {
-    const img = FLY_IMG.bastard; let [x, y, h] = himAt(cam); h = Math.max(h, 24);   // never smaller than you can make out
+    const img = FLY_IMG.bastard; let [x, y, h, w0] = himAt(cam); h = Math.max(h, 24);   // never smaller than you can make out
+    if (w0 > 0 && w0 < 1) y -= Math.abs(Math.sin(t * 5.2)) * h * 0.05;   // a little bob while he walks
     const w = h * img.naturalWidth / img.naturalHeight, a = clamp(1 - (t - (FLY_LAND - FLY_GROW)) / 0.25, 0, 1);   // the growing street takes him over
     if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a;
     ctx.fillStyle = 'rgba(40,20,5,0.35)'; ctx.beginPath(); ctx.ellipse(x + w * 0.25, y, w * 0.55, h * 0.06 + 1, 0, 0, 7); ctx.fill();
@@ -149,11 +205,42 @@ function FlyDown(next, skip) {
   const flyBuf = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; return c; });
   function grab(i) { const c = flyBuf[i]; if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.drawImage(cv, 0, 0); return c; }
   // one picture with everything that lives in it
-  function drawAerial(view) {
-    const cam = shotAt(t, view), img = FLY_IMG[view];
-    const sw = W / cam.s, sh = H / cam.s;
+  // bend = { into, u }: this picture is part way (u) into its dissolve with the picture `into` (the one after it),
+  // or with the one before it when `into` is its own name. Everything in it is placed through the bend too.
+  function drawAerial(view, bend) {
+    let cam = shotAt(t, view); const img = FLY_IMG[view];
     ctx.fillStyle = '#e8c48a'; ctx.fillRect(0, 0, W, H);
-    ctx.drawImage(img, cam.cx - sw / 2, cam.cy - sh / 2, sw, sh, 0, 0, W, H);
+    { const sw = W / cam.s, sh = H / cam.s; ctx.drawImage(img, cam.cx - sw / 2, cam.cy - sh / 2, sw, sh, 0, 0, W, H); }   // (under the bent grid too, for its edges)
+    if (bend) {
+      const B = bend.into, u = bend.u, camB = shotAt(t, B), late = view === B;
+      // where a spot of this picture is right now, in the later picture's pixels
+      const place = late ? (x, y) => { const d = warpAt(B, x, y); return [x + d[0] * (1 - u), y + d[1] * (1 - u)]; }
+                         : (x, y) => { const [sx, sy] = simTo(view, B, x, y), d = warpAt(B, sx, sy); return [sx - d[0] * u, sy - d[1] * u]; };
+      cam = { ...cam, toScr: (x, y) => { const q = place(x, y); return camB.toScr(q[0], q[1]); } };
+      // the picture as a bent grid of triangles (only the ones on screen)
+      const NX = 16, NY = 9, P = [], S = [];
+      for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+        const bx = i / NX * FLY_IW, by = j / NY * FLY_IH, d = warpAt(B, bx, by);
+        S.push(late ? [bx, by] : simTo(B, view, bx + d[0], by + d[1]));
+        P.push(camB.toScr(bx + d[0] * (1 - u), by + d[1] * (1 - u)));
+      }
+      const tri = (a, b, c) => {
+        const [x0, y0] = P[a], [x1, y1] = P[b], [x2, y2] = P[c];
+        if (Math.max(x0, x1, x2) < 0 || Math.min(x0, x1, x2) > W || Math.max(y0, y1, y2) < 0 || Math.min(y0, y1, y2) > H) return;
+        const [u0, v0] = S[a], [u1, v1] = S[b], [u2, v2] = S[c];
+        const den = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0); if (Math.abs(den) < 1e-6) return;
+        const ma = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / den, mb = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / den;
+        const mc = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / den, md = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / den;
+        const cx = (x0 + x1 + x2) / 3, cy = (y0 + y1 + y2) / 3, grow = q => [q[0] + Math.sign(q[0] - cx) * 0.8, q[1] + Math.sign(q[1] - cy) * 0.8];   // a hair bigger: no seams
+        ctx.save(); ctx.beginPath(); const g0 = grow(P[a]), g1 = grow(P[b]), g2 = grow(P[c]);
+        ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.lineTo(g2[0], g2[1]); ctx.closePath(); ctx.clip();
+        ctx.transform(ma, mb, mc, md, x0 - ma * u0 - mc * v0, y0 - mb * u0 - md * v0);
+        ctx.drawImage(img, 0, 0); ctx.restore();
+      };
+      for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+        const k = j * (NX + 1) + i; tri(k, k + 1, k + NX + 1); tri(k + 1, k + NX + 2, k + NX + 1);
+      }
+    }
     cloudShadows(cam);
     drawCountry(cam);
     chimney(cam);
@@ -479,7 +566,7 @@ function FlyDown(next, skip) {
         // the pictures, each dissolving into the next where they line up
         const mix = viewMix(skyCam(t).zs);
         if (mix.length === 1) drawAerial(mix[0][0]);
-        else { drawAerial(mix[0][0]); const prev = grab(0); drawAerial(mix[1][0]); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = mix[0][1] / (mix[0][1] + mix[1][1]); ctx.drawImage(prev, 0, 0); ctx.restore(); }
+        else { const B = mix[1][0], u = mix[1][1] / (mix[0][1] + mix[1][1]); drawAerial(mix[0][0], { into: B, u }); const prev = grab(0); drawAerial(B, { into: B, u }); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = mix[0][1] / (mix[0][1] + mix[1][1]); ctx.drawImage(prev, 0, 0); ctx.restore(); }
         driftClouds();
         eagle(1.4, 5.6, 150, 200, false);
         eagle(5.4, 8.6, 260, 120, true);
