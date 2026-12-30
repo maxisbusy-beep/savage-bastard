@@ -70,6 +70,30 @@ function jerryResult(throws, lines) {
   medalAward('jerry', lines === 0 ? 3 : lines <= 1 ? 2 : 1);
 }
 
+// ---------- Jerry Mark's medal: a big fat beard (bronze, silver or gold) ----------
+// (x, y) = middle of the beard, r = half its width. The mustache part sits at y - r * 0.55.
+function drawBeardMedal(x, y, r, m, t = 0) {
+  const col = [['rgba(60,40,20,0.3)', 'rgba(60,40,20,0.3)'], ['#e0a46a', '#8a4f22'], ['#f2f2f2', '#8c959f'], ['#ffe27a', '#c08a10']][m];
+  ctx.save(); ctx.translate(x, y);
+  const lumps = [];
+  for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; lumps.push([Math.cos(a) * r * 0.78, -r * 0.2 + Math.sin(a) * r * 0.95, r * (0.3 + (i % 2) * 0.05)]); }
+  lumps.push([0, r * 0.15, r * 0.7], [-r * 0.55, -r * 0.35, r * 0.32], [r * 0.55, -r * 0.35, r * 0.32]);
+  // outline first (fat), then the fill on top, so only the outside edge shows
+  ctx.fillStyle = INK; for (const [lx, ly, lr] of lumps) { ctx.beginPath(); ctx.arc(lx, ly, lr + Math.max(2, r * 0.07), 0, 7); ctx.fill(); }
+  const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, r * 0.1, r * 1.2); g.addColorStop(0, m ? '#fff' : col[0]); g.addColorStop(0.35, col[0]); g.addColorStop(1, col[1]);
+  ctx.fillStyle = g; for (const [lx, ly, lr] of lumps) { ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.fill(); }
+  if (m) {
+    // curls, then a handlebar mustache across the top
+    ctx.strokeStyle = col[1]; ctx.lineWidth = Math.max(1.5, r * 0.06); ctx.lineCap = 'round';
+    for (const [cx, cy] of [[-0.4, 0.15], [0.35, 0.2], [0, 0.45], [-0.25, 0.6], [0.3, 0.55], [0, 0.05]]) { ctx.beginPath(); ctx.arc(cx * r, cy * r, r * 0.13, 0.3, 3.6); ctx.stroke(); }
+    ctx.fillStyle = col[1]; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(1.5, r * 0.05);
+    for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(0, -r * 0.5); ctx.bezierCurveTo(sd * r * 0.35, -r * 0.78, sd * r * 0.85, -r * 0.6, sd * r * 1.0, -r * 0.85); ctx.bezierCurveTo(sd * r * 0.95, -r * 0.4, sd * r * 0.4, -r * 0.25, 0, -r * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    const sh = (t * 0.6) % 3;   // shine
+    if (sh < 1) { ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-r * 0.9 + sh * r * 1.8, r * 0.1, r * 0.12, r * 0.8, 0.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  ctx.restore();
+}
+
 // ---------- drawing a medal ----------
 function drawMedal(x, y, r, m, t = 0) {
   const col = [null, ['#e0a46a', '#a0612e'], ['#f2f2f2', '#9aa3ad'], ['#ffe27a', '#d19a1c']][m];
@@ -104,7 +128,7 @@ function MedalBoard(back) {
       MEDAL_GAMES.forEach((g, i) => {
         const x = two ? 30 + (i % 2) * 620 : 90, y = 108 + (two ? Math.floor(i / 2) : i) * step, m = medalOf(g.key), tx = x + (two ? 196 : 310), tw = bw - (two ? 210 : 340), mk = two ? 0.74 : 1;
         ctx.fillStyle = 'rgba(244,228,188,0.95)'; ctx.strokeStyle = INK; ctx.lineWidth = 5; rrect(x, y, bw, rh, 16); ctx.fill(); ctx.stroke();
-        for (let q = 1; q <= 3; q++) drawMedal(x + 60 * mk + (q - 1) * 78 * mk, y + 88 * k, 28 * k * mk, m >= q ? q : 0, t + q);
+        for (let q = 1; q <= 3; q++) (g.key === 'jerry' ? drawBeardMedal : drawMedal)(x + 60 * mk + (q - 1) * 78 * mk, y + 88 * k, 28 * k * mk, m >= q ? q : 0, t + q);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = INK;
         ctx.font = `${Math.round((two ? 29 : 36) * fk * Math.min(UI, 1.15))}px ${IN_RYE}`; ctx.fillText(g.title + (m && !two ? '  ·  ' + MEDAL_NAMES[m] : ''), tx, y + 34 * k, tw);
         ctx.font = `bold ${Math.round((two ? 20 : 24) * fk * UI)}px Georgia, serif`; ctx.fillStyle = m >= 3 ? '#8a6a00' : '#6b2a10'; ctx.fillText(nextGoal(g.key), tx, y + 76 * k, tw);

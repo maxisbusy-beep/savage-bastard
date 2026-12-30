@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v138 full screen tablet';
+const VERSION = 'v139 Jerry steals the beard';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -139,6 +139,20 @@ function bubble(text, x, y, maxW = 360, tailDown = true) {
   if (tailDown) { ctx.moveTo(x - 12, by + h - 2); ctx.lineTo(x, y); ctx.lineTo(x + 12, by + h - 2); }
   else { ctx.moveTo(x - 12, by + 2); ctx.lineTo(x, y); ctx.lineTo(x + 12, by + 2); }
   ctx.fill(); ctx.stroke();
+  ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 12 + i * (fs + 6)));
+}
+// A speech bubble whose tail comes out of a mouth at (tipX, tipY). The box sits centred at boxX,
+// with its bottom at boxY (box above the mouth) or its top at boxY (box below the mouth).
+function mouthBubble(text, tipX, tipY, boxX, boxY, maxW = 360) {
+  const fs = Math.round(26 * UI); maxW *= UI; ctx.font = `bold ${fs}px Georgia, serif`;
+  const lines = wrap(text, maxW - 30); const h = lines.length * (fs + 6) + 24;
+  const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 36);
+  const above = boxY <= tipY, bx = clamp(boxX - w / 2, 10, W - w - 10), by = clamp(above ? boxY - h : boxY, 6, H - h - 6);
+  ctx.fillStyle = '#fff8e6'; ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  rrect(bx, by, w, h, 16); ctx.fill(); ctx.stroke();
+  const edge = above ? by + h - 3 : by + 3, base = clamp(tipX + (boxX > tipX ? 40 : -40), bx + 26, bx + w - 26);
+  ctx.beginPath(); ctx.moveTo(base - 20, edge); ctx.lineTo(tipX, tipY); ctx.lineTo(base + 20, edge); ctx.fill(); ctx.stroke();
   ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   lines.forEach((l, i) => ctx.fillText(l, bx + w / 2, by + 12 + i * (fs + 6)));
 }
@@ -673,7 +687,7 @@ function dukes(x, y, s, t) { // his awkward bare-knuckle fists
 function soapBar(x, y, rot = 0, s = 1) {
   if (prop('soap', x, y, { w: 98 * s, rot: rot + 0.2 })) return;
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
-  ctx.fillStyle = '#7d8a8c'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(-44, -25, 88, 50, 12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#5aa84a'; ctx.strokeStyle = INK; ctx.lineWidth = 4; rrect(-44, -25, 88, 50, 12); ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.3)'; rrect(-34, -19, 40, 9, 5); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.font = 'bold 20px Georgia'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('LAVA', 0, 4);
   ctx.restore();
@@ -723,9 +737,9 @@ function JerryOpening() {
       drawMustache(1000, 700, 1.0, { t: tt });
     } else if (tt < T_BACK) { // close-up from the other side
       const k = clamp((tt - T_GONE) / 0.4, 0, 1);
-      const mx = -300 + k * 680;
-      drawJerryAt(mx, 300, 1500, { t: tt, pose: tt > T_CLOSE && tt < T_CLOSE + 0.9 ? jerryTalk(tt) : 0 });
-      if (tt > T_CLOSE) bubble('Hey loser.', mx + 300, 230, 320, false);
+      const mx = -300 + k * 680, cp = tt > T_CLOSE && tt < T_CLOSE + 0.9 ? jerryTalk(tt) : 0, mo = jerryMouthOff(cp, 1500);
+      drawJerryAt(mx, 300, 1500, { t: tt, pose: cp });
+      if (tt > T_CLOSE) mouthBubble('Hey loser.', mx + mo.x + 40, 300 + mo.y, mx + mo.x + 300, 300 + mo.y - 70, 320);
     } else { // jumps back, dukes up awkwardly
       const k = clamp((tt - T_BACK) / 0.3, 0, 1), hop = Math.sin(k * Math.PI) * 60;
       const h = 1500 - k * 650, mx = 380 + k * 260, my = 300 - hop + k * 40;
@@ -884,8 +898,9 @@ function WeaponTry(id) {
         if (t > 0.6) { ctx.fillStyle = '#6fb7ff'; for (let i = 0; i < 6; i++) { const ty = 120 + ((t * 260 + i * 60) % 200); if (prop('tear', mx - 55 + (i % 2) * 110, ty, { h: 34 })) continue; ctx.beginPath(); ctx.ellipse(mx - 55 + (i % 2) * 110, ty, 9, 14, 0, 0, 7); ctx.fill(); } }
         if (t > 2.0) { ctx.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 4; i++) { const sy = 20 - ((t * 80 + i * 30) % 90); ctx.beginPath(); ctx.arc(mx - 80 + i * 50, sy + 20, 20, 0, 7); ctx.fill(); } }
       }
-      const line = say.filter(([at]) => t >= at).pop();
-      if (line) bubble(line[1], mx + 260, 120, 380, false);
+      const line = say.filter(([at]) => t >= at).pop(), mo = jerryMouthOff(pose, 700);
+      if (line) mouthBubble(line[1], mx + mo.x + 25, my + mo.y, mx + 330, my + mo.y - 50, 380);
+      if (id === 'rock' && t > 2.0) { ctx.globalAlpha = clamp((t - 2.0) * 4, 0, 1); bigText('Jerry Mark spit in your face!', W / 2, 655, 44, '#ffffff'); ctx.globalAlpha = 1; }
     },
     tap() {},
   };
@@ -972,6 +987,34 @@ function SoapToss() {
     if (!dodge) return 0; const d = dodge.t;
     return 180 * dodge.dir * (d < 0.15 ? d / 0.15 : Math.max(0, 1 - (d - 0.15) / 0.9));
   }
+  // ----- the win: he brags, you get a big fat beard, and he steals it and puts it on -----
+  const W_BRAG2 = 3.2, W_MEDAL = 5.4, W_GRAB = 7.0, W_WEAR = 7.6, W_DONE = 8.4;
+  const medalNow = () => said === 0 ? 3 : said <= 1 ? 2 : 1;
+  function winDraw() {
+    const m = medalNow(), brag = LINES.jerryWinBrag;
+    if (overT < W_MEDAL) {   // he brags, beard-less
+      const bp = jerryTalk(t, 3), mo = jerryMouthOff(bp, 900);
+      drawJerryAt(W / 2, 300, 900, { t, pose: bp });
+      bigText('Mouth: washed.', W / 2, 600, 64);
+      mouthBubble(overT < W_BRAG2 ? brag[0] : brag[1], W / 2 + mo.x + 30, 300 + mo.y, W / 2 + mo.x + 300, 300 + mo.y - 60, 420);
+      return;
+    }
+    // the beard medal pops up in front of you
+    const pop = Math.min(1, (overT - W_MEDAL) / 0.3), ease = 1 - (1 - pop) ** 3;
+    const jxIn = W / 2 + 900 * (1 - clamp((overT - W_GRAB + 0.5) / 0.5, 0, 1) ** 0.6);   // Jerry sneaks back in from the right
+    const grabbing = overT > W_GRAB, k = clamp((overT - W_GRAB) / (W_WEAR - W_GRAB), 0, 1);
+    const jp = grabbing && k < 1 ? 5 : overT > W_DONE ? 2 : 0, mo = jerryMouthOff(jp, 900), chin = { x: jxIn + mo.x, y: 300 + mo.y + 48 };
+    if (overT > W_GRAB - 0.5) drawJerryAt(jxIn, 300, 900, { t, pose: jp });
+    const bx = W / 2 + (chin.x - W / 2) * k, by = 430 + (chin.y - 430) * k - Math.sin(k * Math.PI) * 120, br = 80 * ease + (78 - 80) * k;
+    drawBeardMedal(bx, by, br, m, overT);
+    if (!grabbing) { bigText('You won a ' + MEDAL_NAMES[m] + ' Beard!', W / 2, 270, 56); bigText(throws + ' throws', W / 2, 580, 34); }
+    else if (overT > W_WEAR) {
+      bigText('Jerry Mark stole your beard!', W / 2, 640, 48, '#ff4d2e');
+      const tm = jerryMouthOff(overT > W_DONE ? 2 : 0, 900);
+      mouthBubble(LINES.jerryStealBeard[0], jxIn + tm.x - 30, 300 + tm.y, jxIn - 380, 220, 340);
+      if (overT > W_DONE) { ctx.globalAlpha = 0.6 + Math.sin(t * 5) * 0.4; bigText('Tap to continue', W / 2, 695, 30); ctx.globalAlpha = 1; }
+    }
+  }
   return {
     update(dt) {
       t += dt; jt += dt; popups.forEach(p => { if (p.wait > 0) { p.wait -= dt; return; } p.t -= dt; p.y -= 50 * dt; }); popups = popups.filter(p => p.t > 0);
@@ -1008,7 +1051,7 @@ function SoapToss() {
         if (phase === 'talk' && dist < HIT_R) {
           soaped++; phase = 'soaped'; phaseT = 1.8; sudsT = 0; soap.state = 'stuck'; sfx('block');
           popups.push({ x: jx, y: jy - 160, txt: pick(['MMMPH!', 'GLUG!', 'BLECH!', 'Language!']), t: 1.3 });
-          if (soaped >= GOAL) { over = true; sfx('win'); finalLine = pick(LINES.jerryDistracted); quip = null; }
+          if (soaped >= GOAL) { over = true; sfx('win'); finalLine = LINES.jerryWinBrag.join(' '); quip = null; }
           else onHit();
         } else if (soap.y > H + 80 || soap.x < -80 || soap.x > W + 80 || soap.y < -200) { resetSoap(); onMiss(); }
       }
@@ -1023,7 +1066,7 @@ function SoapToss() {
       if (flinchT >= 0) lean += 0.1 * Math.sin(flinchT / 0.8 * Math.PI);
       if (dodge) lean += 0.12 * dodge.dir * Math.max(0, 1 - dodge.t);
       const sq = Math.sin(Math.min(1, poseT / 0.18) * Math.PI) * 0.05, mo = mouth();
-      drawJerryAt(jx, jy, JH, { t: t * (1 + a * 3), hit: phase === 'soaped' && !over, filter: angerFilter, lean, pose, sx: 1 + sq, sy: 1 - sq });
+      if (!(over && soaped >= GOAL && overT > 1)) drawJerryAt(jx, jy, JH, { t: t * (1 + a * 3), hit: phase === 'soaped' && !over, filter: angerFilter, lean, pose, sx: 1 + sq, sy: 1 - sq });
       if (mood.anger > 50) {   // steam out of his ears
         const sa = Math.min(1, (mood.anger / 100 - 0.5) * 2.5);
         ctx.fillStyle = `rgba(255,255,255,${(0.9 * sa).toFixed(2)})`; ctx.strokeStyle = `rgba(90,90,100,${(0.8 * sa).toFixed(2)})`; ctx.lineWidth = 3;
@@ -1038,9 +1081,10 @@ function SoapToss() {
       if (soap.state === 'stuck' && sudsT < 0.35) soapBar(soap.x, soap.y, 0.2, 0.8);
       if (sudsT >= 0) bubbles(mo.x, mo.y, sudsT);
       const bx = Math.min(W - 230, jx + 230);
-      if (phase === 'talk' || phase === 'said') bubble(line.slice(0, Math.ceil(typed)) + (phase === 'talk' ? '...' : ''), bx, jy - 50, 420, true);
-      if (phase === 'soaped') bubble(line.slice(0, Math.max(1, Math.floor(typed))) + ' - MMMPH!', bx, jy - 50, 420, true);
-      if (quip && !over) bubble(quip.txt, Math.max(170, jx - 250), jy - 110, 300, true);
+      const lx = Math.min(W - 230, mo.x + 260), wonNow = over && soaped >= GOAL && overT > 1;
+      if (!wonNow && (phase === 'talk' || phase === 'said')) mouthBubble(line.slice(0, Math.ceil(typed)) + (phase === 'talk' ? '...' : ''), mo.x + 30, mo.y, lx, mo.y - 60, 420);
+      if (!wonNow && phase === 'soaped') mouthBubble(line.slice(0, Math.max(1, Math.floor(typed))) + ' - MMMPH!', mo.x + 30, mo.y, lx, mo.y - 60, 420);
+      if (quip && !over) mouthBubble(quip.txt, mo.x - 30, mo.y, Math.max(170, mo.x - 260), mo.y - 110, 300);
       // aim line while dragging
       if (drag && drag.pts.length > 1) {
         const v = dragVel();
@@ -1058,10 +1102,10 @@ function SoapToss() {
       if (over && overT > 1) {
         ctx.fillStyle = 'rgba(26,15,8,0.6)'; ctx.fillRect(0, 0, W, H);
         const won = soaped >= GOAL;
-        bubble('Jerry Mark: ' + finalLine, W / 2, 215, 560, true);
-        bigText(won ? 'Mouth: washed.' : 'He got his say!', W / 2, 300, 70);
-        if (won) { const m = said === 0 ? 3 : said <= 1 ? 2 : 1; drawMedal(W / 2, 445, 50, m, overT); bigText(MEDAL_NAMES[m] + ' medal  ·  ' + throws + ' throws', W / 2, 530, 36); }
-        bigText(won ? 'Tap to continue' : 'Tap to try again', W / 2, won ? 610 : 420, 40);
+        if (!won) {
+          bubble('Jerry Mark: ' + finalLine, W / 2, 215, 560, true);
+          bigText('He got his say!', W / 2, 300, 70); bigText('Tap to try again', W / 2, 420, 40);
+        } else winDraw();
       }
     },
     debug: () => ({ jx, jy, pose, mouth: mouth(), phase, soaped, said, anger: mood.anger, hitRow: mood.hitRow, missRow: mood.missRow, quip: quip && quip.txt, dodge: !!dodge, finalLine }),
@@ -1086,8 +1130,9 @@ function SoapToss() {
     tap() {
       if (!over || overT <= 1) return;
       if (soaped < GOAL) { go(SoapToss()); return; }
+      if (overT < W_DONE) { overT = Math.max(overT, overT < W_MEDAL ? (overT < W_BRAG2 ? W_BRAG2 : W_MEDAL) : W_DONE); return; }   // a tap skips ahead
       save.jerryDone = true; jerryResult(throws, said); persist();
-      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt, pose: 4 }); bubbles(W / 2, 290, tt + 1); }, () => go(Menu())));
+      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt, pose: 4 }); const bo = jerryMouthOff(4, 900); drawBeardMedal(W / 2 + bo.x, 290 + bo.y + 48, 78, medalOf('jerry') || 1, tt); bubbles(W / 2, 290, tt + 1); }, () => go(Menu())));
     },
   };
 }

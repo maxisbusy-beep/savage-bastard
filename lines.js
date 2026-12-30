@@ -29,6 +29,8 @@ const LINES = {
   jerryImpatient: ["You gonna throw that or what?", "Any day now, loser!", "Zzzz... oh, you still here?", "I'm gettin' old over here!"],
   jerryFlinch: ["Don't you dare!", "You wouldn't!", "Put it down! PUT IT DOWN!", "Whoa whoa whoa!"],
   jerryLetYouWin: ["See? Every other time, I LET you win.", "Ha! And I was even goin' easy on ya!", "I only lose when I feel sorry for ya. Not today."],
+  jerryWinBrag: ["I'm still bigger than you.", "There'll never be a day when you're bigger than me."],   // he says these two, in order, when you win
+  jerryStealBeard: ["Mine now. Looks better on me anyway."],
   jerryDistracted: ["I wasn't ready! There was a... a bird!", "Hold on, somebody was callin' my name!", "I had sun in my eyes! The SUN!", "I was distracted by how dumb you look."],
 };
 
@@ -152,6 +154,7 @@ const STORY = {
   jerryWin: [
     { who: 'Jerry Mark', text: 'Pfft! Blech! Not the LAVA soap AGAIN!' },
     { who: 'Jerry Mark', text: "Alright, alright. But I LET you do that. Everybody saw it." },
+    { who: 'Jerry Mark', text: 'And I\'m keepin\' the beard.' },
     { who: '', text: 'Jerry Mark joins the posse. Minty fresh. Well... Lava fresh.' },
   ],
 };

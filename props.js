@@ -4,7 +4,7 @@
 //  PROPS: where each thing sits in the picture [x, y, width, height]
 //  (made by art/upgrade/tools/props.py)
 // =====================================================================
-const PROPS_IMG = new Image(); PROPS_IMG.src = 'props.webp?v=1';
+const PROPS_IMG = new Image(); PROPS_IMG.src = 'props.webp?v=2';
 const PROPS = {
   spit: [0, 0, 352, 401], stove: [356, 0, 357, 380], stove2: [717, 0, 357, 380], bow: [1078, 0, 84, 340], tear: [1166, 0, 146, 240], hammer: [1316, 0, 110, 240],
   pipe: [1430, 0, 96, 240], wheel: [0, 405, 239, 240], barrel: [243, 405, 181, 240], crate: [428, 405, 222, 240], shoe: [654, 405, 220, 240], bucket: [878, 405, 179, 240],
