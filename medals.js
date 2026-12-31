@@ -72,7 +72,21 @@ function jerryResult(throws, lines) {
 
 // ---------- Jerry Mark's medal: a big fat beard (bronze, silver or gold) ----------
 // (x, y) = middle of the beard, r = half its width. The mustache part sits at y - r * 0.55.
+const BEARD_IMG = new Image(); BEARD_IMG.src = 'beards.webp?v=1';   // Gemini's beards: bronze, silver, gold (art/beard/)
+const BEARD_CELL = [398, 401], BEARD_MOUTH = [0.497, 0.374];        // where the mouth hole is in each cell
 function drawBeardMedal(x, y, r, m, t = 0) {
+  if (BEARD_IMG.naturalWidth) {   // the mouth hole lands at (x, y - r * 0.3)
+    const w = r * 2.2, h = w * BEARD_CELL[1] / BEARD_CELL[0], c = Math.max(1, m) - 1;
+    ctx.save(); if (!m) { ctx.globalAlpha = 0.28; ctx.filter = 'grayscale(1) brightness(0.5)'; }
+    ctx.drawImage(BEARD_IMG, c * BEARD_CELL[0], 0, BEARD_CELL[0], BEARD_CELL[1], x - w * BEARD_MOUTH[0], y - r * 0.3 - h * BEARD_MOUTH[1], w, h);
+    ctx.restore();
+    if (m && (t * 0.6) % 3 < 1) {   // a glint
+      const k = (t * 0.6) % 3; ctx.save(); ctx.globalAlpha = Math.sin(k * Math.PI) * 0.8; ctx.fillStyle = '#fff';
+      const gx = x - r * 0.6 + k * r * 1.2, gy = y + r * 0.2; ctx.translate(gx, gy); ctx.rotate(0.7);
+      ctx.fillRect(-r * 0.03, -r * 0.18, r * 0.06, r * 0.36); ctx.rotate(-1.4); ctx.fillRect(-r * 0.03, -r * 0.12, r * 0.06, r * 0.24); ctx.restore();
+    }
+    return;
+  }
   const col = [['rgba(60,40,20,0.3)', 'rgba(60,40,20,0.3)'], ['#e0a46a', '#8a4f22'], ['#f2f2f2', '#8c959f'], ['#ffe27a', '#c08a10']][m];
   ctx.save(); ctx.translate(x, y);
   const lumps = [];

@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v142 notes cleared';
+const VERSION = 'v143 Gemini beard';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
@@ -1003,7 +1003,7 @@ function SoapToss() {
     const pop = Math.min(1, (overT - W_MEDAL) / 0.3), ease = 1 - (1 - pop) ** 3;
     const jxIn = W / 2 + 900 * (1 - clamp((overT - W_GRAB + 0.5) / 0.5, 0, 1) ** 0.6);   // Jerry sneaks back in from the right
     const grabbing = overT > W_GRAB, k = clamp((overT - W_GRAB) / (W_WEAR - W_GRAB), 0, 1);
-    const jp = grabbing && k < 1 ? 5 : overT > W_DONE ? 2 : 0, mo = jerryMouthOff(jp, 900), chin = { x: jxIn + mo.x, y: 300 + mo.y + 48 };
+    const jp = grabbing && k < 1 ? 5 : overT > W_DONE ? 2 : 0, mo = jerryMouthOff(jp, 900), chin = { x: jxIn + mo.x, y: 300 + mo.y + 23 };
     if (overT > W_GRAB - 0.5) drawJerryAt(jxIn, 300, 900, { t, pose: jp });
     const bx = W / 2 + (chin.x - W / 2) * k, by = 430 + (chin.y - 430) * k - Math.sin(k * Math.PI) * 120, br = 80 * ease + (78 - 80) * k;
     drawBeardMedal(bx, by, br, m, overT);
@@ -1132,7 +1132,7 @@ function SoapToss() {
       if (soaped < GOAL) { go(SoapToss()); return; }
       if (overT < W_DONE) { overT = Math.max(overT, overT < W_MEDAL ? (overT < W_BRAG2 ? W_BRAG2 : W_MEDAL) : W_DONE); return; }   // a tap skips ahead
       save.jerryDone = true; jerryResult(throws, said); persist();
-      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt, pose: 4 }); const bo = jerryMouthOff(4, 900); drawBeardMedal(W / 2 + bo.x, 290 + bo.y + 48, 78, medalOf('jerry') || 1, tt); bubbles(W / 2, 290, tt + 1); }, () => go(Menu())));
+      go(Talk(STORY.jerryWin, tt => { townBackground(470); drawJerryAt(W / 2, 290, 900, { t: tt, pose: 4 }); const bo = jerryMouthOff(4, 900); drawBeardMedal(W / 2 + bo.x, 290 + bo.y + 23, 78, medalOf('jerry') || 1, tt); bubbles(W / 2, 290, tt + 1); }, () => go(Menu())));
     },
   };
 }
