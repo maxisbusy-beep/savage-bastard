@@ -67,16 +67,17 @@ button:disabled{opacity:.45;cursor:default}
 .top .note{color:#e9c3b6;font-size:14px;margin:8px 0 0}
 </style>
 <nav class="tabs" aria-label="Pages"><div class="wrap"><a href="#lines" id="tabLines">Lines</a><a href="#studio" id="tabStudio">Studio</a></div></nav>
+<p id="conn" role="status"></p>
 <main id="linesPage" class="wrap" hidden>
   <h1 class="lt">Lines to record</h1>
-  <p class="note">Tap a character, then tap a line to record it. The studio opens with that character's voice. Saved lines get a tick and stay on this device.</p>
+  <p class="note">Tap a character, then tap a line to record it. The studio opens with that character's voice. Finished recordings save themselves and get a tick.</p>
   <div id="chars"></div>
   <div class="send">
     <button class="big2" id="sendAll" hidden>Send to Claude</button>
     <button class="big2" id="zipBtn">Download all recorded lines</button>
     <span id="zipInfo"></span>
   </div>
-  <p class="note" id="sendMsg" aria-live="polite">When you're done, download the lines (one .zip file) and drag it into the chat with Claude. The copy of this page inside Claude has a Send button that skips this step.</p>
+  <p class="note" id="sendMsg" aria-live="polite">When you're done, download the lines (one .zip file) and drag it into the chat with Claude.</p>
 </main>
 <header class="top"><div class="wrap">
   <h1>Voice modulator</h1>
@@ -87,6 +88,7 @@ button:disabled{opacity:.45;cursor:default}
     <div class="row">
       <button id="lbBack">◂ All lines</button>
       <button class="big" id="lbSave" disabled>Save this line</button>
+      <button id="lbTell" hidden>I'm done, tell Claude</button>
       <button id="lbNext">Next line ▸</button>
       <button id="lbVoice">Keep these sliders as this character's voice</button>
     </div>
@@ -147,6 +149,9 @@ button:disabled{opacity:.45;cursor:default}
 .add input{flex:1;min-height:44px;font-size:16px;border:1px dashed var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink)}
 .send{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 6px}
 [hidden]{display:none!important}
+#conn{margin:0;padding:10px 16px;text-align:center;font-weight:600;background:#5a3a08;color:#fff3d0}
+#conn.ok{background:#17492f;color:#e6ffe9}
+#conn a{color:#ffe066}
 #sendNote{flex:1 1 280px}
 .ln .sent{font-size:13px;color:#2f9a62;white-space:nowrap}
 .big2[id=zipBtn].plain{background:var(--card);color:var(--ink);border-color:var(--line)}
@@ -255,7 +260,7 @@ $('ctl').innerHTML=G.map(([n,list,open])=>`<details${open?' open':''}><summary>$
 const fmt=k=>{const v=P[k],u=U[k];if(k==='hp'&&v<=20||k==='lp'&&v>=20000||k==='bits'&&v>=16||k==='down'&&v<=1)return'off';return(['pitch','formant','low','mid','high','gain'].includes(k)&&v>0?'+':'')+v+u};
 const lab=k=>{const e=$('v_'+k);if(e)e.textContent=fmt(k)};
 function sync(){for(const k in D){const e=$(k);if(!e)continue;if(e.type==='checkbox')e.checked=!!P[k];else e.value=P[k];lab(k)}}
-const onCtl=e=>{const t=e.target,k=t.id;if(!(k in D))return;P[k]=t.type==='checkbox'?t.checked:t.tagName==='SELECT'?t.value:+t.value;lab(k);if(active){active=null;chips()}applyAll()};
+const onCtl=e=>{const t=e.target,k=t.id;if(!(k in D))return;P[k]=t.type==='checkbox'?t.checked:t.tagName==='SELECT'?t.value:+t.value;lab(k);if(active){active=null;chips()}dirty=true;applyAll()};
 $('ctl').addEventListener('input',onCtl);$('ctl').addEventListener('change',onCtl);
 
 function chips(){
@@ -266,10 +271,10 @@ $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b
  if(d.p!=null){P={...D,...PRE[d.p]};active='p:'+d.p}
  else if(d.c!=null){P={...D,...CUS[d.c]};active='c:'+d.c;$('pname').value=d.c}
  else if(d.del!=null){lastDel=[d.del,CUS[d.del]];delete CUS[d.del];store();$('undo').hidden=false;status('Deleted “'+d.del+'”.')}
- sync();chips();if(d.p!=null||d.c!=null)applyAll()};
+ sync();chips();if(d.p!=null||d.c!=null){dirty=true;applyAll()}};
 $('undo').onclick=()=>{if(lastDel){CUS[lastDel[0]]=lastDel[1];store();status('Restored “'+lastDel[0]+'”.');lastDel=null}$('undo').hidden=true;chips()};
 $('psave').onclick=()=>{const n=$('pname').value.trim();if(!n){status('Type a name for the preset first.');$('pname').focus();return}CUS[n]={...P};store();active='c:'+n;chips();status('Saved preset “'+n+'”.')};
-$('reset').onclick=()=>{P={...D};active='p:Natural';sync();chips();applyAll()};
+$('reset').onclick=()=>{P={...D};active='p:Natural';sync();chips();dirty=true;applyAll()};
 
 /* ---------- audio basics ---------- */
 let AC=null;const ac=()=>AC||(AC=new(window.AudioContext||window.webkitAudioContext)());
@@ -300,11 +305,12 @@ async function loadBlob(blob,name){
   const base=(name||'voice').replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'').trim()||'voice';
   $('fname').value=base+' modded';
   $('info').textContent=b.duration.toFixed(1)+' s · '+(b.sampleRate/1000)+' kHz · '+(b.numberOfChannels>1?'stereo':'mono');
-  busy(false);draw();status('Loaded. Press Play, turn on Loop, and move the sliders while it plays.');schedulePre();
+  busy(false);draw();status('Loaded. Press Play, turn on Loop, and move the sliders while it plays.');schedulePre();return true;
  }catch(e){status('Could not read that file. Try MP3, WAV, M4A, OGG or a phone recording.')}
 }
-for(const id of['fRec','fOpen'])$(id).onchange=e=>{const f=e.target.files[0];if(f)loadBlob(f,f.name);e.target.value=''};
+for(const id of['fRec','fOpen'])$(id).onchange=e=>{const f=e.target.files[0];if(f)loadBlob(f,f.name).then(autosave);e.target.value=''};
 
+let dirty=false;   // true = the line on screen has changes that are not saved yet
 let mr=null,recT=0,recAcc=0,micBlocked=false,micAsked=false,discardRec=false,clrT=0;
 const recTime=()=>recAcc+(state==='rec'?performance.now()-recT:0);
 async function startRec(){
@@ -316,7 +322,7 @@ async function startRec(){
   const ms=c.createMediaStreamSource(st),an=c.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=0.2;ms.connect(an);activeAn=an;
   const chunks=[];mr=new MediaRecorder(st);
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());try{ms.disconnect()}catch(e){}activeAn=null;setState('idle');if(!discardRec)loadBlob(new Blob(chunks,{type:mr.mimeType||'audio/webm'}),'recording');discardRec=false};
+  mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());try{ms.disconnect()}catch(e){}activeAn=null;setState('idle');if(!discardRec)loadBlob(new Blob(chunks,{type:mr.mimeType||'audio/webm'}),'recording').then(autosave);discardRec=false};
   sizeSg();clearSpec();recAcc=0;recT=performance.now();mr.start();setState('rec');draw();anim();
  }catch(e){
   if(window.claude?.use&&!micAsked){micAsked=true;status('If you just allowed the microphone, press Record again. If nothing asked you, press Record again to use your device’s own recorder.');return}
@@ -698,11 +704,12 @@ const idOf=(c,i)=>c.ids[i];
 let DBp=null;
 const db=()=>DBp||(DBp=new Promise((ok,no)=>{const r=indexedDB.open('vm-lines',1);r.onupgradeneeded=()=>r.result.createObjectStore('takes');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
 const tx=async(mode,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('takes',mode),st=t.objectStore('takes'),r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
-const getTake=id=>tx('readonly',st=>st.get(id));
-const putTake=(id,v)=>tx('readwrite',st=>st.put(v,id));
+const MEM=new Map();   // takes this browser would not store: kept until the page closes, and still sent
+const getTake=async id=>MEM.get(id)||tx('readonly',st=>st.get(id));
+const putTake=async(id,v)=>{try{await tx('readwrite',st=>st.put(v,id));MEM.delete(id)}catch(e){MEM.set(id,v)}};
 const allKeys=()=>tx('readonly',st=>st.getAllKeys());
 let DONE=new Set(),cur=null;
-async function refreshDone(){try{DONE=new Set(await allKeys())}catch(e){DONE=new Set()}}
+async function refreshDone(){let k=[];try{k=await allKeys()}catch(e){}DONE=new Set([...k,...MEM.keys()])}
 const OPEN=new Set([CHARS[0].k]);   // whose list is unfolded
 const shown=(c,i)=>!OLD.has(idOf(c,i))||DONE.has(idOf(c,i));
 $('chars').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)OPEN[e.target.open?'add':'delete'](k)},true);
@@ -725,12 +732,12 @@ let delArm=null,delT=0;
 $('chars').onclick=async e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;
  if(b.dataset.del){const [ci,id]=b.dataset.del.split(':'),c=CHARS[+ci];
   if(delArm!==id){delArm=id;b.textContent='Delete?';clearTimeout(delT);delT=setTimeout(()=>{delArm=null;b.textContent='✕'},3000);return}
-  delArm=null;MY[c.k]=(MY[c.k]||[]).filter(m=>m.id!==id);storeMy();try{await tx('readwrite',st=>st.delete(id))}catch(err){}DONE.delete(id);rebuild();renderLines();return}
+  delArm=null;MY[c.k]=(MY[c.k]||[]).filter(m=>m.id!==id);storeMy();try{await tx('readwrite',st=>st.delete(id))}catch(err){}MEM.delete(id);DONE.delete(id);rebuild();renderLines();return}
  if(b.dataset.play){const t=await getTake(b.dataset.play);if(!t)return;if(prevAudio)prevAudio.pause();prevAudio=new Audio(URL.createObjectURL(t.mp3));prevAudio.play();return}
  openLine(+b.dataset.c,+b.dataset.i)};
 const whereOf=(c,i)=>{let e=0;for(const [t,k] of c.S)if(i<(e+=k))return t;return 'your own line'};
 async function openLine(ci,i){
- const c=CHARS[ci];cur={ci,i};
+ const c=CHARS[ci];cur={ci,i};dirty=false;
  $('lbWho').textContent=c.n+' · '+whereOf(c,i);$('lbSay').textContent=c.L[i];$('lineBar').hidden=false;
  location.hash='#studio';
  const t=await getTake(idOf(c,i)).catch(()=>null);
@@ -740,13 +747,22 @@ async function openLine(ci,i){
  else status('Press Record, say the line, then Finish. Play it back, then Save this line.');
  ui();window.scrollTo(0,0);
 }
-$('lbBack').onclick=()=>{location.hash='#lines'};
-$('lbNext').onclick=()=>{if(!cur)return;let {ci,i}=cur;do{i++;if(i>=CHARS[ci].L.length){ci=(ci+1)%CHARS.length;i=0}}while(!shown(CHARS[ci],i));openLine(ci,i)};
+$('lbBack').onclick=async()=>{await leaveLine();location.hash='#lines'};
+$('lbNext').onclick=async()=>{await leaveLine();if(!cur)return;let {ci,i}=cur;do{i++;if(i>=CHARS[ci].L.length){ci=(ci+1)%CHARS.length;i=0}}while(!shown(CHARS[ci],i));openLine(ci,i)};
 $('lbVoice').onclick=()=>{if(!cur)return;const c=CHARS[cur.ci];CV[c.k]={...P};try{localStorage.setItem('vm.charVoices',JSON.stringify(CV))}catch(e){}status('Saved. '+c.n+' lines will start with this voice from now on.')};
-$('lbSave').onclick=async()=>{if(!cur||!src||!lastOrig)return;const c=CHARS[cur.ci],id=idOf(c,cur.i);
- const b=await render();if(!b)return;busy(true);
- try{const m=await mp3(b);await putTake(id,{orig:lastOrig,mp3:m,P:{...P},line:c.L[cur.i],who:c.n,t:Date.now()});DONE.add(id);unsend(id);status('Saved “'+c.L[cur.i]+'”. Tap Next line ▸ for the next one.')}
- catch(e){status('Could not save: '+(e&&e.message||e))}finally{busy(false)}};
+let saving=null;const VER={};
+/* saves the line on screen here, then sends it. A finished recording does this by itself, so nothing depends on pressing Save */
+function saveLine(){
+ if(!cur||!src||!lastOrig)return Promise.resolve(false);
+ const c=CHARS[cur.ci],line=c.L[cur.i],id=idOf(c,cur.i),orig=lastOrig,set={...P};dirty=false;
+ return saving=(async()=>{const b=await render();if(!b){dirty=true;return false}busy(true);
+  try{const m=await mp3(b);await putTake(id,{orig,mp3:m,P:set,line,who:c.n,t:Date.now()});DONE.add(id);VER[id]=(VER[id]||0)+1;unsend(id);
+   status(DB?'Saved “'+line+'”. Sending it to Claude…':'Saved “'+line+'” on this device only.');autoSend();return true}
+  catch(e){dirty=true;status('Could not save: '+(e&&e.message||e));return false}finally{busy(false);saving=null}})();
+}
+const autosave=ok=>{if(ok&&cur)return saveLine()};
+async function leaveLine(){if(state==='rec'||state==='recPaused'){finishRec();await new Promise(r=>setTimeout(r,600))}if(saving)await saving;if(dirty&&cur&&src)await saveLine()}
+$('lbSave').onclick=()=>saveLine();
 /* zip (stored, no compression: MP3s don't shrink anyway) */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
@@ -769,67 +785,78 @@ $('zipBtn').onclick=async()=>{const files=[],list=[];
 let SENT={};try{SENT=JSON.parse(localStorage.getItem('vm.sent')||'{}')||{}}catch(e){}
 const storeSent=()=>{try{localStorage.setItem('vm.sent',JSON.stringify(SENT))}catch(e){}};
 const unsend=id=>{delete SENT[id];storeSent()};
-let DB=null,CMT=null,sending=false,untold=0,thread=null;
+let DB,CMT=null,sending=false,resend=false,failed='',thread=null,untold=0;
+try{untold=+localStorage.getItem('vm.untold')||0}catch(e){}
+const setUntold=n=>{untold=n;try{localStorage.setItem('vm.untold',n)}catch(e){}};
 const waiting=()=>[...DONE].filter(id=>!SENT[id]);
-const PIECE=180000;
+const PIECE=180000,many=n=>n+' line'+(n===1?'':'s');
 function b64(u){let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)}
-const say=t=>{$('sendMsg').textContent=t;status(t)};
+/* the strip under the tabs always says where the recordings are */
 function sendUi(){
- if(!DB)return;const n=waiting().length,b=$('sendAll');
- b.hidden=false;$('sendRow').hidden=false;$('zipBtn').classList.add('plain');
- b.disabled=sending||!(n||untold);
- b.textContent=sending?'Sending…':n?'Send '+n+' line'+(n>1?'s':'')+' to Claude':untold?'Tell Claude':'Send to Claude';
+ const n=waiting().length,c=$('conn');c.classList.toggle('ok',!!DB&&!failed);
+ if(!window.claude?.use)c.innerHTML='This public page can’t send. Recordings stay on this device. Use <a href="https://claude.ai/artifact/MszH7oM9HFCw4KrpUQwN5i">the private recorder</a> to send them to Claude.';
+ else if(DB===undefined)c.textContent='Connecting to Claude…'+(n?' '+many(n)+' waiting.':'');
+ else if(!DB)c.textContent='Not connected to Claude, so nothing is being sent. '+(n?many(n)+' saved here. ':'')+'Reload this page to try again.';
+ else c.textContent=failed||(sending?'Sending '+many(n)+' to Claude…':n?many(n)+' waiting to be sent.':'Connected. Lines send themselves when you finish recording.'+(untold?' '+many(untold)+' delivered.':''));
+ const on=!!DB;$('sendAll').hidden=!on;$('sendRow').hidden=!on||!!cur;$('lbTell').hidden=!on;$('zipBtn').classList.toggle('plain',on);
+ $('sendAll').disabled=$('lbTell').disabled=sending||!(n||untold);
+ $('sendAll').textContent=sending?'Sending…':n?'Send '+many(n)+' to Claude':"I'm done, tell Claude";
 }
-async function put(ref,data){try{await ref.set(data)}catch(e){if(e&&e.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,800+Math.random()*600));await ref.set(data)}}
+const timed=p=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no({code:'timeout'}),30000)})]).finally(()=>clearTimeout(t))};
+async function put(ref,data){try{await timed(ref.set(data))}catch(e){if(e&&e.code!=='unavailable'&&e.code!=='resource_exhausted')throw e;await new Promise(r=>setTimeout(r,1500+Math.random()*1000));await timed(ref.set(data))}}
 async function upload(id,info,blob){
- const u=new Uint8Array(await blob.arrayBuffer()),parts=Math.ceil(u.length/PIECE),key=id+'-'+Date.now().toString(36);
+ const u=new Uint8Array(await blob.arrayBuffer()),parts=Math.ceil(u.length/PIECE),key=id+'-'+Date.now().toString(36),ref=DB.doc('clips/'+id);
+ let old=null;try{const s=await timed(ref.get());old=s.exists?s.data():null}catch(e){}
  for(let i=0;i<parts;i++)await put(DB.doc('audio/'+key+'-'+i),{b64:b64(u.subarray(i*PIECE,(i+1)*PIECE))});
- await put(DB.doc('clips/'+id),{id,...info,size:u.length,parts,key,sentAt:new Date().toISOString()});
+ await put(ref,{id,...info,size:u.length,parts,key,sentAt:new Date().toISOString()});
+ if(old&&old.key!==key)for(let i=0;i<old.parts;i++)try{await timed(DB.doc('audio/'+old.key+'-'+i).delete())}catch(e){}   // the take this one replaces
 }
-/* wakes Claude in the chat; the clips are already stored if this fails */
+const why=e=>e&&e.code==='quota_exceeded'?'The send box is full. Ask Claude to empty it.':'Sending failed'+(e&&e.code?' ('+e.code+')':'')+'. Your recordings are safe here. Press Send to try again, or reload the page.';
+/* sends every saved line that has not been sent. Runs after each recording and when the page opens */
+async function autoSend(){
+ if(!DB)return sendUi();if(sending){resend=true;return}sending=true;failed='';sendUi();
+ try{do{resend=false;
+  for(const id of waiting()){
+   const t=await getTake(id);if(!t||!t.mp3){SENT[id]=1;continue}
+   const v=VER[id];await upload(id,{who:t.who||'',line:t.line||'',note:''},t.mp3);
+   if(VER[id]===v){SENT[id]=Date.now();storeSent();setUntold(untold+1);if(cur&&idOf(CHARS[cur.ci],cur.i)===id&&!dirty&&!saving)status('Sent “'+t.line+'” to Claude. Tap Next line ▸ for the next one.')}else resend=true;
+   sendUi()}
+ }while(resend)}
+ catch(e){failed=why(e);status(failed)}finally{sending=false;if(!$('linesPage').hidden)renderLines();else sendUi()}
+}
+/* wakes Claude in the chat. The clips are already stored if this fails */
 async function tell(el){
- const n=untold,text=n+' new voice clip'+(n>1?'s are':' is')+' in the send box. Please pick '+(n>1?'them':'it')+' up.';
+ await leaveLine();await autoSend();while(sending)await new Promise(r=>setTimeout(r,200));
+ if(failed||!untold)return;const n=untold;let ok=false;
  try{
-  if(!CMT||await CMT.canSendToClaude()!=='available')throw 0;
-  const r=await CMT.sendToClaude(thread?{threadId:thread,text}:{anchor:await CMT.anchorFor(el),text});
-  thread=r.threadId;untold=0;return true;
- }catch(e){return false}
+  if(CMT&&await timed(CMT.canSendToClaude())==='available'){const text='New voice lines are in the send box: '+n+'. Please pick them up.';
+   const r=await CMT.sendToClaude(thread?{threadId:thread,text}:{anchor:await CMT.anchorFor(el),text});thread=r.threadId;ok=true}
+ }catch(e){}
+ if(ok)setUntold(0);
+ sendUi();const m=ok?many(n)+' delivered. Claude has been told.':many(n)+' delivered. To finish, type “voices sent” to Claude in the project chat.';$('conn').textContent=m;status(m);
 }
-async function report(el){
- const n=untold,s=n>1?'s':'';
- say(await tell(el)?'Sent '+n+' clip'+s+'. Claude has been told.':n+' clip'+s+' sent. To finish, type “voices sent” to Claude in the project chat.');
-}
-const sendErr=e=>say(e&&e.code==='quota_exceeded'?'The send box is full. Ask Claude to empty it.':'Sending failed, so please try again. Your recordings are still saved here.');
-$('sendAll').onclick=async()=>{if(sending||!DB)return;sending=true;sendUi();
- try{
-  const ids=waiting();let k=0;
-  for(const c of CHARS)for(let i=0;i<c.L.length;i++){const id=idOf(c,i);if(!ids.includes(id))continue;const t=await getTake(id);if(!t)continue;
-   say('Sending '+(++k)+' of '+ids.length+'…');await upload(id,{who:c.n,line:c.L[i],note:''},t.mp3);SENT[id]=Date.now();storeSent();untold++}
-  if(untold)await report($('sendAll'));
- }catch(e){sendErr(e)}finally{sending=false;renderLines()}};
-$('sendOne').onclick=async()=>{if(sending||!DB||!src)return;
+$('sendAll').onclick=()=>tell($('sendAll'));$('lbTell').onclick=()=>tell($('lbTell'));
+/* a loose clip that belongs to no line */
+$('sendOne').onclick=async()=>{if(sending||!DB||!src||cur)return;
  const note=$('sendNote').value.trim();
- if(!cur&&!note){status('First type who is talking and where it goes.');$('sendNote').focus();return}
- const c=cur&&CHARS[cur.ci],line=c?c.L[cur.i]:'',id=c?idOf(c,cur.i):'clip_'+Date.now().toString(36),orig=lastOrig;
- const b=await render();if(!b)return;sending=true;busy(true);
- try{
-  const m=await mp3(b);
-  if(c){try{await putTake(id,{orig,mp3:m,P:{...P},line,who:c.n,t:Date.now()});DONE.add(id)}catch(e){}}
-  status('Sending…');await upload(id,{who:c?c.n:'',line,note},m);
-  if(c){SENT[id]=Date.now();storeSent()}
-  untold++;$('sendNote').value='';await report($('sendOne'));
- }catch(e){sendErr(e)}finally{sending=false;busy(false);sendUi()}};
+ if(!note){status('First type who is talking and where it goes.');$('sendNote').focus();return}
+ const b=await render();if(!b)return;busy(true);sending=true;sendUi();
+ try{const m=await mp3(b);status('Sending…');await upload('clip_'+Date.now().toString(36),{who:'',line:'',note},m);
+  setUntold(untold+1);$('sendNote').value='';sending=false;await tell($('sendOne'))}
+ catch(e){failed=why(e);status(failed)}finally{sending=false;busy(false);sendUi()}};
 (async()=>{const use=n=>Promise.resolve(window.claude?.use?.(n)).catch(()=>null);
- DB=await use('db')||null;if(!DB)return;
- $('sendMsg').textContent='Record your lines, then press Send. They go straight to Claude, and only you and Claude can hear them.';
- sendUi();ui();CMT=await use('comments')||null})();
+ sendUi();DB=await use('db')||null;if(!DB){sendUi();return}
+ $('sendMsg').textContent='Only you and Claude can hear these.';
+ await refreshDone();sendUi();ui();use('comments').then(c=>{CMT=c||null});autoSend()})();
 /* pages */
 async function route(){const L=location.hash!=='#studio';
  $('linesPage').hidden=!L;for(const el of document.querySelectorAll('body > header, body > section, body > footer'))el.hidden=L;
  $('tabLines').classList.toggle('on',L);$('tabStudio').classList.toggle('on',!L);
- if(L){if(state==='play')stopPlay(true);await refreshDone();renderLines()}
+ if(L){if(state==='play')stopPlay(true);await leaveLine();await refreshDone();renderLines()}else sendUi();
  $('lbSave').disabled=isBusy||!src||!cur;}
 window.addEventListener('hashchange',route);
+/* the Studio tab opened from the list is for a loose clip, so it must not record over the last line */
+$('tabStudio').onclick=()=>{if(cur&&!$('linesPage').hidden){cur=null;$('lineBar').hidden=true;clearAll()}};
 
 /* ---------- boot ---------- */
 const HOT=window.claude?.hot;
