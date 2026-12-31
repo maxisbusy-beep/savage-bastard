@@ -69,7 +69,7 @@ button:disabled{opacity:.45;cursor:default}
 <nav class="tabs" aria-label="Pages"><div class="wrap"><a href="#lines" id="tabLines">Lines</a><a href="#studio" id="tabStudio">Studio</a></div></nav>
 <main id="linesPage" class="wrap" hidden>
   <h1 class="lt">Lines to record</h1>
-  <p class="note">Tap a line to record it. The studio opens with that character's voice. Saved lines get a tick and stay on this device.</p>
+  <p class="note">Tap a character, then tap a line to record it. The studio opens with that character's voice. Saved lines get a tick and stay on this device.</p>
   <div id="chars"></div>
   <div class="send">
     <button class="big2" id="sendAll" hidden>Send to Claude</button>
@@ -129,10 +129,12 @@ button:disabled{opacity:.45;cursor:default}
 .tabs a{color:#f3d6c8;text-decoration:none;font-family:Rye,Georgia,serif;font-size:20px;padding:12px 18px;border-bottom:4px solid transparent}
 .tabs a.on{color:var(--bone);border-bottom-color:#ffe066}
 .lt{font-size:clamp(30px,5vw,44px);margin:20px 0 4px}
-.char{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:16px 0;padding:4px 16px 14px}
-.char h2{font-size:24px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-.char h2 small{font:600 14px Archivo,system-ui,sans-serif;color:var(--mut)}
-.char .use{font:13px Archivo,system-ui,sans-serif;color:var(--mut);margin:2px 0 8px}
+.char{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;padding:0 16px}
+.grp{font-size:clamp(22px,3.4vw,28px);margin:30px 0 4px}
+.char[open]{padding-bottom:14px}
+.char summary{font-size:21px;font-family:Rye,Georgia,serif;min-height:52px;padding:10px 0;cursor:pointer}
+.char summary small{margin-left:8px;font:600 14px Archivo,system-ui,sans-serif;color:var(--mut)}
+.char .use{font:600 14px Archivo,system-ui,sans-serif;color:var(--mut);margin:14px 0 6px}
 .ln{display:flex;gap:8px;align-items:center;margin:6px 0}
 .ln .go{flex:1;justify-content:flex-start;text-align:left;font-weight:500;font-size:17px;padding:8px 14px;line-height:1.3}
 .ln .go b{color:var(--mut);font-weight:600;margin-right:10px;min-width:1.6em}
@@ -602,13 +604,94 @@ const CHARS=[
  {k:'dusty',n:'Colonel Dusty',use:'Main Street',v:{pitch:-3,formant:-2,low:2,drive:8},L:["Nothin' to see here, citizen.","This is not a disguise. Move along.","Stable's off limits. Cavalry business.","I am just a regular horse fella."]},
  {k:'stache',n:'The Mustache',use:'Main Street',v:{pitch:7,formant:6,tempo:108},L:["Bristle up, buttercup!","Pick a building, partner.","I'm growin' on ya.","Peach Fuzz today. Silver Stache someday."]},
 ];
+/* ==== made by build-lines.js, do not edit by hand ==== */
+const MORE=[
+ ["Start here: the freeze-frame",[
+  {"k":"narrator","n":"The Storyteller","v":{"pitch":-2,"formant":-1,"tempo":92,"low":2,"mid":2,"midF":1500,"comp":40},"S":[["Dusty's race: the car freezes in mid-air (slow and dry, like an old TV storyteller)",["Now, nobody told Dusty the bridge was out.","And nobody told the bridge about Dusty."]],["Lake Day and Jerry Mark: telling the story",["Long before the Barber... a summer day at the lake. The 1970s.","Young Jimmy's mustache was just a whisper of a thing. Peach Fuzz.","Nobody took that Peach Fuzz seriously. Not yet.","Jerry Mark joins the posse. Minty fresh. Well... Lava fresh.","Years later, you got a house of your own."]],["Carlsbad: telling the story",["The fort needs one more board. But first... this place could really use a Franklin stove.","The stove needs one more pipe. But first... a whole wagonload of perfectly good stuff came home from work.","You reached the top! And look, a board. That's the last board the fort needs!","One nail to go. But first... what if there were TWO Franklin stoves?","This stove needs a part. The part is in the pile. Somewhere.","Wait, that part fits the FIRST stove!","Hold on. Was that the fort creaking?","Forget the fort! The other stove is smoking!","You're 18 now. There's a suitcase by the door.","There goes another year!","You moved out!"]],["A Stroll in the Park: the TV show announcer",["Which girl will finally own Wes's heart?","John. Straight from OU.","John Wesley: Ladies' Man","Filmed in front of a live neighborhood."]],["A Stroll in the Park: when the neighbors catch you",["You've been SAVED.","Sit down. It's a four-hour sermon.","There will be a quiz."]],["The poster on Main Street",["Nobody's seen him in years...","Hasn't been seen in years..."]]]}]],
+ ["The family",[
+  {"k":"dusty","S":[["Dusty's race: the party",["Where is it?","Is that... Bernie?","I LOVE Bernie.","Does it have a horn?"]],["Dusty's race: spotting and meeting the Savages",["Savages...","SAVAGES!","It's a car. My brothers built it!","Alright. Let's race and see who's faster!"]],["Dusty's race: driving",["Eat my steam!","Open desert. Let's see what she can do!","Cows! Where was that horn?","Hold on. Who's that?","Yee-haw!","She's got some giddy-up!","Best birthday ever!"]],["Dusty's race: when he hits something",["Sorry, ma'am!","Wes is gonna kill me.","That'll buff out."]],["Dusty's race: stopped by the ranger",["But it's my birthday.","Lemonade."]],["Dusty's race: the finish",["Wes, she's the best thing I ever...","...I love it."]],["Pick Your Poison: as a patient",["My heart's poundin'. Started when I walked in.","Still poundin'."]],["Main Street, after a medal",["That hog in the hayloft is NOT one of my informants.","Finest medical care in the territory. I may need another checkup.","Bernie would be proud."]]]},
+  {"k":"wes","S":[["Dusty's race: the party",["Got you a little somethin'.","It wouldn't fit through the door.","We call her the Colonel Sanders.","Stef's family in Germany sent an internal combustion engine.","I put it in a carriage.","Well, go on. Test her out!"]],["Dusty's race: the finish",["So? How do you like her?"]],["A Stroll in the Park: the hill and the twister",["You said it was just up the hill.","Closed? At this hour?","One... venti...","Germán?","I don't think we're on the mesa anymore."]],["A Stroll in the Park: waking up",["You're home now...","you're home now...","I had the strangest dream.","There was a duck. In a polo shirt.","And I had HAIR."]],["Pick Your Poison: as a patient",["Dropped the anvil. Foot broke the fall.","Can't feel my foot. Or the other one."]],["Main Street, after a medal",["Germán's birds are nestin' on my roof now. Sure. Fine.","That fort's one board short. It's always one board short.","She only had to run once. That's all I promised."]]]},
+  {"k":"jimmy","S":[["Dusty's race: the party and the finish",["All the brothers built it together.","It was a group effort."]],["A Stroll in the Park: waking up",["He's alive."]],["Main Street, after a medal",["Peach Fuzz made it down the dock. I'm proud. Mostly.","Every tin. Not a scratch. That's MY mustache, folks.","You were holdin' the soap, Jerry Mark.","There's a hog in the hayloft. Not my jurisdiction.","Moved out at eighteen, right on time. Took one suitcase and no tools.","There's a horseless carriage behind the shop. I'm not askin'."]]]},
+  {"k":"jerry","S":[["His soap game: trash talk",["I been practicin' in here!","Sooner born, Sooner bred!","I'm just warmin' up!","Heh. Said it.","Too slow, golden boy!","Couldn't stop that one!","You gonna throw that or what?","Any day now, loser!","Zzzz... oh, you still here?","I'm gettin' old over here!"]],["His soap game: you missed",["HA! Missed me!","Ha ha! Where ya aimin', the moon?","Hoo-wee! Not even close!","My grandma throws better than that!","HA HA HA! Do it again!","Whoa! ...missed me anyway!","Close don't count, loser!","That one whistled by my ear!","Nope!","Ha! Saw that comin'!","Not this time!","Don't you dare!","You wouldn't!","Put it down! PUT IT DOWN!","Whoa whoa whoa!"]],["His soap game: you hit him",["Ow! ...I meant to do that.","That one tickled.","Ow! Hey!","That's not fair!","Blech! Tastes like a tire!","I'm tellin'!","Quit it!","Okay. Now I'm mad.","Do that ONE more time...","Grrrr!","THAT'S IT!","You're gonna get it!","I'm turnin' RED over here!","AAARGH! I'M GONNA... MMPH!","I'M SO MAD I COULD SPIT!","STEAM! I GOT STEAM COMIN' OUT!","CHEATER! Nobody's that good!","You're usin' a magnet!","Ref! REF! He's cheatin'!","That soap's got a motor in it!"]],["His soap game: the end",["See? Every other time, I LET you win.","Ha! And I was even goin' easy on ya!","I only lose when I feel sorry for ya. Not today.","I'm still bigger than you.","There'll never be a day when you're bigger than me.","Mine now. Looks better on me anyway.","I wasn't ready! There was a... a bird!","Hold on, somebody was callin' my name!","I had sun in my eyes! The SUN!","I was distracted by how dumb you look.","Pfft! Blech! Not the LAVA soap AGAIN!","Alright, alright. But I LET you do that. Everybody saw it.","And I'm keepin' the beard."]],["Dusty's race: the finish",["I SAID use more than one screw!"]],["A Stroll in the Park: the twister and waking up",["Grab my hand, Wes!","Hey! You drooled."]],["Pick Your Poison: as a patient",["Everything tastes like SOAP!","Now it tastes like soap and CHERRIES!"]],["Main Street, after a medal",["I LET you do that. Everybody saw.","Mmmph. ...I still say you cheated.","I burped a bubble. An actual BUBBLE.","You put a sousaphone on your own neighbors?!"]]]},
+  {"k":"nancy","S":[["Dusty's race: the party",["...Happy birthday, sweetheart."]],["A Stroll in the Park: waking up",["Told you. Hardest head in the family."]],["Main Street, after a medal",["The Marshal won't stop talkin' about Lake Day. Make him stop.","Somebody left a stove on the lawn over at the homestead."]]]},
+  {"k":"angel","S":[["Main Street",["Pharmacy's on the left, saloon's on the right. Don't mix 'em up."]],["Pick Your Poison: talking to patients",["How big a hog?","This'll put hair on your chest.","Better out than in, ma'am.","You'd know.","Well, there's your problem.","Say no more.","He's the polite one.","Wonder how that happened.","That ain't medical, Colonel."]],["Pick Your Poison: stuck, spare bottle, the bill",["You're stuck, hon. Undo, or grab the spare bottle.","You're stuck, hon. Undo, or start over.","It's clean. Mostly.","That's my good whiskey glass.","Last one. Make it count.","Here's your bill.","That'll be two dollars.","Next!","Not a drop wasted."]],["A Stroll in the Park: waking up",["Yep. Concussion."]],["Main Street, after a medal",["Cured the whole town. Billed 'em, too.","Not a drop spilled. You're hired.","First place. He slept in the driving goggles."]]]},
+  {"k":"janet","S":[["Lunch Rush: start and finish",["Lunch rush! Let's feed this whole town!","Wash your hands, here they come!","The whole town is fed! Now git, all of ya!","My restaurant! ...Everybody GIT!"]],["Lunch Rush: during lunch",["Honey, you look hungry. Have another sandwich.","You're skin and bones! Take another one.","Git!","Git! And don't come back till you're nice!","GIT!","Everybody HUSH! Honey, you look hungry. Have another sandwich.","Sugar, it's a ROAST BEEF restaurant.","Bless your heart.","Stop everything! A tumbleweed is hurt!","There you go, sweetie. Roll safe!","All better. Now git!"]],["A Stroll in the Park: waking up",["Does he want roast beef?"]],["Main Street, after a medal",["Jerry Mark ordered his roast beef with a side of soap.","Those are nice tomatoes, Wes. Dream tomatoes."]]]},
+  {"k":"donald","n":"Donald","v":{"pitch":-3,"formant":-2,"low":2},"S":[["Lunch Rush: in the kitchen",["Order up!","Hot plate!","Come and get it!","Too much beef? No such thing.","Got it, hon.","On it.","Beef's on!"]]]},
+  {"k":"german","S":[["A Stroll in the Park: the hill",["The best coffee is always at the top, querido.","Not closed. CLOSED closed.","At least they left the sign!","¡DIOS MÍO!"]],["A Stroll in the Park: waking up",["Querido?","Back to work.","We have a show this weekend."]]]},
+  {"k":"stache","S":[["Lake Day",["...That's ME.","Someday this lip is gonna be LEGENDARY.","It just needs a little work."]]]},
+  {"k":"dock","n":"Somebody on the dock","v":{"pitch":1},"S":[["Lake Day",["Jimmy, you got a little dirt on your lip."]]]}]],
+ ["More of Dusty's race",[
+  {"k":"ranger","n":"The Ranger","v":{"pitch":-4,"formant":-2,"tempo":92,"comp":40},"S":[["Dusty's race: pulling Dusty over",["Pull that contraption over!","Step out of the carriage, Colonel.","Walk the line for me.","What's in the jar?","Straight as an arrow. Happy birthday, sir.","Hmm. I'm writin' that down as dancin'. Happy birthday."]]]},
+  {"k":"sav0","n":"Savage in the red shirt","v":{"pitch":-2},"S":[["Dusty's race: teasing Dusty",["What happened to your horse?","Loser washes the horses."]],["Dusty's race: riding past",["Nice wagon, cousin!"]],["Dusty's race: after the jump",["We'll take the long way."]]]},
+  {"k":"sav1","n":"Savage kid, eleven years old","v":{"pitch":5,"formant":4},"S":[["Dusty's race: teasing Dusty",["I could outrun that. And I'm eleven."]],["Dusty's race: riding past",["What's that thing eat?"]]]},
+  {"k":"sav2","n":"Skinny Savage in blue","v":{"pitch":1},"S":[["Dusty's race: teasing Dusty",["That explains the smell."]],["Dusty's race: riding past",["Happy birthday!"]]]},
+  {"k":"sav3","n":"Savage in orange","v":{"pitch":-1,"formant":-2},"S":[["Dusty's race: teasing Dusty",["Who puts wheels on an oven?"]],["Dusty's race: riding past",["My horse is embarrassed."]]]},
+  {"k":"sav4","n":"Savage in yellow","v":{"pitch":2,"formant":1},"S":[["Dusty's race: teasing Dusty",["Did Wes read the instructions, or just guess?"]],["Dusty's race: riding past",["You call that a horse?"]]]},
+  {"k":"sav5","n":"Old Savage with the white beard","v":{"pitch":-1,"tempo":88,"trRate":6,"trDepth":15},"S":[["Dusty's race: teasing Dusty",["My grandmother's faster. In her rocking chair."]],["Dusty's race: riding past",["Is that Bernie Sanders?!"]]]},
+  {"k":"crowd","n":"Everybody together","v":{"chMix":30,"chDepth":60},"S":[["Dusty's race: yell it like a whole crowd",["Happy birthday, Dusty!","DUSTY!"]]]}]],
+ ["Happy Birds",[
+  {"k":"hog","S":[["Happy Birds: building the fort",["Nobody's ever seen a fort like this."]],["Happy Birds: getting hit",["Unfair!","Rigged!","Huge mistake!","Not nice!"]]]},
+  {"k":"boss","S":[]}]],
+ ["Townsfolk",[
+  {"k":"farmer","n":"The Farmer","v":{"pitch":-2,"tempo":95},"S":[["Lunch Rush: ordering",["Brought pumpkins. Takin' sandwiches.","Hungry as a hog, ma'am.","Mind if I leave my wheelbarrow here?","Howdy, Miss Janet! One roast beef, please."]],["Pick Your Poison: as a patient",["A hog sat on me.","I feel lighter already!"]]]},
+  {"k":"paperboy","n":"The Paperboy","v":{"pitch":5,"formant":4,"tempo":108},"S":[["Lunch Rush: ordering",["Extra! Extra! I'm starvin'!","Read all about it: boy wants lunch!","Quick, ma'am, I got papers to sell!"]],["Pick Your Poison: as a patient",["I god a code id by dose. ACHOO!","Much obliged, little lady."]]]},
+  {"k":"lady","n":"The Lady with the parasol","v":{"pitch":5,"formant":3},"S":[["Lunch Rush: ordering",["A dainty lunch, if you please.","Something for a lady, dear.","Do mind my parasol."]],["Pick Your Poison: as a patient",["I have come down with the vapors.","BUUURRRP! ...Pardon me."]]]},
+  {"k":"undertaker","n":"The Undertaker","v":{"pitch":-5,"formant":-2,"tempo":85},"S":[["Lunch Rush: ordering",["I'll take lunch... while I still can.","A quiet meal, please.","I measured the line. It's too long."]],["Pick Your Poison: as a patient",["I'm feeling a little stiff.","I feel alive! Terrible for business."]]]},
+  {"k":"tonic","n":"The Tonic Man","v":{"pitch":1,"tempo":110},"S":[["Lunch Rush: ordering",["Lunch, madam! Then a tonic for dessert.","My tonic cures hunger. ...It doesn't. Feed me.","Your finest, fair lady!"]],["Pick Your Poison: as a patient",["I drank my own tonic.","So THAT'S what medicine does!"]]]},
+  {"k":"prospector","n":"The Prospector and his donkey","v":{"pitch":3,"formant":2,"tempo":95,"mid":3,"midF":1500},"S":[["Lunch Rush: ordering",["Struck gold! ...Well, struck hungry.","My mule's hungry too. Don't tell him.","Yee-haw! Grub!"]],["Pick Your Poison: as a patient",["It's not me, ma'am. It's the donkey.","Hee-haw! ...He says thank you."]]]},
+  {"k":"vegan","n":"The vegan customer","v":{"pitch":4,"formant":2},"S":[["Lunch Rush",["One VEGAN roast beef, please.","Mmm! Best vegan roast beef I ever had!"]]]},
+  {"k":"fussy","n":"The fussy customer","v":{"pitch":-4},"S":[["Lunch Rush",["Roast beef. Light on the beef, ma'am.","This sandwich has too much BEEF!"]]]},
+  {"k":"anyone","n":"Any customer","v":{},"S":[["Lunch Rush: happy",["Thank ya kindly!","Mmm-MM!","Best in the West!","Now THAT'S a sandwich!","Much obliged, ma'am!"]],["Lunch Rush: wrong order",["That ain't what I ordered!","Ma'am, that's not mine.","Huh? I didn't order that!"]],["Lunch Rush: angry",["WHERE'S MY LUNCH?!","I've been waitin' FOREVER!","This is a RUCKUS!","HANGRY!"]],["Lunch Rush: storming out and coming back",["I'm leavin'! ...I'll be back.","Forget it! I'm goin' to the saloon!","I'm back. Still hungry.","Okay, I'm sorry. Feed me?"]]]},
+  {"k":"trip","n":"You, working on the house","v":{},"S":[["Carlsbad",["WHACK!","Nice!","Solid!","That'll hold!","THUMB!","OW!","Bent it!","Whoa!","Landslide!","That one was loose!","Oof!","Who left that there?","Just one more nail...","Just one more pipe...","Ooh, what's that?","It's almost lit...","Keep walking!","Don't look back!","Stay strong!","Needs a little work.","Almost done!"]]]}]],
+ ["Wes's dream: John Wesley and friends",[
+  {"k":"jw","n":"John Wesley (young Wes)","v":{"pitch":1,"formant":1},"S":[["A Stroll in the Park: the comic",["RUN!"]],["A Stroll in the Park: the chase",["Hands off the leather!","Not the hair!","Personal space!","Church, John."]],["A Stroll in the Park: Florida",["Where... am I?"]]]},
+  {"k":"john","n":"John","v":{"pitch":-1},"S":[["A Stroll in the Park: the walk",["I like this neighborhood."]],["A Stroll in the Park: the comic",["The people coming from that church want to put their hands on us.","What could go wrong?"]],["A Stroll in the Park: back to normal",["John Wesley? Why am I wearing this hat?","Oh no. Did I sing?"]]]},
+  {"k":"bru","n":"The brunette friend","v":{"pitch":4,"formant":3},"S":[["A Stroll in the Park",["Y'all, we sound good!","What happened to John?"]]]},
+  {"k":"blo","n":"The blonde friend","v":{"pitch":5,"formant":3,"tempo":104},"S":[["A Stroll in the Park",["We can't march with no instruments, John Wesley!","John Wesley, march by me!","Like, I think, like he was...","Go, John Wesley! Go!"]]]},
+  {"k":"boomer","n":"Boomer","v":{"pitch":-1,"tempo":104},"S":[["A Stroll in the Park",["BOOMER!"]]]},
+  {"k":"chip","n":"Chip","v":{"pitch":1},"S":[["A Stroll in the Park",["SOONER!"]]]}]],
+ ["Wes's dream: the neighbors",[
+  {"k":"candle","n":"The Prickets","v":{"pitch":4,"formant":2},"S":[["A Stroll in the Park: handing over the triangle",["It has a nice little ring to it!"]]]},
+  {"k":"g2","n":"The Greens","v":{"pitch":-3},"S":[["A Stroll in the Park: handing over the drums",["We ALL play the drums!"]],["A Stroll in the Park: not worried about a thing",["Ahh.","Nice evening.","Huh.","Mornin'."]]]},
+  {"k":"duck","n":"The Drakes","v":{"pitch":3,"formant":5,"drive":15},"S":[["A Stroll in the Park: handing over the clarinet",["I've been told I sound like one."]],["A Stroll in the Park: the chase",["QUACK!"]]]},
+  {"k":"book","n":"The Pages","v":{"pitch":4,"formant":2},"S":[["A Stroll in the Park: handing over the flute",["Bring it back. It is due Tuesday."]],["A Stroll in the Park: the chase",["Read this!"]]]},
+  {"k":"baker","n":"The Bakers","v":{"pitch":-2},"S":[["A Stroll in the Park: handing over the cymbals",["Careful, they were pie pans!"]],["A Stroll in the Park: the chase",["Pie social!"]]]},
+  {"k":"a1","n":"The Adams","v":{"pitch":-3,"tempo":92,"revMix":15},"S":[["A Stroll in the Park: handing over the cello",["We only play it at midnight."]]]},
+  {"k":"smith","n":"The Smiths","v":{"pitch":-3,"formant":-1},"S":[["A Stroll in the Park: handing over the sousaphone",["Made it myself. Out of a tub."]],["A Stroll in the Park: the chase",["Hammer time... of prayer!"]]]},
+  {"k":"proctor","n":"The Proctors","v":{"pitch":2},"S":[["A Stroll in the Park: handing over the trumpet",["You may begin... now."]],["A Stroll in the Park: the chase",["NO RUNNING!"]]]},
+  {"k":"scot","n":"The McKinneys","v":{"pitch":-4,"formant":-2},"S":[["A Stroll in the Park: handing over the bagpipes",["Every band needs the pipes, lad!"]]]},
+  {"k":"posse","n":"Any neighbor in the chase","v":{},"S":[["A Stroll in the Park: chasing you",["Bless your heart!","We're prayin' for you!","There's a potluck!","We saved you a seat!","Just a quick word!","Have a pamphlet!","Come as you are! Mostly!","Hold still, hon!","Let us lay hands on ya!"]],["A Stroll in the Park: after you turn them back",["What a day!","I love this song!","Who wants to dance?","Was I at church?","I feel FABULOUS!","Go on, git to Florida!","Nice jacket!"]]]}]],
+ ["Wes's dream: Florida",[
+  {"k":"gator","n":"The Gator","v":{"pitch":-6,"formant":-4,"tempo":90},"S":[["A Stroll in the Park",["Pull up a chair, hon. You look like you ran."]]]},
+  {"k":"tough","n":"The Tough Guy","v":{"pitch":-4,"drive":10},"S":[["A Stroll in the Park",["Relax. Nobody's gonna bother you here. I made a call."]]]},
+  {"k":"python","n":"The Python","v":{"pitch":3,"tempo":90},"S":[["A Stroll in the Park",["Do you like hugsss?"]]]},
+  {"k":"mouse","n":"The Mouse on break","v":{"pitch":4,"formant":3},"S":[["A Stroll in the Park",["I'm on break. ...Welcome."]]]},
+  {"k":"drifter","n":"The Fisherman","v":{"pitch":-1},"S":[["A Stroll in the Park",["Caught you somethin'! Nope. Boot."]]]},
+  {"k":"grandma","n":"Grandma","v":{"pitch":5,"formant":2,"trRate":6,"trDepth":15},"S":[["A Stroll in the Park",["Honey, that hair was always gonna go. Look at those cheekbones!"]]]},
+  {"k":"retiree","n":"The Retiree","v":{"pitch":1,"tempo":105},"S":[["A Stroll in the Park",["You're late! Dinner was 4:30. Here, take a coupon."]]]}]],
+ ["Dogs and cats",[
+  {"k":"poodle","n":"Angel's poodle","v":{"pitch":7,"formant":5},"S":[["Main Street",["Yip!","Yip yip!","Arf!"]]]},
+  {"k":"bigdog","n":"Dusty's big dog","v":{"pitch":-6,"formant":-4},"S":[["Main Street",["WOOF!","Woof.","BORF!"]]]},
+  {"k":"janetdog","n":"Janet's dog","v":{"pitch":4,"formant":3},"S":[["Main Street",["Arf!","Ruff ruff!","Yap!","Arf arf!"]]]},
+  {"k":"catw","n":"The little white cat","v":{"pitch":7,"formant":6},"S":[["Main Street and Happy Birds",["Mew!","Mip!","Mrrp?"]]]},
+  {"k":"catm","n":"The Maine Coon","v":{"pitch":-3,"formant":-2},"S":[["Main Street and Happy Birds",["MROWR.","Hmph.","Meow, peasant."]]]},
+  {"k":"catg","n":"The lazy gray cat","v":{"tempo":85},"S":[["Main Street and Happy Birds",["...meh.","mrrf.","(a big yawn)"]]]},
+  {"k":"cato","n":"The outside cat","v":{"pitch":2,"drive":10},"S":[["Main Street and Happy Birds",["HSSS!","Mrow.","Hsss... meow?"]]]}]]];
+const OLD=new Set(["boss_01","boss_03","boss_04","boss_05","angel_02"]);
+/* ==== end of build-lines.js ==== */
+/* everybody else in the game, and the extra lines of the first list, in the order they are shown */
+const slug=t=>{let h=5381;for(const ch of t)h=(h*33^ch.codePointAt(0))>>>0;return (t.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,28).replace(/-$/,'')||'line')+'-'+h.toString(36).slice(-4)};
+for(const c of CHARS)c.S=[[c.use,c.L.length]];
+{const first=new Map(CHARS.map(c=>[c.k,c]));CHARS.length=0;
+ for(const [g,list] of MORE)list.forEach((m,i)=>{const c=first.get(m.k)||{k:m.k,n:m.n,v:m.v,L:[],S:[]};if(!i)c.g=g;c.fix=c.L.length;
+  for(const [t,L] of m.S){c.L.push(...L);c.S.push([t,L.length])}CHARS.push(c)})}
 let CV={};try{CV=JSON.parse(localStorage.getItem('vm.charVoices')||'{}')||{}}catch(e){}
 const voiceOf=c=>({...D,...c.v,...(CV[c.k]||{})});
 /* your own lines: typed on the Lines page, kept in this browser */
 let MY={};try{MY=JSON.parse(localStorage.getItem('vm.myLines')||'{}')||{}}catch(e){}
 const storeMy=()=>{try{localStorage.setItem('vm.myLines',JSON.stringify(MY))}catch(e){}};
 for(const c of CHARS)c.base=c.L.length;
-function rebuild(){for(const c of CHARS){const my=MY[c.k]||[];c.L=c.L.slice(0,c.base).concat(my.map(m=>m.t));c.ids=c.L.map((_,i)=>i<c.base?c.k+'_'+String(i+1).padStart(2,'0'):my[i-c.base].id)}}
+function rebuild(){for(const c of CHARS){const my=MY[c.k]||[];c.L=c.L.slice(0,c.base).concat(my.map(m=>m.t));c.ids=c.L.map((_,i)=>i<c.fix?c.k+'_'+String(i+1).padStart(2,'0'):i<c.base?c.k+'_'+slug(c.L[i]):my[i-c.base].id)}}
 rebuild();
 const idOf=(c,i)=>c.ids[i];
 /* tiny IndexedDB store for saved takes */
@@ -620,11 +703,16 @@ const putTake=(id,v)=>tx('readwrite',st=>st.put(v,id));
 const allKeys=()=>tx('readonly',st=>st.getAllKeys());
 let DONE=new Set(),cur=null;
 async function refreshDone(){try{DONE=new Set(await allKeys())}catch(e){DONE=new Set()}}
+const OPEN=new Set([CHARS[0].k]);   // whose list is unfolded
+const shown=(c,i)=>!OLD.has(idOf(c,i))||DONE.has(idOf(c,i));
+$('chars').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k)OPEN[e.target.open?'add':'delete'](k)},true);
 function renderLines(){
- $('chars').innerHTML=CHARS.map((c,ci)=>{const n=c.L.filter((_,i)=>DONE.has(idOf(c,i))).length;
-  return `<section class="char"><h2>${esc(c.n)} <small>${n} of ${c.L.length} recorded</small></h2><p class="use">${esc(c.use)}</p>`+
-  c.L.map((l,i)=>{const id=idOf(c,i),d=DONE.has(id),mine=i>=c.base;return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}"><b>${i+1}</b>${esc(l)}${mine?' <em>(yours)</em>':''}</button>${d&&SENT[id]?'<span class="sent">sent</span>':''}${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}${mine?`<button class="pl del" data-del="${ci}:${esc(id)}" aria-label="Delete this line">✕</button>`:''}</div>`}).join('')+
-  `<form class="add" data-c="${ci}"><input maxlength="140" placeholder="Type a new line for ${esc(c.n)}…" aria-label="New line for ${esc(c.n)}"><button>Add line</button></form></section>`}).join('');
+ if(cur){OPEN.add(CHARS[cur.ci].k)}
+ const row=(c,ci,i)=>{const l=c.L[i],id=idOf(c,i),d=DONE.has(id),mine=i>=c.base;return `<div class="ln${d?' done':''}"><span class="tick">${d?'✓':''}</span><button class="go" data-c="${ci}" data-i="${i}">${esc(l)}${mine?' <em>(yours)</em>':''}</button>${d&&SENT[id]?'<span class="sent">sent</span>':''}${d?`<button class="pl" data-play="${id}" aria-label="Play saved take">▶</button>`:''}${mine?`<button class="pl del" data-del="${ci}:${esc(id)}" aria-label="Delete this line">✕</button>`:''}</div>`};
+ $('chars').innerHTML=CHARS.map((c,ci)=>{const all=c.L.map((_,i)=>i).filter(i=>shown(c,i)),n=all.filter(i=>DONE.has(idOf(c,i))).length;let at=0;
+  const parts=c.S.concat([['Your own lines',c.L.length-c.base]]).map(([t,k])=>{const h=[];for(let e=at+k;at<e;at++)if(shown(c,at))h.push(row(c,ci,at));return h.length?`<p class="use">${esc(t)}</p>`+h.join(''):''}).join('');
+  return (c.g?`<h2 class="grp">${esc(c.g)}</h2>`:'')+`<details class="char" data-k="${c.k}"${OPEN.has(c.k)?' open':''}><summary>${esc(c.n)} <small>${n} of ${all.length} recorded</small></summary>`+parts+
+  `<form class="add" data-c="${ci}"><input maxlength="140" placeholder="Type a new line for ${esc(c.n)}…" aria-label="New line for ${esc(c.n)}"><button>Add line</button></form></details>`}).join('');
  $('zipInfo').textContent=DONE.size?DONE.size+' line'+(DONE.size>1?'s':'')+' saved':'No lines saved yet';
  $('zipBtn').disabled=!DONE.size;
  sendUi();
@@ -640,9 +728,10 @@ $('chars').onclick=async e=>{const b=e.target.closest('button');if(!b||b.closest
   delArm=null;MY[c.k]=(MY[c.k]||[]).filter(m=>m.id!==id);storeMy();try{await tx('readwrite',st=>st.delete(id))}catch(err){}DONE.delete(id);rebuild();renderLines();return}
  if(b.dataset.play){const t=await getTake(b.dataset.play);if(!t)return;if(prevAudio)prevAudio.pause();prevAudio=new Audio(URL.createObjectURL(t.mp3));prevAudio.play();return}
  openLine(+b.dataset.c,+b.dataset.i)};
+const whereOf=(c,i)=>{let e=0;for(const [t,k] of c.S)if(i<(e+=k))return t;return 'your own line'};
 async function openLine(ci,i){
  const c=CHARS[ci];cur={ci,i};
- $('lbWho').textContent=c.n+' · line '+(i+1)+' of '+c.L.length;$('lbSay').textContent=c.L[i];$('lineBar').hidden=false;
+ $('lbWho').textContent=c.n+' · '+whereOf(c,i);$('lbSay').textContent=c.L[i];$('lineBar').hidden=false;
  location.hash='#studio';
  const t=await getTake(idOf(c,i)).catch(()=>null);
  clearAll();P=t&&t.P?{...D,...t.P}:voiceOf(c);active=null;sync();chips();applyAll();
@@ -652,7 +741,7 @@ async function openLine(ci,i){
  ui();window.scrollTo(0,0);
 }
 $('lbBack').onclick=()=>{location.hash='#lines'};
-$('lbNext').onclick=()=>{if(!cur)return;let {ci,i}=cur;i++;if(i>=CHARS[ci].L.length){ci=(ci+1)%CHARS.length;i=0}openLine(ci,i)};
+$('lbNext').onclick=()=>{if(!cur)return;let {ci,i}=cur;do{i++;if(i>=CHARS[ci].L.length){ci=(ci+1)%CHARS.length;i=0}}while(!shown(CHARS[ci],i));openLine(ci,i)};
 $('lbVoice').onclick=()=>{if(!cur)return;const c=CHARS[cur.ci];CV[c.k]={...P};try{localStorage.setItem('vm.charVoices',JSON.stringify(CV))}catch(e){}status('Saved. '+c.n+' lines will start with this voice from now on.')};
 $('lbSave').onclick=async()=>{if(!cur||!src||!lastOrig)return;const c=CHARS[cur.ci],id=idOf(c,cur.i);
  const b=await render();if(!b)return;busy(true);
