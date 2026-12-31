@@ -292,7 +292,7 @@ const SW_CREW = { gator: [150, 640, 215], tough: [372, 690, 222], python: [1130,
 function StrollFlorida(healed = PP_ALL, touched = 0) {
   swLoad(); swDecode(); let t = 0, i = -1, lineT = 1.6, home = -1, chant = 0, medal = 0; const seen = {}, chants = []; const bits = SwBits(), L = SL.florida, me = { x: -80, y: 672 };
   medal = strollResult(healed, touched);
-  const next = () => { i++; if (i < L.length) { const [who, text] = L[i]; seen[who] = t; lineT = 1.5 + text.length * 0.045; swSay(who, text); swFx('pop', 0.5, 0.9 + i * 0.06); } else if (i === L.length) { lineT = 2.6; swSay('jw', SL.where); } else { home = 0; lineT = 99; } };
+  const next = () => { i++; if (i < L.length) { const [who, text] = L[i]; seen[who] = t; lineT = Math.max(1.5 + text.length * 0.045, voiceLen(who, text) + 0.3); swSay(who, text); swFx('pop', 0.5, 0.9 + i * 0.06); } else if (i === L.length) { lineT = 2.6; swSay('jw', SL.where); } else { home = 0; lineT = 99; } };
   const wake = () => { swMusicStop(1.2); go(StrollWake(healed, touched)); };
   return {
     update(dt) {
