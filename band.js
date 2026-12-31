@@ -300,22 +300,27 @@ function BandDoor() {
 }
 // ---------- 8. the picture with his new friends, flashing back to the old west ----------
 function BandPhoto() {
-  wbLoad(); let t = 0, k = 0, flash = 1, old = 0; const ch = [], bits = SwBits();
+  wbLoad(); let t = 0, n = -1, next = 1, u = 0, k = 0, flash = 1, old = 0; const ch = [], bits = SwBits();
   // [when, 1 = old west, 0 = the 80s]. Each one goes off like a camera
   const F = [[4.2, 1], [4.55, 0], [6, 1], [6.6, 0], [7.8, 1], [8.8, 0], [9.6, 1]], SPOT = [[330, 90], [960, 120], [230, 200], [1050, 215], [640, 60], [420, 160], [870, 60]], who = Object.keys(SW_CREW); let fi = 0;
+  // first each of the seven says their own line (n = who is talking), then u starts: the clock of "You're home now", the flashes and the wake-up
+  const L = SL.florida, HEAD = { gator: [386, 388], tough: [521, 240], python: [467, 490], mouse: [576, 440], drifter: [954, 236], grandma: [732, 246], retiree: [832, 276] };
   const wake = () => { swMusicStop(1); go(StrollWake()); };
   return {
     update(dt) {
-      t += dt; swDecode(); townMusicStop(); swMusic('florida', { vol: 0.6, fade: 0.5 }); bits.update(dt); flash = Math.max(0, flash - dt * 2.4); if (k < 11 && t > 1 + k * 0.95) { const w = who[k % 7], s = SPOT[k % 7]; swSay(w, WL.home); ch.push({ x: s[0], y: s[1], t: 0, s: 0.95 + (k > 6 ? 0.35 : 0) }); k++; } for (const c of ch) c.t += dt;
-      while (fi < F.length && t >= F[fi][0]) { old = F[fi][1]; flash = 0.7; swFx('pop', 0.6, 0.6); fi++; } if (t > 9 && t - dt <= 9) swDuck(0.3, 1.2); if (t > 13.7) wake();
+      t += dt; swDecode(); townMusicStop(); swMusic('florida', { vol: 0.6, fade: 0.5 }); bits.update(dt); flash = Math.max(0, flash - dt * 2.4);
+      if (n < L.length) { if (t < next) return; if (++n < L.length) { const [w, text] = L[n]; next = t + Math.max(1.5 + text.length * 0.045, voiceLen(w, text) + 0.4); swSay(w, text); return; } u = 1; }
+      const was = u; u += dt; if (k < 11 && u > 1 + k * 0.95) { const w = who[k % 7], s = SPOT[k % 7]; swSay(w, WL.home); ch.push({ x: s[0], y: s[1], t: 0, s: 0.95 + (k > 6 ? 0.35 : 0) }); k++; } for (const c of ch) c.t += dt;
+      while (fi < F.length && u >= F[fi][0]) { old = F[fi][1]; flash = 0.7; swFx('pop', 0.6, 0.6); fi++; } if (u > 9 && was <= 9) swDuck(0.3, 1.2); if (u > 13.7) wake();
     },
     draw() {
-      ctx.fillStyle = '#ffd9b8'; ctx.fillRect(0, 0, W, H); const z = 1 + t * 0.012; ctx.save(); ctx.translate(W / 2, H / 2 + 40); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2 - 40);
+      ctx.fillStyle = '#ffd9b8'; ctx.fillRect(0, 0, W, H); const z = 1 + Math.min(t, 40) * 0.004; ctx.save(); ctx.translate(W / 2, H / 2 + 40); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2 - 40);
       const im = old ? 'friends_old' : 'friends'; if (swReady(im)) ctx.drawImage(SW_IMG[im], 0, 0, W, H); bits.draw(); ctx.restore();
+      if (n >= 0 && n < L.length) { const [x, y] = HEAD[L[n][0]]; bubble(L[n][1], W / 2 + (x - W / 2) * z, H / 2 + 40 + (y - H / 2 - 40) * z, 400); }
       for (const c of ch) { const a = Math.min(1, c.t * 4) * clamp((2.6 - c.t) * 1.2, 0, 1); if (a <= 0) continue; ctx.save(); ctx.globalAlpha = a; ctx.translate(clamp(c.x, 215, W - 215), c.y - c.t * 13); const s = c.s * swPop(c.t * 3); ctx.scale(s, s); swScript(WL.home, 0, 0, 46, old ? '#ffe7a8' : '#fff', old ? '#4a2410' : '#d8418a', 0.2); ctx.restore(); }
-      if (t < 4) { const e = 1 - swEase((t - 3) / 0.9); ctx.strokeStyle = `rgba(255,255,255,${e})`; ctx.lineWidth = 60; ctx.strokeRect(0, 0, W, H + 40); } wbFade('#fff', flash); wbFade('#080404', (t - 12) / 1.5); swSkip();
+      if (t < 4) { const e = 1 - swEase((t - 3) / 0.9); ctx.strokeStyle = `rgba(255,255,255,${e})`; ctx.lineWidth = 60; ctx.strokeRect(0, 0, W, H + 40); } wbFade('#fff', flash); wbFade('#080404', (u - 12) / 1.5); swSkip();
     },
-    tap(x, y) { if (swSkipHit(x, y)) wake(); }, debug: () => ({ t, old }),
+    tap(x, y) { if (swSkipHit(x, y)) wake(); }, debug: () => ({ t, u, n, old }),
   };
 }
 function BandEnd() {
