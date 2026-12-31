@@ -267,6 +267,7 @@ function rxPatient(L, x, state, t, ct) {
 
 // ---------- the start screen ----------
 function RemedyMenu() {
+  voiceLoad();
   let t = 0; const sv = rxSave(), boxes = [], bBack = { x: 24, y: 634, w: 230, h: 74 };
   return {
     update(dt) { t += dt; introTrackReady(); townMusicStart(); },
@@ -325,7 +326,7 @@ function RemedyShop(li = 0) {
   const bUndo = { x: 262, y: 648, w: 180, h: 62 }, bSpare = { x: 458, y: 648, w: 344, h: 62 }, bAgain = { x: 818, y: 648, w: 180, h: 62 };
   const cNext = { x: 660, y: 520, w: 300, h: 84 }, cAgain = { x: 320, y: 520, w: 300, h: 84 };
   const feel = m => { mood = m; moodT = 0; };
-  const speak = (who, text, d = 3) => { say = { who, text, t: d }; if (TOWN_VOICES[who]) townBabble(who, text); };
+  voiceLoad(); const speak = (who, text, d = 3) => { say = { who, text, t: Math.max(d, voiceLen(who, text) + 0.2) }; if (TOWN_VOICES[who]) townBabble(who, text); };
 
   function place() {   // one row on the counter, or a second row up on the shelf
     const n = bot.length, two = n > 6, top = two ? Math.ceil(n / 2) : 0;

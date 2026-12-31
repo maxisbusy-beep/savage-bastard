@@ -25,6 +25,7 @@ function swNeed(n) { if (!SW_IMG[n]) { const im = new Image(); im.src = 'stroll/
 const swHas = n => SW_IMG[n] && SW_IMG[n].complete && SW_IMG[n].naturalWidth > 0;
 const swReady = (...n) => n.every(swHas);
 function swDecode() {   // sounds can only be unpacked once the player has tapped
+  voiceDecode();
   if (!ac) return;
   for (const n in SW_RAW) { const raw = SW_RAW[n]; delete SW_RAW[n]; try { ac.decodeAudioData(raw, b => { SW_BUF[n] = b; }, () => {}); } catch (e) {} }
 }
@@ -40,14 +41,14 @@ function swMusic(name, o = {}) {
   try {
     const s = ac.createBufferSource(), g = ac.createGain(), v = o.vol || 0.55; s.buffer = SW_BUF[name]; s.loop = o.loop !== false;
     g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.linearRampToValueAtTime(v, ac.currentTime + (o.fade || 0.05));
-    s.connect(g); g.connect(bus('music')); s.start(0, Math.max(0, o.at || 0)); Object.assign(SW_MUS, { name, src: s, g, vol: v });
+    s.connect(g); g.connect(bus('music')); s.start(0, Math.max(0, o.at || 0)); Object.assign(SW_MUS, { name, src: s, g, vol: v, duck: 1 });
   } catch (e) {}
 }
 function swMusicStop(fade = 0.4) {
   const m = { ...SW_MUS }; SW_MUS.name = null; SW_MUS.src = null; if (!m.src) return;
   try { m.g.gain.cancelScheduledValues(ac.currentTime); m.g.gain.setTargetAtTime(0, ac.currentTime, fade / 3); m.src.stop(ac.currentTime + fade * 1.6 + 0.05); } catch (e) {}
 }
-function swDuck(k, sec = 0.2) { if (SW_MUS.src) try { SW_MUS.g.gain.setTargetAtTime(SW_MUS.vol * k, ac.currentTime, sec); } catch (e) {} }
+function swDuck(k, sec = 0.2) { SW_MUS.duck = k; if (SW_MUS.src) try { SW_MUS.g.gain.setTargetAtTime(SW_MUS.vol * k, ac.currentTime, sec); } catch (e) {} }
 
 // voices: same cartoon babble as the town
 Object.assign(TOWN_VOICES, {

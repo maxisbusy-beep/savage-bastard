@@ -158,6 +158,7 @@ function townVoxReady() {
 }
 // babble a line: one sung syllable per word chunk, in that person's voice
 function townBabble(key, text) {
+  if (voiceSay(key, text)) return;   // Max's own recording, if there is one (voice.js)
   const v = TOWN_VOICES[key]; if (!v || !ac || ac.state !== 'running') return;
   const other = v.snd === 'aah' ? 'ooh' : 'aah', main = TOWN_VOX.buf[v.snd]; if (!main) return;
   const words = text.replace(/[^A-Za-z' ]/g, ' ').split(/\s+/).filter(Boolean);
