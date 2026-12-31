@@ -26,6 +26,7 @@ const NOTES_FIXED = {
   v94: { "Wes's game: marching band title": [51], 'Opening: fly-down': [12], 'Opening': [3], 'Main Street': [28, 74] },
   v107: { 'Happy Birds': [65] },
   v116: { "Dusty's race: the party": [5, 12, 36], "Dusty's race: driving": [9] },
+  v138: { 'Opening: fly-down': [1], 'Opening': [4, 29], 'Jerry Mark: opening': [8], 'Jerry Mark: choose your weapon': [2], 'Jerry Mark: soap toss': [4, 53, 63] },
 };
 const noteFixed = n => !!n && ((NOTES_FIXED[n.v] || {})[n.place] || []).includes(n.secs);
 // where the button goes: [its right edge, its top] in game coordinates, wherever that screen has room. Everything else: left of "Skip"
