@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v145 More voices';
+const VERSION = 'v146 Florida talks';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');

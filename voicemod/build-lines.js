@@ -24,7 +24,6 @@ const GROUPS = [
       ['Lake Day and Jerry Mark: telling the story', story('')],
       [CB + ': telling the story', FX.steps.map(s => s[0]).concat(FX.gaveIn, FX.win)],
       [ST + ': the TV show announcer', [SL.tv.girls.join(' '), SL.tv.john.join('. ') + '.', SL.tv.title.join(' '), SL.tv.live + '.']],
-      [ST + ': when the neighbors catch you', SL.caught],
       ['The poster on Main Street', TOWN_LINES.savage.slice(0, 1).concat(TOWN_CATCH.savage)]]]]],
   ['The family', [
     ['dusty', 0, 0, [[RACE + ': the party', [RC.party.where, ...RC.party.dusty]], [RACE + ': spotting and meeting the Savages', [RC.savagesSeen, ...meet('yell'), ...meet('dusty')]],
@@ -57,7 +56,7 @@ const GROUPS = [
     ['anyone', 'Any customer', {}, [[LR + ': happy', LU.happy], [LR + ': wrong order', LU.wrong], [LR + ': angry', LU.angry], [LR + ': storming out and coming back', [...LU.storm, ...LU.back]]]],
     ['trip', 'You, working on the house', {}, [[CB, [...FX.good, ...FX.nailMiss, ...FX.slide, ...FX.trip, ...Object.values(FX.tempt), ...FX.resisted, ...TOWN_LINES.house, TOWN_CATCH.house]]]]]],
   ["Wes's dream: John Wesley and friends", [
-    ['jw', 'John Wesley (young Wes)', { pitch: 1, formant: 1 }, [[ST + ': the comic', [BL.comic.jw]], [ST + ': the chase', [...SL.touched, SL.johnBack[1]]], [ST + ': Florida', [SL.where]]]],
+    ['jw', 'John Wesley (young Wes)', { pitch: 1, formant: 1 }, [[ST + ': the comic', [BL.comic.jw]], [ST + ': the chase', [...SL.touched, SL.johnBack[1]]]]],
     ['john', 'John', { pitch: -1 }, [[ST + ': the walk', walk('john')], [ST + ': the comic', BL.comic.john], [ST + ': back to normal', [SL.johnBack[0], SL.johnBack[2]]]]],
     ['bru', 'The brunette friend', { pitch: 4, formant: 3 }, [[ST, [...walk('bru'), BL.comic.bru]]]],
     ['blo', 'The blonde friend', { pitch: 5, formant: 3, tempo: 104 }, [[ST, [...walk('blo'), BL.comic.blo, BL.go]]]],
