@@ -30,9 +30,9 @@ function petFrame(pet, anim, f, x, feetY, k, flip, o = {}) {
 function petShadow(x, y, w) { ctx.fillStyle = 'rgba(40,20,5,0.28)'; ctx.beginPath(); ctx.ellipse(x, y + 2, w, w * 0.12, 0, 0, 7); ctx.fill(); }
 
 // a quick cartoon bark
-function petBark(pet) {
+function petBark(pet, word) {   // Max's own recording if there is one
   try {
-    if (!ac || ac.state !== 'running') return;
+    if (!ac || ac.state !== 'running' || voicePet(pet.key, word, 0.8)) return;
     const t0 = ac.currentTime, n = pet.pitch > 1 ? 2 : 1;
     for (let j = 0; j < n; j++) {
       const t = t0 + j * 0.14, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
@@ -82,7 +82,7 @@ function TownPets() {
     tap(x, y) {
       for (const h of (this.hits || [])) if (inside(h.box, x, y)) {
         const s = h.s; s.anim = 'bark'; s.f = 0; s.to = null; s.next = rand(4, 10);
-        s.say = pick(s.p.bark); s.sayT = 1.4; petBark(s.p);
+        s.say = pick(s.p.bark); s.sayT = 1.4; petBark(s.p, s.say);
         return true;
       }
       return false;

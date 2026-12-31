@@ -38,9 +38,9 @@ function catFrame(id, f, x, feetY, k, flip) {
 function catShadow(x, y, k) { ctx.fillStyle = 'rgba(40,20,5,0.26)'; ctx.beginPath(); ctx.ellipse(x, y, 85 * k, 9 * k, 0, 0, 7); ctx.fill(); }
 
 // A meow: the real sung "aah" sample, bent up and back down.
-function catMeow(cat, vol = 0.5) {
+function catMeow(cat, vol = 0.5, word) {   // Max's own recording if there is one
   try {
-    if (!ac || ac.state !== 'running') return;
+    if (!ac || ac.state !== 'running' || voicePet('cat' + cat.key, word, vol * 1.5)) return;
     townVoxReady(); const buf = TOWN_VOX.buf.aah; if (!buf) return;
     const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(), p = cat.meow * rand(0.95, 1.06), len = 0.55;
     s.buffer = buf; s.playbackRate.setValueAtTime(p * 0.85, t); s.playbackRate.linearRampToValueAtTime(p * 1.15, t + 0.16); s.playbackRate.linearRampToValueAtTime(p * 0.75, t + len);
@@ -92,7 +92,7 @@ function TownCats() {
     },
     tap(x, y) {
       for (const h of (this.hits || []).slice().reverse()) if (inside(h.box, x, y)) {
-        const s = h.s; s.anim = 'tap'; s.q = 0; s.to = null; s.say = pick(CAT_MEOWS[s.c.key]); s.sayT = 1.4; catMeow(s.c); return true;
+        const s = h.s; s.anim = 'tap'; s.q = 0; s.to = null; s.say = pick(CAT_MEOWS[s.c.key]); s.sayT = 1.4; catMeow(s.c, 0.5, s.say); return true;
       }
       return false;
     },

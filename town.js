@@ -193,6 +193,7 @@ function townMusicStop() {
 }
 
 function Town() {
+  voiceLoad(VOICE_PETS);
   const z = H / TOWN_TH * TOWN_ZOOM, halfW = W / 2 / z, camY = TOWN_TH - H / 2 / z;   // street kept at the bottom of the screen
   const minX = halfW, maxX = TOWN_TW - halfW;
   const clampX = x => Math.max(minX, Math.min(maxX, x));

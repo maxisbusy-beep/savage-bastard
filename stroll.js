@@ -15,6 +15,7 @@ const SW_FX = ['clang', 'bonk', 'bell', 'thunder', 'sousa', 'faith', 'horn', 'en
 const SW_TRACKS = ['tv', 'stroll', 'chase', 'florida', 'home'];
 let swLoading = false;
 function swLoad() {
+  voiceLoad();
   if (swLoading) return; swLoading = true;
   for (const n of ['pals', 'folks', 'posse', 'florida', 'street1', 'street2', 'church', 'beach', 'wake_room', 'wake_german', 'bed', 'slippers', 'jw', 'jw_hair', 'small', 'grab', 'grab2', 'burst', 'rope', 'things', 'funnel', 'potluck', 'pie']) { const im = new Image(); im.src = 'stroll/' + n + '.webp?v=' + ({ jw: 2, pals: 2, jw_hair: 3, folks: 2, posse: 2, bed: 2 }[n] || 1); SW_IMG[n] = im; }
   const tw = new Image(); tw.src = 'intro/crowd/devil.webp?v=1'; SW_IMG.devil = tw;
@@ -60,7 +61,7 @@ Object.assign(TOWN_VOICES, {
   gator: { snd: 'aah', pitch: 0.5, speed: 5, wobble: 0.08, gruff: 1 }, tough: { snd: 'aah', pitch: 0.58, speed: 8, wobble: 0.12, gruff: 1 }, python: { snd: 'ooh', pitch: 1.5, speed: 5, wobble: 0.05 }, mouse: { snd: 'aah', pitch: 1.1, speed: 7, wobble: 0.04, gruff: 1 },
   drifter: { snd: 'aah', pitch: 0.85, speed: 6, wobble: 0.15 }, grandma: { snd: 'aah', pitch: 1.25, speed: 8, wobble: 0.2 }, retiree: { snd: 'aah', pitch: 0.8, speed: 9, wobble: 0.28 },
 });
-const swSay = (who, text) => townBabble(TOWN_VOICES[who] ? who : who[0] === 'g' ? 'g2' : who[0] === 'a' ? 'a1' : 'jw', text);
+const swSay = (who, text) => voiceSay(who, text) || townBabble(TOWN_VOICES[who] ? who : who[0] === 'g' ? 'g2' : who[0] === 'a' ? 'a1' : 'jw', text);
 
 // ---------- drawing people ----------
 // Everyone's height on the street. (Wes is 5'10"; his friends are about the same.)
