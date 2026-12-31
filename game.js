@@ -3,7 +3,7 @@
 // =====================================================================
 
 // (Everything the characters say is in lines.js)
-const VERSION = 'v143 Gemini beard';
+const VERSION = 'v144 Dusty voices';
 // ---------- setup ----------
 const W = 1280, H = 720;
 const cv = document.getElementById('c');
